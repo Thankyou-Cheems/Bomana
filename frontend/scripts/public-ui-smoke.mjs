@@ -51,6 +51,16 @@ try {
   await page.goto(site.resolvedUrls.local[0]);
   await page.locator('body[data-edition="Standard"]').waitFor();
   await page.waitForFunction(() => document.querySelector("#timer").textContent !== "--:--");
+  await page.locator('#connection-badge.online').waitFor();
+  assert.match(await page.locator('#connection-detail').innerText(), /^机型数据 \d+\.\d+\.\d+\.\d+$/);
+  assert.equal(await page.locator('#connect').innerText(), '重新检测');
+  const mapFocus = page.locator('.map-focus-button');
+  await mapFocus.click();
+  await page.waitForFunction(() => document.querySelector('#navigation-map').clientWidth > innerWidth * .95);
+  assert.equal(await page.locator('#connection-badge').isVisible(), true);
+  assert.equal(await page.locator('.hud-product-nav').isVisible(), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.hud-product-nav').isVisible(), true);
   await page.locator('details.encyclopedia > summary').click();
   await page.locator('#damage-aircraft').selectOption('q_5l');
   assert.equal(await page.locator('#room-br').inputValue(), '10.7', 'App aircraft selection seeds Air SB BR');
@@ -350,6 +360,7 @@ try {
   }), 11, "inactive map must reject the previous map's late image");
   await page.evaluate(() => { window.__publicGameInactive = true; });
   await page.waitForFunction(() => document.querySelector("#status").textContent === "Bridge 已连接 · 等待游戏出击");
+  assert.equal(await page.locator('#connection-badge.waiting-game').count(), 1);
   assert.equal(await page.locator("#map-empty").isVisible(), true);
   assert.deepEqual(errors, []);
   console.log("Standard UI: timer/settings, official-only targets/basemap lifecycle, encyclopedia, desktop/paired phone geometry and console passed");

@@ -234,11 +234,11 @@ body[data-busy="true"] button, body[data-busy="true"] .button { pointer-events: 
 .host-help-actions { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; }
 .host-help.permission-denied .host-help-actions { grid-template-columns: 1fr; }
 .bridge-permission-guide { margin: 11px 0; padding: 12px; border: 1px solid rgba(215,145,22,.38); border-radius: 10px; background: rgba(255,255,255,.72); text-align: left; }
-.bridge-permission-guide > strong { color: #725000; font-size: 11px; }
-.bridge-permission-guide ol { margin: 8px 0 9px; padding-left: 21px; color: #324f61; font-size: 10px; line-height: 1.65; }
+.bridge-permission-guide summary { color:#725000; font-size:13px; font-weight:700; cursor:pointer; padding:10px; margin:-10px; }
+.bridge-permission-guide ol { margin: 12px 0 9px; padding-left: 21px; color: #324f61; font-size: 13px; line-height: 1.65; }
 .bridge-permission-guide p { margin: 0 0 8px; color: #536f7f; }
-.bridge-permission-guide a { display: inline-flex; color: #216b93; font-size: 10px; font-weight: 900; }
-.bridge-permission-guide small { display: block; margin-top: 9px; color: #896900; font-size: 9px; line-height: 1.5; }
+.bridge-permission-guide a { display: inline-flex; color: #216b93; font-size: 12px; font-weight: 700; }
+.bridge-permission-guide small { display: block; margin-top: 9px; color: #765600; font-size: 12px; line-height: 1.5; overflow-wrap:anywhere; }
 .host-help .primary-link,
 .diagnostic-link { width: 100%; }
 .diagnostic-link {

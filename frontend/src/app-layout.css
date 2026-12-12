@@ -167,3 +167,70 @@ body:is(:not([data-mobile-paired="true"]), [data-edition="Standard"]) #stage .hu
 body:is(:not([data-mobile-paired="true"]), [data-edition="Standard"]) #stage .hud-bottom .rail-btn strong { font-size: 12px; }
 
 }
+
+#stage .map-focus-button {
+  position:absolute; z-index:5; top:10px; right:10px;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:0 12px; min-height:40px; border:1px solid #59819b; border-radius:7px;
+  background:#0e293aef; color:#def2ff; line-height:1.2;
+  font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; pointer-events:auto;
+}
+#stage .map-focus-button::before {
+  content:""; width:14px; height:14px; border:2px solid currentColor;
+  mask:linear-gradient(to right,black 32%,transparent 32% 68%,black 68%),
+       linear-gradient(to bottom,black 32%,transparent 32% 68%,black 68%);
+  mask-composite:intersect;
+}
+#stage .map-focus-button[aria-pressed=true] { background:#ffcf49; color:#142c40; border-color:#ffdc78; }
+#stage .map-focus-button:focus-visible { outline:3px solid #87d9ff; outline-offset:3px; }
+#stage .map-focus-button:hover, #stage .map-controls button:hover { border-color:#f9d760; }
+#stage .map-controls { gap:5px; }
+#stage .map-controls button { min-width:40px; min-height:40px; border-radius:7px; font-size:14px; }
+#stage .map-empty:not([hidden]):not(.hidden) {
+  color:#b2ccdb; font-size:14px; letter-spacing:.08em; align-content:center; gap:16px;
+  background:linear-gradient(#46759417 1px,transparent 1px) center / 48px 48px,
+             linear-gradient(90deg,#46759417 1px,transparent 1px) center / 48px 48px,
+             radial-gradient(ellipse at center,#163145a6,transparent 70%);
+}
+#stage .map-empty::before {
+  content:""; width:44px; height:44px; border:1px solid #527588; border-radius:50%;
+  background:conic-gradient(from -22deg, #ffcf49 44deg,transparent 44deg) center 3px / 10px 20px no-repeat,
+             radial-gradient(circle,#94c7e4 2px,transparent 3px);
+  box-shadow:0 0 0 7px #51778b21;
+}
+body #stage[data-map-focus] {
+  --focus-tape:clamp(72px,16dvh,154px);
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:var(--focus-tape) minmax(0,1fr);
+  position:fixed; inset:0; height:100dvh; width:100%; margin:0; overflow:hidden; gap:6px;
+  padding:max(6px,var(--safe-t)) max(6px,var(--safe-r)) max(6px,var(--safe-b)) max(6px,var(--safe-l));
+}
+body #stage[data-map-focus] > :is(.hud-left,.hud-right,.hud-bottom):not([hidden]),
+#stage[data-map-focus] :is(.hud-product-nav,.brand-row) { display:none !important; }
+body #stage[data-map-focus] .hud-top {
+  position:static; display:contents; pointer-events:none;
+}
+body #stage[data-map-focus] .hud-top > .web-flight-instruments {
+  position:relative; grid-area:1 / 1; height:100%; width:100%; min-width:0; max-width:none;
+}
+body #stage[data-map-focus] .map-stage {
+  grid-area:2 / 1; position:relative; inset:auto; width:100%; height:100%;
+  min-width:0; min-height:0; max-height:none; border:1px solid #29495d; border-radius:9px; overflow:hidden;
+}
+body #stage[data-map-focus] .hud-top > .brand-stack {
+  display:block; grid-area:2 / 1; position:relative; z-index:6; width:max-content;
+  max-width:calc(100% - 128px); min-width:0; align-self:start; justify-self:start;
+  margin:10px; padding:0; pointer-events:none;
+}
+body #stage[data-map-focus] .brand-stack #connection-badge {
+  width:auto; min-height:34px; height:auto; padding:6px 9px; border:1px solid #476278;
+  border-radius:7px; background:#0a2032e8; color:#edf8ff; box-shadow:none;
+}
+body #stage[data-map-focus] #connection-badge .connection-copy { flex:1 1 auto; }
+body #stage[data-map-focus] #connection-badge .connection-copy > #status { font-size:12px; color:inherit; }
+body #stage[data-map-focus] #connection-badge > :not(.connection-copy,.connection-dot),
+body #stage[data-map-focus] #connection-detail { display:none !important; }
+#stage .map-stage.is-air-realistic .map-focus-button:not([aria-pressed=true]) { display:none; }
+@media (pointer:coarse), (max-width:760px) {
+  #stage .map-controls button, #stage .map-focus-button { min-width:44px; min-height:44px; }
+  #stage .map-stage .map-target-clear { max-width:calc(100% - 186px); }
+}

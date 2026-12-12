@@ -77,6 +77,13 @@ export class AircraftParameters {
     return new AircraftParameters(value as AircraftParameterData);
   }
 
+  get version(): string | undefined { return this.#data.source?.version; }
+
+  displayName(aircraft: string): string {
+    const entry = this.#data.loadouts[aircraft.trim().toLowerCase()];
+    return entry?.name_zh || entry?.name || aircraft;
+  }
+
   #profile(aircraft: string): AircraftParameterData["flight_models"][string] | null {
     const id = aircraft.trim().toLowerCase();
     const fm = this.#data.unit_to_fm[id] ?? id;

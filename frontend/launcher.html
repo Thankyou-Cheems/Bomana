@@ -33,8 +33,8 @@
               <article class="host-help hidden" id="host-help">
                 <strong id="host-help-title">连接帮助</strong>
                 <p id="host-help-description">请确认系统托盘中有 Bomana 图标。</p>
-                <section class="bridge-permission-guide hidden" id="bridge-permission-guide" aria-live="polite">
-                  <strong>在 Edge 中恢复权限</strong>
+                <details class="bridge-permission-guide hidden" id="bridge-permission-guide">
+                  <summary>在 Edge 中恢复权限</summary>
                   <ol>
                     <li>点击地址栏左侧的网站信息图标，打开“此网站的权限”。</li>
                     <li>把“设备上的应用”（部分版本显示“本地网络访问”）改为“允许”。</li>
@@ -43,7 +43,7 @@
                   <p>如果站点权限中没有这一项：打开 Edge“设置 → 隐私、搜索和服务 → 网站权限 → 所有权限 → 本地网络访问”，开启“访问前询问”，再刷新本页。</p>
                   <a href="https://support.microsoft.com/zh-cn/edge/control-a-website-s-access-to-the-local-network-in-microsoft-edge" rel="noopener noreferrer" target="_blank">查看 Microsoft 官方图文教程</a>
                   <small>权限由组织管理时，请联系管理员允许 https://bomana.ruikang.wang 访问本地网络。</small>
-                </section>
+                </details>
                 <div class="host-help-actions">
                   <a class="diagnostic-link" id="download-bridge-diagnostics" href="../downloads/BomanaBridgeDiagnostics.exe">运行连接诊断</a>
                 </div>

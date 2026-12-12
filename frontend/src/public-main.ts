@@ -99,8 +99,18 @@ const connection = new AutoConnectionLoop<Official8111Frame>({
   onSample: (frame) => { flightRecorder.record(frame, recorderContext); processor.push(frame); }, onInterrupt: () => telemetry.cancelPending(),
   wait: (milliseconds, signal) => pip ? pip.wait(milliseconds, signal) : pageClock.wait(milliseconds, signal),
   onState: (state) => {
-    if (state.error instanceof IncompatibleBridgeError) element("update-bridge").hidden = false;
-    if (state.phase !== "connected") text("status", state.error?.message ?? (state.phase === "connecting" ? "正在连接 Bridge" : `等待 Bridge · ${Math.ceil(state.retryDelayMs / 1000)} 秒后重试`));
+    if (state.phase === "connected") {
+      element("update-bridge").hidden = true;
+      text("connect", "重新检测");
+    } else {
+      text("connect", "立即重试");
+      const incompatible = state.error instanceof IncompatibleBridgeError;
+      if (incompatible) element("update-bridge").hidden = false;
+      const connecting = state.phase === "connecting";
+      element("connection-badge").className = connecting ? "connection connecting" : "connection offline";
+      text("status", connecting ? "正在连接 Bridge" : incompatible ? "Bridge 需要更新" : "Bridge 未连接");
+      text("connection-detail", state.error?.message ?? (connecting ? "检测本机服务" : `${Math.ceil(state.retryDelayMs / 1000)} 秒后重试`));
+    }
   },
 });
 bindPageSession({ document, window, save: () => runtime.saveTimerCheckpoint(), suspend: () => connection.stop(),
@@ -177,13 +187,19 @@ function render(snapshot: EditionSnapshot): void {
   snapshot = timerSession.project(snapshot);
   landingPanel.update(snapshot.landing);
   const gameActive = snapshot.connected && latestFrame?.state?.valid !== false && latestFrame?.indicators?.valid !== false;
-  text("status", !latestFrame?.bridgeReachable ? "等待 Bridge · 从在线启动器下载并运行" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 官方 8111 实时数据");
+  const reachable = latestFrame?.bridgeReachable;
+  const badge = element("connection-badge");
+  const kind = !reachable ? "connection offline" : gameActive ? "connection online" : "connection waiting-game";
+  if (badge.className !== kind) badge.className = kind;
+  text("status", !reachable ? "Bridge 未连接" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 飞行中");
+  const dataLabel = aircraftParameters.version ? `机型数据 ${aircraftParameters.version}` : "飞行数据同步中";
+  text("connection-detail", !reachable ? "请从启动器运行 Bridge" : gameActive ? dataLabel : "进入对局后自动同步");
   renderTimer(snapshot);
   const undo = snapshot.sortieContinuity.resetUndo;
   element("undo-sortie-reset").hidden = !undo || undo.expiresAtMs <= Date.now();
   element("sortie-reset-undo").hidden = element("undo-sortie-reset").hidden;
   if (edition.channel === "Lite") return;
-  text("aircraft", snapshot.flight.aircraft || "等待飞机");
+  text("aircraft", snapshot.flight.aircraft ? aircraftParameters.displayName(snapshot.flight.aircraft) : "等待飞机");
   for (const [id, value] of [["ias-value", snapshot.flight.iasKmh], ["tas-value", snapshot.flight.tasKmh], ["altitude", snapshot.flight.altitudeM], ["heading-value", snapshot.flight.headingDeg]] as const) text(id, Math.round(value).toString());
   if (snapshot.flight.tasObserved === false) text("tas-value", "—");
   const target = snapshot.navigation?.target;

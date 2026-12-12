@@ -17,6 +17,14 @@ const data: AircraftParameterData = {
 };
 
 describe("shared aircraft parameter lookup", () => {
+  it("labels the loaded catalog and keeps unknown aircraft visible", () => {
+    const parameters = new AircraftParameters({ ...data, source: {kind: "datamine", version: "test-version"} });
+    expect(parameters.version).toBe("test-version");
+    expect(parameters.displayName(" VARIANT_A ")).toBe("A");
+    expect(parameters.displayName("variant_b")).toBe("B");
+    expect(parameters.displayName("new_aircraft")).toBe("new_aircraft");
+  });
+
   it("shares flight characteristics without merging variant loadouts", () => {
     const parameters = new AircraftParameters(data);
     expect(parameters.fuel(" VARIANT_A ")).toBe(parameters.fuel("variant_b"));

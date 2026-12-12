@@ -186,12 +186,12 @@ function renderBridge(probe: BridgeProbe, release: BridgeRelease | null, appRele
   hostState.className = `host-pill ${permissionDenied ? "permission-denied" : incompatible || probe.state === "blocked" ? "blocked" : "offline"}`;
   hostState.replaceChildren(statusDot(), labelled(
     permissionDenied ? "浏览器权限已关闭" : incompatible ? "Bridge 版本不兼容" : probe.state === "blocked" ? "Bridge 访问受阻" : "Bridge 未连接",
-    permissionDenied ? "本地访问被拒绝" : incompatible ? "请更新 Bridge 后重新检测" : "等待本机响应",
+    permissionDenied ? "请允许本地访问" : incompatible ? "请更新 Bridge 后重新检测" : "等待本机响应",
   ));
   bridgeTechnical.textContent = probe.message;
   hostHelpTitle.textContent = permissionDenied ? "请允许访问“设备上的应用”" : incompatible ? "请更新 Bomana Bridge" : probe.state === "blocked" ? "请检查 Bridge 服务" : "连接帮助";
   hostHelpDescription.textContent = permissionDenied
-    ? "Edge 已阻止连接。请允许本站访问本地网络。"
+    ? "允许后点上方按钮重连。"
     : incompatible
     ? "从托盘退出旧版，下载并运行新版。"
     : bridgeDownloadStarted ? "打开下载的 BomanaBridge.exe 后重试。" : "托盘已有 Bomana 图标？请运行连接诊断。";
