@@ -6,13 +6,13 @@
     <title>Bomana · 全真飞行计时、导航与战术地图</title>
     <meta
       name="description"
-      content="运行 Bomana Bridge，再从浏览器使用全真飞行计时、基础导航或 Enhanced 战术地图与武器解算。"
+      content="Bomana 为战争雷霆全真飞行提供出击计时、导航和地图。网页版计算器无需连接游戏。"
     >
     <meta name="theme-color" content="#dcecf8">
-    <meta property="og:title" content="Bomana · 计时、导航、战术图，一个网页就够">
+    <meta property="og:title" content="Bomana · 全真飞行仪表台">
     <meta
       property="og:description"
-      content="先运行本机只读 Bridge，再打开在线 Launcher。Lite 只计时，免费 Standard 提供完整空历与基础导航，Enhanced 提供投弹、地形与战术辅助。"
+      content="从浏览器打开飞行仪表台，或直接用计算器查看机型、挂载和周期收益。"
     >
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://bomana.ruikang.wang/">
@@ -34,13 +34,13 @@
           <div class="intro">
             <p class="callsign">WAR THUNDER <span>/</span> SIMULATOR BATTLES</p>
             <h1 id="hero-title">Bomana</h1>
-            <h2>你的全真飞行仪表台</h2>
-            <p class="summary">把出击计时、航向和战术地图放在同一屏。<br>连接本机 Bridge，在浏览器里随时查看。</p>
+            <h2>全真飞行仪表台</h2>
+            <p class="summary">飞行时看计时、航向和地图。<br>配装用计算器，无需启动游戏。</p>
             <div class="flight-actions">
               <a class="button primary" id="heroLauncher" href="/launcher/"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M4 2v16l14-8Z"/></svg>打开启动器</a>
               <a class="button secondary" href="/calculator"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="1.5" width="14" height="17" rx="2"/><path d="M6 6h8M6 10h3m2 0h3m-8 4h3m2 0h3"/></svg>飞行计算器</a>
             </div>
-            <a class="setup-link" href="#start">第一次使用？查看连接步骤</a>
+            <a class="setup-link" href="#start">首次连接指南</a>
           </div>
           <div class="airspace">
             <canvas class="aircraft" aria-label="可拖动旋转的黄色螺旋桨飞机模型"></canvas>
@@ -53,58 +53,52 @@
         <div class="section-head split">
           <div>
             <p class="section-label">01 / GET STARTED</p>
-            <h2 id="start-title">三步开始飞行</h2>
+            <h2 id="start-title">连接游戏</h2>
           </div>
-          <p class="section-aside-text">
-            Bridge 只读取本机的 War Thunder ExtUI，
-            并自动兼容 8111 / 9222 / 10333；网页负责显示和计算。
-          </p>
         </div>
 
         <ol class="steps">
           <li>
             <span class="step-index">01</span>
-            <h3><a href="/downloads/BomanaBridge.exe">下载并运行 Bridge</a></h3>
-            <p>看到系统托盘里的 Bomana 图标，就代表 Bridge 已经启动。</p>
+            <h3><a href="/downloads/BomanaBridge.exe">运行 Bridge</a></h3>
+            <p>打开 BomanaBridge.exe，确认托盘图标出现。</p>
           </li>
           <li>
             <span class="step-index">02</span>
-            <h3><a href="/launcher/">打开在线启动器</a></h3>
-            <p>Launcher 会连接 Bridge，并让你选择 Lite、Standard 或 Enhanced。</p>
+            <h3><a href="/launcher/">打开启动器</a></h3>
+            <p>浏览器询问本地网络权限时，选择允许。</p>
           </li>
           <li>
             <span class="step-index">03</span>
-            <h3><a href="#channels">选一个版本</a></h3>
-            <p>只计时选 Lite；需要空历与导航选免费 Standard；需要投弹、地形与战术辅助选 Enhanced。</p>
+            <h3><a href="#channels">进入仪表台</a></h3>
+            <p>Lite 和 Standard 可直接使用，Enhanced 需授权。</p>
           </li>
         </ol>
 
         <aside class="risk-notice" aria-label="使用风险提示">
               <div>
-                <p class="risk-label">使用前请先看 · RISK NOTICE</p>
+                <p class="risk-label">游戏规则</p>
                 <p>
-                  <strong>Bomana 不是 Gaijin 官方工具，也不承诺“绝不封号”。</strong>
-                  Bridge 只读本机 War Thunder ExtUI，不读内存、不注入、不改游戏文件；但具体功能是否允许，
-                  仍以 War Thunder 当前规则、模式和使用方式为准。使用前请阅读
+                  <strong>Bomana 是第三方工具，使用有账号风险。</strong>
+                  Bridge 仅读取本机 ExtUI。可用功能取决于游戏模式和现行规则。请先阅读
                   <a href="https://forum.warthunder.com/t/tools-using-data-provided-on-port-8111/106664/16" target="_blank" rel="noopener">官方 8111 说明</a>
                   与
-                  <a href="https://legal.gaijin.net/en/termsofservice" target="_blank" rel="noopener">Gaijin 服务条款</a>，再决定是否使用。
+                  <a href="https://legal.gaijin.net/en/termsofservice" target="_blank" rel="noopener">Gaijin 服务条款</a>。
                 </p>
               </div>
-              <span class="risk-badge">第三方工具 · 自行判断</span>
             </aside>
         <div class="download-panel" aria-labelledby="download-title">
           <div class="download-copy">
             <p class="section-label">LATEST RELEASE</p>
-            <h3 id="download-title">下载与连接</h3>
-            <p id="releaseStatus" role="status" aria-live="polite">网页使用当前已上线版本；Bridge 检测到更新时会提示。</p>
+            <h3 id="download-title">下载与启动</h3>
+            <p id="releaseStatus" role="status" aria-live="polite">网页自动更新。Bridge 有新版本时，启动器会提示。</p>
             <div class="download-actions">
               <a
                 class="button primary"
                 id="launcherOnline"
                 href="/launcher/"
               >
-                打开在线 Launcher
+                打开启动器
               </a>
               <a
                 class="button secondary"
@@ -113,17 +107,17 @@
               >
                 下载 Bridge
               </a>
-              <a class="text-link" href="/downloads/BomanaBridgeDiagnostics.exe">Bridge 连接诊断</a>
+              <a class="text-link" href="/downloads/BomanaBridgeDiagnostics.exe">诊断连接</a>
               <a class="text-link" href="https://github.com/Thankyou-Cheems/Bomana">
-                查看 Lite / Standard / Bridge 源码
+                查看公开源码
               </a>
             </div>
             <p class="download-cdn-note">
-              Bridge 下载页附带版本号、SHA-256 和 Sigstore 校验信息。
+              下载页提供 SHA-256 校验值和 Sigstore 签名。
             </p>
           </div>
           <div class="release-files">
-            <p class="release-files-label">当前产品组成</p>
+            <p class="release-files-label">可用组件</p>
             <div id="releaseAssets" class="release-assets" aria-live="polite">
               <span>Online Launcher</span><span>Lite / Standard / Enhanced</span><span>Read-only Bridge</span>
             </div>
@@ -135,19 +129,16 @@
       <section class="channels-section" id="channels" aria-labelledby="channels-title">
         <div class="section-head">
           <p class="section-label">02 · CHANNELS</p>
-          <h2 id="channels-title">选到合适的一档就行</h2>
-          <p class="section-lede">
-            Lite 只计时，免费 Standard 提供完整空历与基础导航。投弹、地形、机场模块、Y66 和聊天识别由 Enhanced 提供。
-          </p>
+          <h2 id="channels-title">版本对比</h2>
         </div>
         <div class="channel-grid">
           <article class="channel" aria-labelledby="channel-lite-title">
             <span class="channel-tag">FREE · TIMER</span>
             <h3 id="channel-lite-title">Lite</h3>
-            <p class="channel-blurb">只提供复活周期计时，界面与能力保持最精简。</p>
+            <p class="channel-blurb">出击计时</p>
             <ul class="channel-feature-list">
-              <li>复活周期计时与自定义时长</li>
-              <li>当前出击周期、进度与手动重置</li>
+              <li>自定义周期</li>
+              <li>进度条与手动重置</li>
               <li>周期提示音</li>
             </ul>
             <div class="channel-actions">
@@ -157,16 +148,14 @@
           <article class="channel" aria-labelledby="channel-standard-title">
             <span class="channel-tag">OPEN SOURCE · NAVIGATION</span>
             <h3 id="channel-standard-title">Standard</h3>
-            <p class="channel-blurb">免费使用完整空历、官方战区与机场导航、燃油管理和检查单。</p>
+            <p class="channel-blurb">免费地图与导航</p>
             <ul class="channel-feature-list">
-              <li>包含 Lite 的计时功能</li>
-              <li>空历地图、机头朝向、飞机标记与自动缩放</li>
-              <li>黄色水平对地速度矢量，默认开启、一键开关并记忆</li>
-              <li>飞机距离、短轨迹、接近速度与同向分组</li>
-              <li>空速限速、能量趋势与襟翼／起落架／减速板状态</li>
-              <li>官方战区与机场目标切换</li>
-              <li>方位、距离与基础航向提示</li>
-              <li>燃油消耗、续航、返航估算与检查单</li>
+              <li>包含 Lite</li>
+              <li>空历地图、机头朝向与自动缩放</li>
+              <li>地速矢量与飞行轨迹</li>
+              <li>空速、能量与机体状态</li>
+              <li>战区与机场导航</li>
+              <li>燃油、返航估算与检查单</li>
             </ul>
             <div class="channel-actions">
               <a class="button secondary" href="/launcher/">使用 Standard <span aria-hidden="true">→</span></a>
@@ -175,13 +164,13 @@
           <article class="channel featured" aria-labelledby="channel-enhanced-title">
             <span class="channel-tag">SUBSCRIPTION · FULL</span>
             <h3 id="channel-enhanced-title">Enhanced</h3>
-            <p class="channel-blurb">在 Standard 之上解锁战术情报、离线高程、机场模块与武器解算。</p>
+            <p class="channel-blurb">战术地图与手机联动</p>
             <ul class="channel-feature-list">
-              <li>包含 Standard 的全部功能</li>
-              <li>战术地图格子坐标、聊天识别与战区倒计时</li>
-              <li>机场模块、Y66 标定和本机离线高程</li>
-              <li>常规、高阻、卫星制导、滑翔武器与导弹解算</li>
-              <li>手机 Enhanced 配对与本地 Worker / WASM</li>
+              <li>包含 Standard</li>
+              <li>地图坐标、聊天识别与战区倒计时</li>
+              <li>机场模块、Y66 与离线高程</li>
+              <li>扩展武器解算</li>
+              <li>局域网手机配对</li>
             </ul>
             <div class="channel-actions">
               <a class="button primary" href="https://pay.ruikang.wang/" target="_blank" rel="noopener">
@@ -191,8 +180,7 @@
           </article>
         </div>
         <aside class="channel-note" aria-label="Enhanced 购买与风险说明">
-          <p><strong>Enhanced 可以先试用。</strong>价格、期限、设备数和退款规则，以 CheemsPay 页面显示为准。</p>
-          <p>Bomana 仍是第三方工具，不承诺“绝不封号”；请按游戏当前规则使用。</p>
+          <p>Enhanced 支持试用。价格、设备数和退款规则请查看 CheemsPay。</p>
         </aside>
       </section>
 
@@ -201,11 +189,8 @@
         <div class="section-head split">
           <div>
             <p class="section-label">03 · REAL UI</p>
-            <h2 id="gallery-title">实机界面</h2>
+            <h2 id="gallery-title">界面预览</h2>
           </div>
-          <p class="section-aside-text">
-            以下都是当前版本实机截图：Web、置顶战术窗、手机页和在线 Launcher。
-          </p>
         </div>
 
         <div class="gallery-stack">
@@ -224,7 +209,7 @@
                 <p>航向带 · 地图 · 解算</p>
               </div>
             </div>
-            <figcaption>Web · 完整飞行信息与战术地图共用一套实时状态</figcaption>
+            <figcaption>电脑端 · 仪表与地图</figcaption>
           </figure>
 
           <figure class="shot shot--showcase-mobile" data-shot="assets/shots/mobile-app-current.webp">
@@ -242,7 +227,7 @@
                 <p>地图 · 目标 · 武器</p>
               </div>
             </div>
-            <figcaption>手机 App · Bridge 局域网直连，优先保留航向、地图、目标与武器</figcaption>
+            <figcaption>手机端 · 局域网连接</figcaption>
           </figure>
 
           <figure class="shot shot--showcase-launcher" data-shot="assets/shots/launcher-current.webp">
@@ -254,31 +239,30 @@
                 <p>Bridge · Edition · 授权</p>
               </div>
             </div>
-            <figcaption>Online Launcher · 检测 Bridge、选择 Edition，并进入当前 Web App</figcaption>
+            <figcaption>启动器 · 连接与授权</figcaption>
           </figure>
         </div>
         <div class="tactical-gallery" aria-labelledby="tactical-gallery-title">
           <div class="section-head">
-            <h3 id="tactical-gallery-title">Enhanced · 置顶战术窗</h3>
-            <p>从战区态势到跑道参考与返航导航。点击任一截图查看完整原图。</p>
+            <h3 id="tactical-gallery-title">置顶窗口</h3>
           </div>
           <figure class="tactical-shot">
             <a class="shot-frame" href="assets/shots/pip-window-current.png" aria-label="查看轰炸态势完整原图">
               <img src="assets/shots/pip-window-current.webp" alt="Bomana Enhanced 置顶战术窗：战区目标、方位距离、倒计时与小地图" width="1319" height="390" loading="lazy" decoding="async">
             </a>
-            <figcaption><strong>轰炸态势</strong><span>当前战区与目标态势集中在航向带和小地图中；投放信息仅供参考。</span><a href="assets/shots/pip-window-current.png">查看原图 ↗</a></figcaption>
+            <figcaption><strong>轰炸态势</strong><a href="assets/shots/pip-window-current.png">查看原图 ↗</a></figcaption>
           </figure>
           <figure class="tactical-shot">
             <a class="shot-frame" href="assets/shots/web-cockpit-desktop.png" aria-label="查看起降参考完整原图">
               <img src="assets/shots/web-cockpit-desktop.png" alt="Bomana Enhanced 置顶战术窗：跑道方向、入口地形、高差、空速与起落架提示" width="1319" height="390" loading="lazy" decoding="async">
             </a>
-            <figcaption><strong>起降参考</strong><span>沿跑道查看方向、入口地形与高差，并结合空速和起落架状态判断。</span><a href="assets/shots/web-cockpit-desktop.png">查看原图 ↗</a></figcaption>
+            <figcaption><strong>起降参考</strong><a href="assets/shots/web-cockpit-desktop.png">查看原图 ↗</a></figcaption>
           </figure>
           <figure class="tactical-shot">
             <a class="shot-frame" href="assets/shots/web-cockpit.png" aria-label="查看返航导航完整原图">
               <img src="assets/shots/web-cockpit.png" alt="Bomana Enhanced 置顶战术窗：返航机场方位距离、入口地形、高差、曲线视图与减速提示" width="1319" height="390" loading="lazy" decoding="async">
             </a>
-            <figcaption><strong>返航导航</strong><span>查看所选机场的方位、距离与高差；曲线视图和减速提示辅助返航判断。</span><a href="assets/shots/web-cockpit.png">查看原图 ↗</a></figcaption>
+            <figcaption><strong>返航导航</strong><a href="assets/shots/web-cockpit.png">查看原图 ↗</a></figcaption>
           </figure>
         </div>
       </section>
@@ -287,37 +271,34 @@
       <section class="features-section" id="features" aria-labelledby="features-title">
         <div class="section-head">
           <p class="section-label">04 · FLIGHT TOOLS</p>
-          <h2 id="features-title">飞行中常看的东西，放到一起</h2>
-          <p class="section-lede">
-            计时、方向、余量和投弹窗口都在同一套界面里。
-          </p>
+          <h2 id="features-title">飞行仪表</h2>
         </div>
 
         <div class="feature-bento">
           <article class="feat feat-hero">
             <span class="feat-code led-chip">15:00</span>
             <h3>收益周期计时</h3>
-            <p>自动识别出生、着陆和离场，维护 15 分钟周期；需要时也能手动重置。</p>
+            <p>自动识别出生、着陆和离场。默认周期 15 分钟，可手动重置。</p>
           </article>
           <article class="feat">
             <span class="feat-code">037°</span>
             <h3>战区与机场导航</h3>
-            <p>把战区、机场和 POI 放在航向带上，接近目标时放大细小航向偏差。</p>
+            <p>航向带显示战区、机场和标记点。</p>
           </article>
           <article class="feat">
             <span class="feat-code">FUEL / IAS</span>
             <h3>燃油与超速</h3>
-            <p>看油量、消耗和返航余量；接近极速时直接提示 IAS 与 Mach 风险。</p>
+            <p>显示油耗、返航余量和超速提醒。</p>
           </article>
           <article class="feat">
             <span class="feat-code">WPN</span>
             <h3>武器解算</h3>
-            <p>Enhanced 根据当前机型、挂载和飞行状态给出投放参考；这部分不在公开仓库。</p>
+            <p>Enhanced 专属，结果仅供参考。</p>
           </article>
           <article class="feat">
             <span class="feat-code">WEB</span>
             <h3>网页驾驶舱</h3>
-            <p>电脑和手机查看同一份计时、地图与目标状态；不会模拟游戏按键。</p>
+            <p>电脑和手机同步显示飞行状态。</p>
           </article>
         </div>
       </section>
@@ -326,17 +307,16 @@
       <section class="hotkey-section" id="hotkeys" aria-labelledby="hotkey-title">
         <div class="hotkey-copy">
           <p class="section-label">05 · LOCAL BRIDGE</p>
-          <h2 id="hotkey-title">Bridge 只负责把 ExtUI 交给网页</h2>
+          <h2 id="hotkey-title">Bridge 如何连接游戏</h2>
           <p>
-            它是唯一需要在 Windows 本机运行的组件。Bridge 不负责 Edition 或武器解算，
-            只转发固定的只读数据，并保存你的本地设置。
+            在 Windows 上运行 Bridge，网页就能读取本机飞行数据。
           </p>
           <ul class="boundary-list">
-            <li>默认只监听 <code>127.0.0.1</code> 的固定端口池</li>
-            <li>只检查 8111 / 9222 / 10333，并转发枚举的 ExtUI GET 路由</li>
+            <li>默认只监听本机 <code>127.0.0.1</code></li>
+            <li>检查 ExtUI 端口 8111、9222 和 10333</li>
             <li>不读游戏内存、不注入、不模拟按键</li>
-            <li>手机访问仅在用户主动配对的临时局域网会话中开放</li>
-            <li>系统托盘可打开 Launcher、连接手机、查看版本或退出</li>
+            <li>手机配对后临时开放局域网访问</li>
+            <li>在托盘中管理连接或退出</li>
           </ul>
           <div class="hotkey-actions">
             <a class="button secondary" href="/downloads/BomanaBridge.exe">
@@ -372,30 +352,28 @@
       <section class="trust-section" aria-labelledby="trust-title">
         <div class="section-head">
           <p class="section-label">06 · BOUNDARIES</p>
-          <h2 id="trust-title">它不读内存，也不替你操作游戏</h2>
+          <h2 id="trust-title">数据与隐私</h2>
         </div>
         <div class="trust-grid">
           <article>
             <span class="trust-num">01</span>
-            <h3>官方数据边界</h3>
+            <h3>只读访问</h3>
             <p>
-              运行时只访问本机 8111 的 <code>/indicators</code>、<code>/state</code>、
-              <code>/map_obj.json</code>、<code>/map_info.json</code>、<code>/map.img</code> 与 <code>/icons.ttf</code>，
-              不读内存、不注入、不改游戏文件。
+              Bridge 只读取 ExtUI 的仪表、状态、地图和图标，不修改游戏文件。
             </p>
           </article>
           <article>
             <span class="trust-num">02</span>
-            <h3>可验证的更新</h3>
+            <h3>更新验证</h3>
             <p>
-              网页按版本原子切换并保留回滚；Bridge 下载附带 SHA-256 和 Sigstore 校验信息。
+              网页可回滚，Bridge 可核对签名和文件校验值。
             </p>
           </article>
           <article>
             <span class="trust-num">03</span>
-            <h3>透明的隐私说明</h3>
+            <h3>匿名统计</h3>
             <p>
-              匿名统计写清字段、用途和关闭方法。Bridge 不接收账户密码，也不上传 8111、目标或解算数据。
+              隐私政策列出了统计项和关闭方法。Bridge 不接收密码，也不上传飞行数据。
             </p>
           </article>
         </div>
@@ -405,13 +383,13 @@
       <section class="docs-section" id="docs" aria-labelledby="docs-title">
         <div class="section-head">
           <p class="section-label">07 · READ MORE</p>
-          <h2 id="docs-title">想查细节，就看这些</h2>
+          <h2 id="docs-title">文档与支持</h2>
         </div>
         <div class="docs-grid">
           <a href="https://github.com/Thankyou-Cheems/Bomana/blob/main/docs/specs/public-editions.md">
             <span class="docs-k">SPEC</span>
-            <strong>公开 Edition 边界</strong>
-            <span>Lite、Standard 与 Enhanced 的明确分界</span>
+            <strong>版本说明</strong>
+            <span>功能与开源范围</span>
           </a>
           <a href="https://github.com/Thankyou-Cheems/Bomana#三步开始">
             <span class="docs-k">GUIDE</span>
@@ -440,31 +418,29 @@
       <section class="faq-section" aria-labelledby="faq-title">
         <div class="section-head">
           <p class="section-label">08 · FAQ</p>
-          <h2 id="faq-title">第一次使用常见的问题</h2>
+          <h2 id="faq-title">常见问题</h2>
         </div>
         <div class="faq-list">
           <details>
             <summary>为什么显示 ExtUI 不可用？</summary>
             <p>
-              机库通常没有完整飞行数据。进入战斗后再试，并运行 Bridge 诊断；
-              Bridge 会自动检查 <code>8111</code>、<code>9222</code>、<code>10333</code>。
+              机库里的数据可能不完整。进入战斗后仍未连接，请运行 Bridge 诊断。
             </p>
           </details>
           <details>
-            <summary>一定要授予管理员权限吗？</summary>
+            <summary>需要管理员权限吗？</summary>
             <p>
-              不需要。Bridge 以普通用户权限运行，只监听本机端口；项目没有商业证书，
-              Windows 可能显示“未知发布者”。
+              不需要。Bridge 没有商业签名证书，Windows 可能提示“未知发布者”。
             </p>
           </details>
           <details>
             <summary>CCRP 是游戏内部真实弹道吗？</summary>
-            <p>不是。Enhanced 只使用官方 ExtUI 观测、用户配置和离线静态数据，并会在条件不足时明确提示不可用。</p>
+            <p>游戏内部弹道不可见。Enhanced 只作估算，数据不足时会提示。</p>
           </details>
           <details>
             <summary>可以和其他 8111 工具一起使用吗？</summary>
             <p>
-              通常可以。Bridge 只读游戏本地 HTTP 数据，不占用独占连接。
+              通常可以。Bridge 不独占本机连接。
             </p>
           </details>
         </div>
@@ -474,13 +450,13 @@
       <section class="cta-band" aria-label="下载召唤">
         <div class="cta-inner">
           <p class="section-label">READY</p>
-          <h2>下载 Bridge，然后打开网页。</h2>
+          <h2>准备起飞</h2>
           <div class="cta-actions">
             <a
               class="button primary large"
               href="/launcher/"
             >
-              在线启动 Bomana
+              打开启动器
               <span class="button-arrow" aria-hidden="true">→</span>
             </a>
             <a

@@ -699,14 +699,9 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .optimizer-filters { display:block; margin:0; padding:0; min-width:0; }
 .optimizer-filters legend { float:none; padding:0 0 4px; font-size:11px; }
 .optimizer-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
-.optimizer-filter-grid button:first-child { grid-column:span 2; }
 .optimizer-filter-grid button { min-height:28px; padding:3px 6px; gap:4px; }
 .optimizer-filter-grid button strong { margin-right:auto; }
 .optimizer-filter-grid button small { font-size:10px; }
-.optimizer-switch-track { display:block; position:relative; flex:none; width:26px; height:14px; border-radius:999px; background:#b7c8d2; box-shadow:inset 0 0 0 1px #496b8026; }
-.optimizer-switch-track::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #25496240; }
-.optimizer-filter-grid button[aria-checked=true] .optimizer-switch-track { background:#347f70; }
-.optimizer-filter-grid button[aria-checked=true] .optimizer-switch-track::after { transform:translateX(12px); }
 .optimizer-panel [data-optimizer-result] { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
 .optimizer-panel[data-state=optimal] > .optimizer-status { display:none; }
 .optimizer-metrics { justify-content:flex-end; font-size:11px; }
@@ -744,7 +739,6 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .optimizer-heading { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); }
   .optimizer-heading-label { grid-column:1/-1; }
   .optimizer-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .optimizer-filter-grid button:first-child { grid-column:1/-1; }
   .loadout-workspace .calculator-pickers { grid-template-columns:minmax(0,1fr) auto; }
   .loadout-workspace .aircraft-search-bar { grid-column:1/-1; }
   .loadout-workspace .hangar-weapon-filters { grid-column:1; }
@@ -754,13 +748,9 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 @media (max-width:560px) {
   .optimizer-heading { grid-template-columns:minmax(0,1fr); gap:5px; }
   .optimizer-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .optimizer-filter-grid button:first-child { grid-column:1/-1; }
   .loadout-workspace .calculator-pickers { grid-template-columns:minmax(0,1fr); }
   .loadout-workspace .aircraft-search-bar { flex-wrap:wrap; }
   .loadout-workspace .aircraft-search-bar .hangar-search { flex-basis:100%; min-width:0; }
-  .optimizer-filter-grid button { flex-wrap:wrap; }
-  .optimizer-filter-grid button strong { flex-basis:100%; text-align:left; }
-  .optimizer-filter-grid button:first-child strong { flex-basis:auto; }
   .loadout-workspace .hangar-weapon-filters, .loadout-workspace .custom-editor-toolbar, .loadout-workspace .loadout-individual { grid-column:1; justify-self:stretch; }
   .loadout-workspace .hangar-result-primary strong, .loadout-workspace .hangar-sorties strong, .loadout-reward strong, .loadout-score strong { font-size:18px; }
   .loadout-workspace .aircraft-search-bar, .loadout-workspace .hangar-weapon-filters { flex-basis:100%; }
@@ -867,12 +857,11 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 #sortieTools .workflow-heading h2 { margin: 5px 0 8px; color: #193c56; font-size: clamp(22px, 3vw, 28px); }
 #sortieTools .workflow-heading > p:last-child { margin: 0; color: #597485; font-size: 14px; }
 #sortieTools .workflow-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
-#sortieTools .workflow-nav a { position: relative; display: grid; grid-template-columns: 25px 1fr; align-content: center; gap: 3px 9px; padding: 14px 12px; min-height: 78px; box-sizing: border-box; text-decoration: none; background: #f9fcff; color: #254962; border: 1px solid #bdd3df; border-radius: 11px; }
+#sortieTools .workflow-nav a { position: relative; display: grid; grid-template-columns: 25px 1fr; align-content: center; gap: 3px 9px; padding: 14px 12px; min-height: 52px; box-sizing: border-box; text-decoration: none; background: #f9fcff; color: #254962; border: 1px solid #bdd3df; border-radius: 11px; }
 #sortieTools .workflow-nav a:hover { border-color: #4585a3; background: #edf8fd; }
 #sortieTools .workflow-nav a[aria-current] { background: #fff1b7; border-color: #d2b857; box-shadow: inset 0 0 0 1px #f9e694; }
 #sortieTools .workflow-number { grid-row: span 2; align-self: start; font: 700 11px/1.8 ui-monospace, monospace; color: #8a7130; }
 #sortieTools .workflow-nav strong { font-size: 14px; line-height: 1.4; }
-#sortieTools .workflow-nav small { color: #637d8a; font-size: 11px; line-height: 1.5; }
 #sortieTools > .tool-panel { margin-top: 16px; scroll-margin-top: 88px; }
 #sortieTools .workflow-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 18px; }
 #sortieTools .workflow-actions > .tool-note { flex: 1 1 220px; }
@@ -970,4 +959,110 @@ body.calculator-page {
   .calculator-page .calculator-heading { display:block; padding:14px 16px; }
   .calculator-page .calculator-heading h1 { font-size:22px; }
   .calculator-page .calculator-heading .tool-source { margin-top:5px; font-size:11px; }
+}
+
+.loadout-workspace .aircraft-filter-group .filter-chip,
+.loadout-workspace #calcAircraftSearch { min-height:40px; font-size:13px; }
+.aircraft-filter-group #calcAircraftClear::before { display:none; }
+.aircraft-filter-group #calcCustomOnly::before {
+  width:28px; height:16px; border-radius:3px; border:0;
+  background:radial-gradient(circle at 8px 50%,white 5px,transparent 6px),#657f94;
+}
+.aircraft-filter-group #calcCustomOnly[aria-pressed=true]::before {
+  background:radial-gradient(circle at 20px 50%,white 5px,transparent 6px),#0a776a;
+}
+.calculator-page .simple-check input { width:21px; height:21px; accent-color:#087568; }
+.calculator-page .simple-check { min-height:44px; cursor:pointer; }
+#loadoutOptimizer {
+  row-gap:0;
+  --deck:#122e45;
+  --signal:#ffce54;
+  --edge:#46667e;
+  color-scheme:light;
+}
+#loadoutOptimizer .optimizer-heading,
+#loadoutOptimizer .optimizer-controls,
+#loadoutOptimizer .optimizer-target-controls {
+  background:var(--deck);
+  margin:0;
+  padding:10px 12px;
+  color:#e3f4ff;
+}
+#loadoutOptimizer .optimizer-heading { border-radius:9px 9px 0 0; padding-bottom:6px; }
+#loadoutOptimizer .optimizer-heading h3,
+#loadoutOptimizer .optimizer-filters legend { color:#d8eafa; font-size:12px; font-weight:700; letter-spacing:.04em; }
+#loadoutOptimizer .optimizer-filters legend { padding:0 0 6px; }
+#loadoutOptimizer .optimizer-controls { border-radius:0 0 9px 9px; padding-top:2px; margin-bottom:8px; }
+#loadoutOptimizer :is(.optimizer-guidance-selection,.optimizer-priority,.optimizer-modes) {
+  background:#091e30;
+  border:1px solid #37536b;
+  border-radius:5px;
+  padding:2px;
+}
+#loadoutOptimizer :is(.optimizer-guidance-selection label,.optimizer-priority label,.optimizer-modes button) {
+  color:#bed5e7; font-size:12px; min-height:34px; border-radius:3px; line-height:1.35;
+}
+#loadoutOptimizer :is(.optimizer-guidance-thumb,.optimizer-priority-thumb,.optimizer-modes button[aria-pressed=true]) {
+  background:linear-gradient(#ffe08a,var(--signal)); border:none; border-radius:3px;
+  box-shadow:inset 0 -2px #cf9126;
+}
+#loadoutOptimizer :is(.optimizer-guidance-selection label:has(:checked),.optimizer-priority label:has(:checked),.optimizer-modes button[aria-pressed=true]) {
+  color:#34280d; font-weight:750;
+}
+#loadoutOptimizer .optimizer-filter-grid { gap:6px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+#loadoutOptimizer .optimizer-filter-grid button {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; min-height:44px;
+  padding:6px 10px; border:1px solid #37566c; border-radius:5px;
+  color:#b9cad8; background:#0d2436; touch-action:manipulation;
+}
+#loadoutOptimizer .optimizer-filter-grid strong { font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+#loadoutOptimizer .optimizer-filter-grid small { font-size:11px; font-weight:600; color:#a8bdcc; grid-column:2; grid-row:1; }
+#loadoutOptimizer .optimizer-filter-grid button[aria-checked=true] {
+  color:#f5fbff; background:linear-gradient(105deg,#274962,#1d3c54); border-color:var(--edge);
+}
+#loadoutOptimizer button[aria-checked=true] small { color:#82eed5; }
+#loadoutOptimizer .optimizer-switch-track {
+  position:relative;
+  grid-column:3; grid-row:1; width:40px; height:22px; border-radius:4px;
+  background:#071825; box-shadow:inset 0 0 0 1px #4f6c81;
+}
+#loadoutOptimizer .optimizer-switch-track::after {
+  content:""; position:absolute;
+  width:16px; height:16px; top:3px; left:3px; border-radius:2px; background:linear-gradient(#bfced8,#819bb0);
+}
+#loadoutOptimizer .optimizer-switch-track::before {
+  content:""; position:absolute; right:6px; top:10px; width:8px; height:2px; background:#7d94a7;
+}
+#loadoutOptimizer [aria-checked=true] .optimizer-switch-track { background:#10695f; box-shadow:inset 0 0 0 1px #47bda7; }
+#loadoutOptimizer [aria-checked=true] .optimizer-switch-track::after { transform:translateX(18px); background:linear-gradient(#fff,#adffe8); }
+#loadoutOptimizer [aria-checked=true] .optimizer-switch-track::before {
+  left:6px; top:6px; width:8px; height:5px; transform:rotate(-45deg); background:none;
+  border-left:2px solid #b5ffeb; border-bottom:2px solid #b5ffeb;
+}
+#loadoutOptimizer button[data-optimizer-reset] {
+  display:flex; justify-content:center; font-size:13px; font-weight:650; color:var(--signal); border-color:#ad8a4c;
+}
+#loadoutOptimizer button[data-optimizer-reset]::before { content:"↺"; font-size:19px; }
+#loadoutOptimizer button[data-optimizer-reset][aria-disabled=true] { color:#a9bfce; border-color:#395770; cursor:default; }
+#loadoutOptimizer [data-optimizer-count] { margin-left:auto; font:600 12px/1.25 ui-monospace,monospace; white-space:nowrap; }
+#loadoutOptimizer :is(button:focus-visible,label:has(input:focus-visible)) { outline:2px solid #64d5ff; outline-offset:1px; }
+@media (hover:hover) {
+  #loadoutOptimizer .optimizer-filter-grid button:not([aria-disabled=true]):hover { border-color:#a1dcff; }
+  #loadoutOptimizer :is(.optimizer-modes button,.optimizer-priority label,.optimizer-guidance-selection label):hover { box-shadow:inset 0 0 0 1px #a1dcff; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #loadoutOptimizer .optimizer-switch-track::after { transition:transform .14s ease-out; }
+}
+@media (max-width:1050px) {
+  #loadoutOptimizer .optimizer-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  #loadoutOptimizer :is(.optimizer-heading,.optimizer-controls,.optimizer-target-controls) { padding-inline:7px; }
+  #loadoutOptimizer :is(.optimizer-priority label,.optimizer-modes button,.optimizer-guidance-selection label) { min-height:40px; padding-inline:3px; }
+  #loadoutOptimizer .optimizer-filter-grid button { grid-template-columns:minmax(0,1fr) auto; gap:4px; padding:6px; }
+  #loadoutOptimizer .optimizer-filter-grid small { display:none; }
+  #loadoutOptimizer .optimizer-switch-track { grid-column:2; }
+  #loadoutOptimizer .optimizer-filter-grid strong { font-size:12px; }
+  #loadoutOptimizer button[data-optimizer-reset] { font-size:12px; }
+  #loadoutOptimizer button[data-optimizer-reset]::before { display:none; }
 }

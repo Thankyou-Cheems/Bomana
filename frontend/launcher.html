@@ -14,8 +14,8 @@
       <section class="workspace">
         <section class="launcher-setup" aria-label="连接与启动准备">
           <section class="start-flow" aria-label="三步开始">
-            <article class="start-step" id="download-step"><span class="step-number">1</span><div><h2>下载并运行 Bridge</h2><p>手动运行 BomanaBridge.exe，托盘出现图标后检测连接。</p></div><a class="primary-link" id="download-bridge" href="../downloads/BomanaBridge.exe">下载 Bridge</a></article>
-            <article class="start-step" id="connection-step"><span class="step-number">2</span><div><h2>检测本机连接</h2><p>保持 Bridge 运行，连接后选择版本。</p></div>
+            <article class="start-step" id="download-step"><span class="step-number">1</span><div><h2>运行 Bridge</h2><p>运行 BomanaBridge.exe，等待托盘图标出现。</p></div><a class="primary-link" id="download-bridge" href="../downloads/BomanaBridge.exe">下载 Bridge</a></article>
+            <article class="start-step" id="connection-step"><span class="step-number">2</span><div><h2>检测本机连接</h2></div>
               <div class="bridge-controls">
                 <div class="host-pill offline" id="launcher-host-state">
                   <span class="status-dot"></span>
@@ -31,10 +31,10 @@
                 <button class="compact-button" id="connect-bridge" type="button">连接 Bridge</button>
               </div>
               <article class="host-help hidden" id="host-help">
-                <strong id="host-help-title">还没有 Bomana Bridge？</strong>
-                <p id="host-help-description">请手动运行下载好的 BomanaBridge.exe，看到系统托盘图标则代表启动成功。</p>
+                <strong id="host-help-title">连接帮助</strong>
+                <p id="host-help-description">请确认系统托盘中有 Bomana 图标。</p>
                 <section class="bridge-permission-guide hidden" id="bridge-permission-guide" aria-live="polite">
-                  <strong>在 Edge 中重新开放权限</strong>
+                  <strong>在 Edge 中恢复权限</strong>
                   <ol>
                     <li>点击地址栏左侧的网站信息图标，打开“此网站的权限”。</li>
                     <li>把“设备上的应用”（部分版本显示“本地网络访问”）改为“允许”。</li>
@@ -42,7 +42,7 @@
                   </ol>
                   <p>如果站点权限中没有这一项：打开 Edge“设置 → 隐私、搜索和服务 → 网站权限 → 所有权限 → 本地网络访问”，开启“访问前询问”，再刷新本页。</p>
                   <a href="https://support.microsoft.com/zh-cn/edge/control-a-website-s-access-to-the-local-network-in-microsoft-edge" rel="noopener noreferrer" target="_blank">查看 Microsoft 官方图文教程</a>
-                  <small>若权限显示“由组织管理”或无法修改，请让管理员允许 https://bomana.ruikang.wang 访问本机网络；重复下载 Bridge 无法绕过该策略。</small>
+                  <small>权限由组织管理时，请联系管理员允许 https://bomana.ruikang.wang 访问本地网络。</small>
                 </section>
                 <div class="host-help-actions">
                   <a class="diagnostic-link" id="download-bridge-diagnostics" href="../downloads/BomanaBridgeDiagnostics.exe">运行连接诊断</a>
@@ -80,16 +80,16 @@
             <dl>
               <div><dt>Bridge</dt><dd id="bridge-technical">正在检测</dd></div>
               <div><dt>本机缓存</dt><dd id="cache-technical">正在检测</dd></div>
-              <div><dt>运行边界</dt><dd>官方 8111 · 离线数据 · 无访存</dd></div>
+              <div><dt>数据来源</dt><dd>只读 ExtUI 与离线数据</dd></div>
               <div><dt>桌面预览</dt><dd>仅读取官方 ExtUI，无游戏访存、注入或自动操作；未获 Gaijin / BattlEye 官方认证，不能保证反作弊兼容性，不支持独占全屏。</dd></div>
-              <div><dt>匿名统计</dt><dd>统计每日活跃与 App 成功启动次数，不含账号、游戏数据或 8111 内容</dd></div>
+              <div><dt>匿名统计</dt><dd>仅统计日活和启动次数，不含账号或游戏数据</dd></div>
             </dl>
           </details>
         </aside>
       </section>
       <section class="edition-area" aria-labelledby="edition-title">
         <div class="section-heading">
-          <div><p class="eyebrow">第 3 步 · 选择功能版本</p><h1 id="edition-title">三个版本，按需要选择</h1></div>
+          <div><p class="eyebrow">第 3 步</p><h1 id="edition-title">选择版本</h1></div>
           <button class="compact-button secondary" id="refresh-catalog" type="button">刷新状态</button>
         </div>
         <div class="channel-grid" id="channel-grid" aria-live="polite">
@@ -99,24 +99,19 @@
         </div>
       </section>
     </section>
-
-      <footer>
-        <span class="footer-slogan"><strong>全真飞行</strong><em>需要的信息</em><span>安静地放在手边</span></span>
-        <span>有问题可从托盘退出 Bridge 后重新运行</span>
-      </footer>
     </main>
     <dialog class="authorization-fallback" id="authorization-fallback-dialog">
       <div class="authorization-fallback-head">
         <div><span>CHEEMSPAY ACCESS</span><h2>继续 Enhanced 授权</h2></div>
         <button aria-label="关闭授权说明" id="authorization-fallback-close" type="button">×</button>
       </div>
-      <p>浏览器阻止了新窗口。你可以在当前页面完成 CheemsPay 登录与批准，完成后会自动返回 Launcher。</p>
+      <p>弹窗被拦截。可在本页登录 CheemsPay，授权后自动返回。</p>
       <div class="authorization-fallback-code"><span>授权码</span><strong id="authorization-fallback-code">——</strong></div>
       <div class="authorization-fallback-actions">
         <button class="button primary" id="authorization-current-tab" type="button">在当前页面继续</button>
         <button class="button secondary" id="authorization-retry-popup" type="button">再次尝试弹窗</button>
       </div>
-      <small>账号密码始终只输入在 pay.ruikang.wang，不会交给 Bomana 或 Bridge。</small>
+      <small>仅在 pay.ruikang.wang 输入账号密码。</small>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/launcher/main.ts"></script>

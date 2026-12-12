@@ -120,7 +120,7 @@ async function refresh(): Promise<void> {
   if (refreshing) return;
   refreshing = true;
   document.body.dataset.busy = "true";
-  setActivity("正在检查 Bridge、账户与本地缓存…", .18);
+  setActivity("正在连接…", .18);
   const [, access] = await Promise.all([
     refreshBridgeStatus(true),
     accessClient.snapshot(),
@@ -147,7 +147,7 @@ function render(state: LauncherViewState): void {
     ? `已选地图 ${selectedCachedMaps} / ${selectedMaps} 就绪 · ${cacheStateLabel(state.cache.state)}`
     : state.cache.error || "正在初始化本机地图缓存…", progress);
   cacheTechnical.textContent = `${state.cache.objectCount} 个对象 · ${formatSize(cachedBytes)} / ${formatSize(totalBytes)} · Bridge 本机存储`;
-  cacheMapSummary.textContent = mapCount > 0 ? `Web 控制台管理 · 共 ${mapCount} 张` : "地图缓存尚未初始化";
+  cacheMapSummary.textContent = mapCount > 0 ? `共 ${mapCount} 张` : "暂无地图缓存";
   cacheMapList.replaceChildren(...(state.cache.maps ?? []).map((map) => {
     const row = document.createElement("span");
     row.className = `cache-map-row ${map.state}`;
@@ -173,7 +173,7 @@ function renderBridge(probe: BridgeProbe, release: BridgeRelease | null, appRele
     const provenance = capabilities.build_provenance === "github-actions-sigstore" ? "GitHub Sigstore 构建" : "本地未证明构建";
     hostState.replaceChildren(statusDot(), labelled(
       `Bridge v${capabilities.bridge_version} 已连接`,
-      versionState === "outdated" ? "可以使用，但建议先更新" : "可以进入 Bomana",
+      versionState === "outdated" ? "有新版本可用" : "连接正常",
     ));
     bridgeTechnical.textContent = `${probe.endpoint} · Bridge v${capabilities.bridge_version} · App Web v${appRelease?.appWebVersion ?? "--"} · 协议 v${capabilities.bridge_protocol} · ${provenance}`;
     hostHelp.classList.add("hidden");
@@ -186,15 +186,15 @@ function renderBridge(probe: BridgeProbe, release: BridgeRelease | null, appRele
   hostState.className = `host-pill ${permissionDenied ? "permission-denied" : incompatible || probe.state === "blocked" ? "blocked" : "offline"}`;
   hostState.replaceChildren(statusDot(), labelled(
     permissionDenied ? "浏览器权限已关闭" : incompatible ? "Bridge 版本不兼容" : probe.state === "blocked" ? "Bridge 访问受阻" : "Bridge 未连接",
-    permissionDenied ? "Bridge 可能正在运行，但网页访问被拒绝" : incompatible ? "请更新 Bridge 后重新检测" : "运行后点击检测",
+    permissionDenied ? "本地访问被拒绝" : incompatible ? "请更新 Bridge 后重新检测" : "等待本机响应",
   ));
   bridgeTechnical.textContent = probe.message;
-  hostHelpTitle.textContent = permissionDenied ? "请允许访问“设备上的应用”" : incompatible ? "请更新 Bomana Bridge" : probe.state === "blocked" ? "请检查 Bridge 服务" : "还没有 Bomana Bridge？";
+  hostHelpTitle.textContent = permissionDenied ? "请允许访问“设备上的应用”" : incompatible ? "请更新 Bomana Bridge" : probe.state === "blocked" ? "请检查 Bridge 服务" : "连接帮助";
   hostHelpDescription.textContent = permissionDenied
-    ? "这不是 Bridge 未启动提示：Edge 已明确拒绝 Launcher 连接本机 Bridge。请按下面步骤恢复权限。"
+    ? "Edge 已阻止连接。请允许本站访问本地网络。"
     : incompatible
-    ? "请从托盘退出旧版 Bridge，再运行这里下载的最新版本。"
-    : bridgeDownloadStarted ? "下载后手动运行，再检测连接。" : "未连接时先运行 Bridge，再检测。";
+    ? "从托盘退出旧版，下载并运行新版。"
+    : bridgeDownloadStarted ? "打开下载的 BomanaBridge.exe 后重试。" : "托盘已有 Bomana 图标？请运行连接诊断。";
   hostHelp.classList.remove("hidden");
   openBridge.classList.add("hidden");
   openBridge.removeAttribute("href");
@@ -242,7 +242,7 @@ function renderAccess(access: BrowserAccess): void {
   if (access.state === "authorized") {
     accountDescription.textContent = access.offline
       ? `${access.enhanced ? "Enhanced" : "公共版本"} 本地授权可用；联网后自动刷新 14 天期限`
-      : access.enhanced ? "超级爆弹版订阅已验证；本地保留 14 天" : "公共版本可用，当前账户没有超级爆弹版订阅";
+      : access.enhanced ? "Enhanced 已授权，本地有效期 14 天" : "未订阅 Enhanced，可使用免费版";
     accountActions.append(linkButton("管理账户", new URL("/account", cheemsPayBase), "secondary"));
     accountActions.append(actionButton("退出授权", "text-button", () => {
       accessClient.clearAuthorization();
@@ -252,7 +252,7 @@ function renderAccess(access: BrowserAccess): void {
   }
   if (access.state === "signed_out") {
     accountLabel.textContent = "未登录";
-    accountDescription.textContent = "Lite / Standard 无需登录；超级爆弹版需要订阅";
+    accountDescription.textContent = "登录可验证 Enhanced 订阅";
     accountActions.append(actionButton("登录 CheemsPay", "secondary", () => beginAccess()));
     return;
   }
@@ -296,16 +296,13 @@ function channelCard(channel: Channel, state: LauncherViewState): HTMLElement {
   }));
   const bottom = document.createElement("div");
   bottom.className = "channel-bottom";
-  const stateBadge = document.createElement("span");
-  stateBadge.className = "channel-state";
-  stateBadge.textContent = channelState(channel, state);
   const actions = document.createElement("div");
   actions.className = "channel-actions";
   if (state.bridge.state !== "connected") {
     const waiting = document.createElement("button");
     waiting.type = "button";
     waiting.className = "button secondary";
-    waiting.textContent = "连接 Bridge 后可进入";
+    waiting.textContent = "等待 Bridge 连接";
     waiting.disabled = true;
     actions.append(waiting);
   } else if (!enhancedAllowed) {
@@ -313,7 +310,7 @@ function channelCard(channel: Channel, state: LauncherViewState): HTMLElement {
   } else {
     actions.append(linkButton(`进入${displayChannel(channel)}`, appWebURL(channel), "primary"));
   }
-  bottom.append(stateBadge, actions);
+  bottom.append(actions);
   card.append(top, description, features, bottom);
   return card;
 }
@@ -389,7 +386,7 @@ function openPendingAuthorization(access: BrowserAccess): void {
 function showAuthorizationFallback(access: BrowserAccess): void {
   fallbackAccess = access;
   authorizationFallbackCode.textContent = access.userCode || "——";
-  showToast("浏览器拦截了授权窗口，已提供当前页面授权方式");
+  showToast("弹窗被拦截，可在本页授权");
   if (!authorizationFallbackDialog.open) authorizationFallbackDialog.showModal();
 }
 
@@ -420,13 +417,6 @@ function consumeEnhancedIntent(): boolean {
   return true;
 }
 
-function channelState(channel: Channel, state: LauncherViewState): string {
-  if (state.bridge.state === "blocked") return "Bridge 冲突";
-  if (state.bridge.state !== "connected") return "等待 Bridge";
-  if (channel === "Enhanced" && !state.access.enhanced) return "需要订阅";
-  return "可直接打开";
-}
-
 function displayChannel(channel: Channel): string {
   if (channel === "Lite") return "轻量版";
   if (channel === "Standard") return "标准版";
@@ -434,32 +424,29 @@ function displayChannel(channel: Channel): string {
 }
 
 function channelDescription(channel: Channel): string {
-  if (channel === "Lite") return "只提供复活周期计时，界面与能力保持最精简。";
-  if (channel === "Standard") return "加入官方战区与机场的基础导航、燃油管理和检查单。";
-  return "在 Standard 之上解锁战术情报、离线高程、机场模块与武器解算。";
+  if (channel === "Lite") return "出击计时";
+  if (channel === "Standard") return "地图与导航";
+  return "战术地图与手机联动";
 }
 
 function channelFeatures(channel: Channel): readonly string[] {
   if (channel === "Lite") return [
-    "复活周期计时与自定义时长",
-    "当前出击周期、进度与手动重置",
-    "纯计时界面，无导航与战术功能",
+    "自定义周期",
+    "进度条与手动重置",
+    "周期提示音",
   ];
   if (channel === "Standard") return [
-    "包含 Lite 的计时功能",
-    "官方战区与机场目标切换",
-    "方位、距离与基础航向提示",
+    "包含 Lite",
+    "战区与机场导航",
     "燃油消耗、续航与返航估算",
     "起飞检查单与任务告警",
-    "不含格子坐标、聊天识别、战区倒计时与高程",
   ];
   return [
-    "包含 Standard 的全部功能",
-    "战术地图格子坐标、聊天识别与战区倒计时",
-    "机场模块标记、Y66 标定与本机离线高程",
-    "常规与高阻炸弹实时投放解算",
-    "卫星制导、滑翔武器与 AAM / AGM",
-    "手机 Enhanced 配对，随时查看战术信息",
+    "包含 Standard",
+    "地图坐标、聊天识别与战区倒计时",
+    "机场模块、Y66 与离线高程",
+    "扩展武器解算",
+    "局域网手机配对",
   ];
 }
 

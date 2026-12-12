@@ -43,6 +43,10 @@ export function createLoadoutOptimizer(root, {load, apply}) {
   const actions = root.querySelector(".optimizer-actions");
   const stateLabel = root.querySelector("[data-optimizer-state-label]");
   const countInput = root.querySelector("[data-optimizer-target-count]");
+  const switches = [...root.querySelectorAll("[data-optimizer-filter]")];
+  const reset = root.querySelector("[data-optimizer-reset]");
+  const counter = root.querySelector("[data-optimizer-count]");
+  for (const button of switches) button.querySelector("small").setAttribute("aria-hidden", "true");
   const describe = items => storesTitle(items, context.weapons, names);
   const scoreMode = () => ["sim_score", "global_sim_score"].includes(mode);
   const targetName = id => t(`simScore.target.${id}`, id);
@@ -64,12 +68,16 @@ export function createLoadoutOptimizer(root, {load, apply}) {
     const priorities = [...root.querySelectorAll("[data-optimizer-priority]")];
     for (const control of priorities) control.checked = control.value === priority;
     root.querySelector(".optimizer-priority").style.setProperty("--priority-index", String(priorities.findIndex(control => control.value === priority)));
-    for (const button of root.querySelectorAll("[data-optimizer-filter]")) {
+    let enabled = 0;
+    for (const button of switches) {
       const allowed = !filters[button.dataset.optimizerFilter];
+      if (allowed) enabled++;
       button.setAttribute("aria-checked", String(allowed));
       button.querySelector("[data-optimizer-filter-state]").textContent = allowed ? t("optimizer.allowed", "允许") : t("optimizer.excluded", "排除");
     }
     const guidance = filters.onlyGuided ? "guided" : filters.noGuided ? "unguided" : "any";
+    counter.textContent = enabled + " / " + switches.length;
+    reset.setAttribute("aria-disabled", String(enabled === switches.length && guidance === "any"));
     const guidanceControls = [...root.querySelectorAll("[data-optimizer-guidance]")];
     for (const control of guidanceControls) control.checked = control.dataset.optimizerGuidance === guidance;
     root.querySelector(".optimizer-guidance-selection").style.setProperty("--guidance-index", String(guidanceControls.findIndex(control => control.checked)));
@@ -278,6 +286,20 @@ export function createLoadoutOptimizer(root, {load, apply}) {
     const id = generation;
     timer = setTimeout(() => start(id, timeLimit), 300);
   }
+  function changeFilters(next) {
+    filters = next;
+    persistFilters();
+    if (context) update(context);
+    else reflectControls();
+  }
+  root.addEventListener("keydown", event => {
+    const index = switches.indexOf(event.target);
+    if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const destination = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: switches.length - 1}[event.key];
+    if (destination === undefined) return;
+    event.preventDefault();
+    switches[(destination + switches.length) % switches.length].focus();
+  });
   root.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
@@ -287,20 +309,20 @@ export function createLoadoutOptimizer(root, {load, apply}) {
       update(context);
     } else if (button.dataset.optimizerTargetPreset) {
       targetCount = Number(button.dataset.optimizerTargetPreset); countInput.value = String(targetCount); update(context);
-    } else if (button.dataset.optimizerFilter in filters) {
-      const key = button.dataset.optimizerFilter;
-      filters = toggleRecommendationFilter(filters, key); persistFilters(); reflectControls();
-      if (context) update(context);
+    } else if (button === reset) {
+      if (reset.getAttribute("aria-disabled") === "true") return;
+      const next = {...filters, onlyGuided: false, noGuided: false};
+      for (const control of switches) next[control.dataset.optimizerFilter] = false;
+      changeFilters(next);
+    } else if (switches.includes(button)) {
+      changeFilters(toggleRecommendationFilter(filters, button.dataset.optimizerFilter));
     } else if (button === applyButton && result?.preset) void apply(result);
     else if (button === retry) { signature = ""; update(context, 60); }
   });
   root.addEventListener("change", event => {
     if (event.target.matches("[data-optimizer-guidance]")) {
       const selection = event.target.dataset.optimizerGuidance;
-      filters = selectRecommendationGuidance(filters, selection);
-      persistFilters();
-      reflectControls();
-      if (context) update(context);
+      changeFilters(selectRecommendationGuidance(filters, selection));
       return;
     }
     if (!event.target.matches("[data-optimizer-priority]")) return;

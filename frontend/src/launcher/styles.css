@@ -147,7 +147,7 @@ body[data-busy="true"] button, body[data-busy="true"] .button { pointer-events: 
 .channel-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .channel-top > div { min-width: 0; }
 .channel-top h3 { margin: 0; font-size: 20px; line-height: 1.18; letter-spacing: -.025em; white-space: nowrap; }
-.version-badge, .mode-badge, .channel-state {
+.version-badge, .mode-badge {
   padding: 5px 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -264,11 +264,7 @@ body[data-busy="true"] button, body[data-busy="true"] .button { pointer-events: 
 
 .channel-skeleton { min-height: 390px; border: 1px solid var(--line); border-radius: 11px; background: linear-gradient(100deg, rgba(255,255,255,.32) 35%, rgba(255,255,255,.75) 48%, rgba(255,255,255,.32) 61%); background-size: 220% 100%; animation: skeleton 1.2s infinite; }
 @keyframes skeleton { to { background-position-x: -220%; } }
-footer { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #708b9b; font-size: 9px; }
-.footer-slogan { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 800; }
-.footer-slogan strong { color: #285f7f; }
-.footer-slogan em { color: #b47b00; font-style: normal; font-weight: 900; }
-.footer-slogan span { color: #6e8a9b; }
+
 .toast { position: fixed; z-index: 5; left: 50%; bottom: 20px; padding: 11px 15px; border: 1px solid var(--line); border-radius: 10px; background: #183a4e; color: white; box-shadow: 0 14px 38px rgba(22,55,75,.24); opacity: 0; pointer-events: none; transform: translate(-50%, 14px); transition: .2s ease; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 .authorization-fallback { width: min(460px, calc(100% - 28px)); padding: 22px; border: 1px solid #86a9bc; border-radius: 13px; background: #eef7fb; color: var(--ink); box-shadow: 0 24px 80px rgba(13,45,63,.28); }
@@ -308,7 +304,7 @@ footer { min-height: 28px; display: flex; align-items: center; justify-content: 
   .channel-description { min-height: 0; }
   .readiness { grid-template-columns: 1fr; }
   .host-help, .technical-details { grid-column: auto; }
-  footer { align-items: flex-start; flex-direction: column; justify-content: center; gap: 4px; }
+
 }
 
 @media (max-width: 440px) {
@@ -335,7 +331,7 @@ footer { min-height: 28px; display: flex; align-items: center; justify-content: 
   .channel-top h3 { font-size:20px; white-space:normal; }
   .channel-top .eyebrow { font-size:8px; }
   .channel-description { margin:8px 0; font-size:12px; }
-  .channel-state { white-space:normal; padding:4px; font-size:7px; }
+
   .channel-actions .button { min-height:54px; padding:7px 4px; font-size:14px; }
 }
 /* Independent Enhanced Desktop is optional, not a prerequisite for Web. */
@@ -381,3 +377,8 @@ body {
   .edition-area .section-heading { padding:16px; }
   .edition-area .section-heading h1 { font-size:20px; }
 }
+.channel-card .version-badge, .start-step .bridge-version-panel small, .start-step .host-pill small { font-size:11px; }
+.start-step .host-help p, .technical-details summary, .readiness-card small { font-size:12px; }
+.channel-card .channel-description, .channel-card .channel-features li { font-size:14px; }
+.channel-card .channel-features li { font-weight:500; }
+.channel-card .channel-description { color:#295977; font-weight:700; }
