@@ -1,9 +1,10 @@
 {
+  "loadouts.missingNativeIcon": "Native icon unavailable; use the written loadout details.",
   "page.aircraftBrMode": "Aircraft BR mode",
   "page.aircraftBrMode.simulator": "Air Simulator",
   "page.aircraftBrMode.realistic": "Air Realistic",
   "page.aircraftBrMode.arcade": "Air Arcade",
-  "page.aircraftBrDefault": "Aircraft BR {{br}} is a default. Adjust the room maximum BR to the actual room.",
+  "page.aircraftBrDefault": "Base aircraft BR {{br}} is a default and excludes BR changes from optional weapon modifications. Adjust the room maximum BR to the actual room.",
   "page.aircraftBrUnknown": "This aircraft has no BR for this mode. Your room selection is kept; adjust it to the actual room.",
   "app.selectAWeaponAboveToCompareItsMassWith": "Select a weapon above to compare its mass with the two air-defense priority windows below.",
   "app.unknownVersion": "unknown version",

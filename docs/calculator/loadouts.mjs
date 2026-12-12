@@ -1,5 +1,6 @@
 import { t, localizeName, currentLocale } from "./i18n.mjs";
 
+export const unavailableIcon = "guided_bomb_middle_laser_maws_ltc_pod_group";
 const renderedPresetGrids = new WeakMap();
 
 function equalParameters(a, b) {
@@ -64,6 +65,15 @@ export function ordnance(cell) {
   // iconType describes the whole native tier: a six-bomb rack or a nineteen-
   // tube rocket pod is one image. Ammunition count must not multiply that image.
   const icon = cell.icon;
+  // 2.61.0.12 references this tier on F-16A Block 72V, but the same
+  // canonical atlas has no corresponding image. Never substitute another rack.
+  if (icon === unavailableIcon) {
+    const missing = node("span", "?", "ordnance-icon ordnance-icon-unavailable");
+    missing.dataset.icon = icon;
+    missing.setAttribute("role", "img");
+    missing.setAttribute("aria-label", t("loadouts.missingNativeIcon", "原生图标暂缺；挂载信息以文字说明为准。"));
+    return missing;
+  }
   const image = node("img", null, "ordnance-icon");
   image.src = new URL(`./ordnance-icons/${encodeURIComponent(icon)}.webp`, import.meta.url).href + new URL(import.meta.url).search;
   image.alt = ""; image.width = 100; image.height = 100;

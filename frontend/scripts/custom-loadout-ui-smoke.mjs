@@ -1,25 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
-import { createServer } from "node:http";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { calculatorSite, root, roomCeiling } from "./calculator-site.mjs";
 
-const root = resolve("../docs");
 const data = JSON.parse(await readFile(resolve(root, "api/v1/calculator/custom-loadouts.json"), "utf8"));
 const weaponData = JSON.parse(await readFile(resolve(root, "api/v1/calculator/weapons.json"), "utf8"));
 const weapons = new Map(weaponData.weapons.map(weapon => [weapon.id, weapon]));
-const server = createServer(async (req, res) => {
-  let path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-  if (path.endsWith("/")) path += "index.html";
-  const file = resolve(root, `.${path}`);
-  if (!file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-  try {
-    const type = file.endsWith(".mjs") || file.endsWith(".js") ? "text/javascript" : file.endsWith(".wasm") ? "application/wasm" : file.endsWith(".css") ? "text/css" : file.endsWith(".webp") ? "image/webp" : file.endsWith(".json") ? "application/json" : "text/html; charset=utf-8";
-    res.setHeader("Content-Type", type); res.end(await readFile(file));
-  } catch { res.writeHead(404).end(); }
-});
-await new Promise(done => server.listen(0, "127.0.0.1", done));
-const url = `http://127.0.0.1:${server.address().port}/calculator/`;
+const site = await calculatorSite();
+const url = site.url;
 const browser = await chromium.launch({channel: "msedge", headless: true});
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
@@ -104,7 +93,7 @@ try {
   await page.reload();
   await page.locator('#calcPresetList [data-preset-id="a_10c_mk82_default"]').waitFor();
   assert.match(await page.locator('#calcAircraftSelection').innerText(), /A-10C/, 'Reload restores the selected aircraft instead of the old Pe-8 boot default');
-  assert.equal(await page.locator('[data-sim-score-br]').inputValue(), '14.7', 'Reload keeps the manually selected room ceiling');
+  assert.equal(await page.locator('[data-sim-score-br]').inputValue(), await roomCeiling(), 'Reload keeps the manually selected room ceiling');
   await chooseAircraft("a_10c"); await page.locator("[data-custom-body]").waitFor();
   await page.locator(".custom-saved summary").click();
   await page.getByRole("button", {name: "制导炸弹与吊舱", exact: true}).click();
@@ -176,8 +165,10 @@ try {
   await assertTotals(reported);
   await page.locator(".hangar-hud").screenshot({path: resolve(out, "custom-total-typhoon.png"), style: "bomana-site-header { visibility:hidden; }"});
   // Missing damage for one store must not silently calculate from the others.
+  const [[missingId]] = reported[0].weapons;
+  assert.ok(Number.isFinite(weapons.get(missingId)?.dmg));
   await page.route("**/weapons.json", route => route.fulfill({contentType: "application/json", body: JSON.stringify({
-    ...weaponData, weapons: weaponData.weapons.map(weapon => weapon.id === "fr_mk18" ? {...weapon, dmg: null} : weapon),
+    ...weaponData, weapons: weaponData.weapons.map(weapon => weapon.id === missingId ? {...weapon, dmg: null} : weapon),
   })}));
   const selectedBeforeMissingDamage = await page.locator('#calcAircraftSelection').innerText();
   await page.reload();
@@ -225,4 +216,4 @@ try {
   await retryPage.close();
   assert.deepEqual(errors, []);
   console.log("Custom loadout UI passed: live total damage, mixed Typhoon regression, target/BR changes, saved/empty/unknown stores, icon picker, required pod, desktop/mobile, stale-source retry and blocked storage.");
-} finally { await browser.close(); await new Promise(done => server.close(done)); }
+} finally { await browser.close(); await site.close(); }

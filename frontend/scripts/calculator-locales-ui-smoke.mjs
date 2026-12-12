@@ -1,23 +1,13 @@
 import assert from 'node:assert/strict';
-import {readFile, mkdir} from 'node:fs/promises';
-import {createServer} from 'node:http';
-import {resolve, sep, extname} from 'node:path';
+import { mkdir } from "node:fs/promises";
 import {chromium} from 'playwright-core';
-const root=resolve('../docs');
-const server=createServer(async(req,res)=>{
-  let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-  if(path.endsWith('/')) path+='index.html';
-  const file=resolve(root,`.${path}`);
-  if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
-  try {res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.webp':'image/webp'})[extname(file)]||'text/html; charset=utf-8');res.end(await readFile(file));}
-  catch {res.writeHead(404).end();}
-});
-await new Promise(done=>server.listen(0,'127.0.0.1',done));
+import { calculatorSite } from "./calculator-site.mjs";
+const site = await calculatorSite();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}}), errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/calculator/`);
+  await page.goto(site.url);
   await page.locator('[data-preset-id]').first().waitFor();
   const count=await page.locator('#calcDestroyCount').textContent();
   assert.equal(await page.locator('.calculator-heading > #calculatorLanguage').count(),0);
@@ -82,4 +72,4 @@ try {
   await page.locator('#toolDirectoryLinks').screenshot({path:'../.artifacts/calculator-ui/language-directory-desktop.png'});
   assert.deepEqual(errors,[]);
   console.log('Calculator locales passed: all languages, live results, preserved custom stores, pinyin, filters, persistence and layouts.');
-} finally {await browser.close();await new Promise(done=>server.close(done));}
+} finally {await browser.close();await site.close();}

@@ -2,14 +2,14 @@
 :root {
   color-scheme: light;
   --abyss: #0d1a26;
-  --glass: rgba(238, 247, 253, 0.88);
-  --glass-hard: rgba(245, 250, 254, 0.96);
+  --glass: rgba(241, 249, 255, 0.94);
+  --glass-hard: rgba(252, 254, 255, 0.98);
   --edge: rgba(255, 255, 255, 0.85);
   --line: rgba(114, 158, 192, 0.42);
   --line-soft: rgba(114, 158, 192, 0.24);
-  --text: #10293d;
-  --muted: #52738c;
-  --banana: #f6c945;
+  --text: #102f4b;
+  --muted: #466880;
+  --banana: #ffca37;
   --banana-deep: #e8a91d;
   --banana-ink: #45330a;
   --banana-soft: rgba(246, 201, 69, 0.26);
@@ -18,13 +18,13 @@
   --led-glow: rgba(255, 65, 54, 0.5);
   --screen: #23262b;
   --screen-line: rgba(255, 255, 255, 0.12);
-  --blue: #2288cc;
+  --blue: #1474ac;
   --green: #178a55;
   --yellow: #b97f0a;
   --orange: #d55f14;
   --red: #dd2f38;
-  --shadow: 0 12px 32px rgba(23, 63, 99, 0.2);
-  --shadow-soft: 0 6px 18px rgba(23, 63, 99, 0.14);
+  --shadow: 0 12px 32px rgba(23, 63, 99, 0.12);
+  --shadow-soft: 0 6px 18px rgba(23, 63, 99, 0.08);
   --mono: "Microsoft YaHei", "Microsoft YaHei UI", ui-monospace, monospace;
   --safe-b: env(safe-area-inset-bottom);
   --safe-t: env(safe-area-inset-top);

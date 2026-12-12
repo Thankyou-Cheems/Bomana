@@ -1,25 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { calculatorSite, root, roomCeiling } from "./calculator-site.mjs";
 
-const root = resolve("../docs");
 const remote = process.env.BOMANA_CALCULATOR_TEST_URL;
-const site = createServer(async (request, response) => {
-  let pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-  if (pathname.endsWith("/")) pathname += "index.html";
-  const file = resolve(root, `.${pathname}`);
-  if (!file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
-  try {
-    const bytes = await readFile(file);
-    const extension = file.slice(file.lastIndexOf("."));
-    response.setHeader("Content-Type", ({ ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml" })[extension] || "application/octet-stream");
-    response.end(bytes);
-  } catch { response.writeHead(404).end(); }
-});
-if (!remote) await new Promise(resolve => site.listen(0, "127.0.0.1", resolve));
-const url = remote || `http://127.0.0.1:${site.address().port}/calculator/`;
+const site = await calculatorSite(remote);
+const url = site.url;
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const errors = [];
 try {
@@ -103,7 +90,7 @@ try {
   // A wide legacy bracket must not promote a previously selected BR on return.
   await page.locator('#calcBrSegments [data-value="6.3"]').click();
   await page.locator('#calcBaseModeSegments [data-value="legacy_rb"]').click();
-  assert.equal(await page.locator("#calcBr").inputValue(), "14.7");
+  assert.equal(await page.locator("#calcBr").inputValue(), await roomCeiling());
   await page.locator('#calcBaseModeSegments [data-value="respawning"]').click();
   assert.equal(await page.locator("#calcBr").inputValue(), "6.3");
   assert.match(await text("#calcStats"), /目标耐久16,000/);
@@ -205,10 +192,11 @@ try {
   await page.locator("#calcAircraftSearch").fill("a-20g");
   await page.locator('[data-aircraft-id="a-20g"]').click();
   await page.locator('#calcBrSegments [role="radio"]').last().click();
-  await page.locator('[data-preset-id="a20g_2x250_2x500lb"]').click();
   const loadouts = JSON.parse(await readFile(resolve(root, "api/v1/calculator/loadouts.json"), "utf8"));
   const weaponData = JSON.parse(await readFile(resolve(root, "api/v1/calculator/weapons.json"), "utf8"));
-  const mixed = loadouts.aircraft["a-20g"].find(row => row.id === "a20g_2x250_2x500lb");
+  const mixed = loadouts.aircraft["a-20g"].find(row => row.weapons.length === 2);
+  assert.ok(mixed, "The current catalog must include a mixed preset for this UI test");
+  await page.locator(`[data-preset-id="${mixed.id}"]`).click();
   const mixedDamage = mixed.weapons.reduce((sum, [id, count]) => sum + weaponData.weapons.find(weapon => weapon.id === id).dmg * count, 0);
   assert.equal(await text("#calcDestroyCount"), String(Math.ceil(25900 * .9 / mixedDamage)));
   assert.equal(await text("#calcSortieCount"), String(Math.ceil(25900 * .9 / mixedDamage)));
@@ -644,4 +632,4 @@ try {
   await mobile.close();
   assert.deepEqual(errors, []);
   console.log(`Calculator Edge UI passed: simple defaults, live score/SL charts, automatic card rates, observation boundaries, search/swap, TNT/HP separation, custom parameters and desktop/mobile layout (${url})`);
-} finally { await browser.close(); if (!remote) await new Promise(resolve => site.close(resolve)); }
+} finally { await browser.close(); await site.close?.(); }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import { presetTotals } from "../../docs/calculator/loadouts.mjs";
+import { ordnance, presetDiagram, presetTotals } from "../../docs/calculator/loadouts.mjs";
 
 test("complete preset totals sum mixed stores but preserve unknown damage", () => {
   const weapons = new Map([["bomb", { dmg: 100, kg: 50 }], ["rocket", { dmg: 20, kg: 10 }]]);
@@ -358,4 +358,32 @@ test("collapses BR choices into durability ranges and clips the final open tier"
       { minBr: "3.7", maxBr: "4.0", value: "4.0" },
     ],
   );
+});
+
+
+test("source-missing native icon stays explicitly unknown without losing loadout facts", () => {
+  const original = globalThis.document;
+  globalThis.document = {createElement(tag) {
+    return {tagName: tag, dataset: {}, attributes: {}, children: [],
+      setAttribute(key, value) { this.attributes[key] = value; },
+      append(child) { this.children.push(child); }};
+  }};
+  try {
+    const missing = "guided_bomb_middle_laser_maws_ltc_pod_group";
+    const cell = {tier: 1, weapon: "gb", count: 2, icon: missing};
+    const element = ordnance(cell);
+    assert.equal(element.tagName, "span");
+    assert.equal(element.textContent, "?");
+    assert.equal(element.dataset.icon, missing);
+    assert.equal(element.attributes.role, "img");
+    assert.match(element.attributes["aria-label"], /原生图标暂缺/);
+    assert.equal(element.src, undefined);
+    const diagram = presetDiagram({columns: 1, cells: [cell]}, new Map([["gb", {name: "GBU-12"}]]));
+    assert.equal(diagram.children[0].title, "GBU-12 ×2");
+    const known = ordnance({...cell, icon: "bombs_large"});
+    assert.equal(known.tagName, "img");
+    assert.match(known.src, /ordnance-icons\/bombs_large\.webp$/);
+    assert.equal(known.width, 100);
+    assert.equal(known.height, 100);
+  } finally { globalThis.document = original; }
 });

@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict';
-import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import {existsSync} from 'node:fs';
-import {createServer} from 'node:http';
-import {resolve,sep,extname} from 'node:path';
+import { resolve } from "node:path";
 import {chromium} from 'playwright-core';
-const root=resolve('../docs');
-const server=createServer(async(req,res)=>{
- let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(path.endsWith('/'))path+='index.html';
- const file=resolve(root,`.${path}`);if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
- try {res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.webp':'image/webp'})[extname(file)]||'text/html; charset=utf-8');res.end(await readFile(file));}catch{res.writeHead(404).end();}
-});
-await new Promise(done=>server.listen(0,'127.0.0.1',done));
+import { calculatorSite, root } from "./calculator-site.mjs";
+const site = await calculatorSite();
 const executablePath=process.env.BOMANA_BROWSER_EXECUTABLE||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':null);
 const browser=await chromium.launch(executablePath?{executablePath,headless:true}:{channel:'msedge',headless:true});
 try {
@@ -21,7 +15,7 @@ try {
   const Original=window.Worker;window.__optimizerWorkers=0;
   window.Worker=class extends Original{constructor(...args){super(...args);if(String(args[0]).includes('optimizer-worker'))window.__optimizerWorkers++;}};
  });
- const url=`http://127.0.0.1:${server.address().port}/calculator/`;
+ const url=site.url;
  const wait=async()=>{
   await page.waitForFunction(()=>['optimal','feasible','infeasible','invalid'].includes(document.querySelector('#loadoutOptimizer').dataset.state),null,{timeout:35000});
  };
@@ -154,4 +148,4 @@ try {
  const receipt={passed:true,switchMilliseconds,workerReusedForN:true,catalogRefetchForN:0,manualFilterConflictPreserved:true,guidanceSwitchesBidirectional:true,manualCommandNativeRecommendation:true,mobileGuidanceInteraction:true,partialFiltersPersist:true,locales:['zh-CN','zh-Hant','en'],widths:[1440,390,320],errors};
  await writeFile('../.artifacts/calculator-ui/custom-target-result.json',JSON.stringify(receipt,null,2)+'\n');
  console.log('Custom target / airport module browser checks passed',JSON.stringify(receipt));
-}finally{await browser.close();server.close();}
+}finally{await browser.close();await site.close();}

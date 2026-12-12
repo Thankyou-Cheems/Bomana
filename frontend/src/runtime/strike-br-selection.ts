@@ -18,7 +18,7 @@ export function bindStrikeBattleRating(encyclopedia: StrikeEncyclopedia, aircraf
     const name = mode === "air-realistic" ? "空历" : "全真";
     note.textContent = value === null
       ? "当前机型缺少此模式 BR；保留房间选择，请按实际房间手动调整。"
-      : `按${name}展示模式参考：机型 BR ${value.toFixed(1)} 仅作默认；房间最高 BR 请按实际房间手动调整。`;
+      : `按${name}展示模式参考：机型基础 BR ${value.toFixed(1)} 仅作默认，不含可选武器改装带来的 BR 变化；房间最高 BR 请按实际房间手动调整。`;
   };
   const save = (): void => {
     try { localStorage.setItem(key, JSON.stringify({aircraftId: aircraft.value, mode, roomBr: roomBr.value})); }

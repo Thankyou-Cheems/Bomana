@@ -1,25 +1,14 @@
 import assert from "node:assert/strict";
-import {readFile, mkdir} from "node:fs/promises";
-import {createServer} from "node:http";
-import {resolve, sep, extname} from "node:path";
+import { readFile, mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
 import {chromium} from "playwright-core";
-const root = resolve("../docs");
-const server = createServer(async (req, res) => {
-  let path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-  if (path.endsWith("/")) path += "index.html";
-  const file = resolve(root, `.${path}`);
-  if (!file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-  try {
-    res.setHeader("Content-Type", ({".mjs":"text/javascript", ".js":"text/javascript", ".wasm":"application/wasm", ".css":"text/css", ".json":"application/json", ".webp":"image/webp"})[extname(file)] || "text/html; charset=utf-8");
-    res.end(await readFile(file));
-  } catch { res.writeHead(404).end(); }
-});
-await new Promise(done => server.listen(0, "127.0.0.1", done));
+import { calculatorSite, root } from "./calculator-site.mjs";
+const site = await calculatorSite();
 const browser = await chromium.launch({channel:"msedge", headless:true});
 try {
   const page = await browser.newPage({viewport:{width:1440,height:1050}}), errors=[];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/calculator/`);
+  await page.goto(site.url);
   const waitResult = async () => {
     await page.waitForFunction(() => {
       const state = document.querySelector("#loadoutOptimizer").dataset.state;
@@ -158,4 +147,4 @@ try {
   await page.locator('#loadoutOptimizer').screenshot({path:'../.artifacts/calculator-ui/rocket-zone-plan.png',style:'bomana-site-header {visibility:hidden;}'});
   assert.deepEqual(errors,[]);
   console.log("Optimizer UI passed: ordered settlement/recommendation/editor/native panels, positive store filters, reward preferences, visible zone plans, both objectives, user locks, apply, desktop/mobile layout and cancellation.");
-} finally {await browser.close(); await new Promise(done => server.close(done));}
+} finally {await browser.close(); await site.close();}

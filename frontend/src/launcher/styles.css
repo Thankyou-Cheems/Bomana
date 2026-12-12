@@ -346,3 +346,38 @@ footer { min-height: 28px; display: flex; align-items: center; justify-content: 
 .desktop-download-panel button { margin:0; }
 .desktop-download-panel [role="status"] { flex-basis:100%; margin:0; font-size:11px; line-height:1.45; }
 .desktop-download-panel [role="status"]:empty { display: none; }
+
+body {
+  --ink: #102f4b; --muted: #496a82; --line: #c8ddea; --yellow: #ffc730;
+  --panel: #fff; --shadow: 0 8px 20px #183f5c09;
+  background: linear-gradient(#dceefa,#f0f6fb 500px) fixed;
+}
+.launcher-shell { margin-top: 24px; }
+.workspace { gap: 18px; }
+.start-step, .edition-area, .readiness-card, .host-help, .technical-details {
+  background: white; border-radius: 15px; box-shadow: var(--shadow);
+}
+.start-step { padding: 14px; gap: 10px; }
+.start-step h2 { font-size: 16px; color: #123754; }
+.start-step .step-number { background:#dcefff; color:#104f78; font-weight:850; border-radius:9px; }
+.start-step > .primary-link, .button.primary { border-color:#efb421; background:#ffca37; color:#102f4b; }
+.edition-area { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.edition-area .section-heading {
+  background: repeating-radial-gradient(ellipse 350px 240px at 68% 210%, transparent 0 18px, #a9d9ff16 19px 20px),
+    linear-gradient(115deg,#0c2c47,#18527a);
+  padding: 19px 22px; color: #fff; border-radius: 15px;
+}
+.edition-area .section-heading h1 { font-size: 24px; color: white; }
+.section-heading .eyebrow { color:#c6e7ff; display:flex; align-items:center; gap:10px; }
+.section-heading .eyebrow::before {
+  content:""; width:24px; height:11px; transform:skew(-24deg);
+  background:repeating-linear-gradient(90deg,#ffc730 0 5px,transparent 5px 9px);
+}
+.channel-card { padding: 17px 13px 13px; border-radius: 14px; background:#fff; }
+.channel-top h3 { color: #153e5c; font-size: 22px; font-weight: 800; }
+.channel-card.enhanced { background: linear-gradient(155deg,#fff6d9,#fff 40%); }
+@media(max-width:760px) {
+  .launcher-shell { margin-top:14px; }
+  .edition-area .section-heading { padding:16px; }
+  .edition-area .section-heading h1 { font-size:20px; }
+}

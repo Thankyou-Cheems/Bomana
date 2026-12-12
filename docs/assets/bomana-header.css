@@ -32,3 +32,28 @@
   :host([compact]) .main-nav { display:grid; flex:1; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; gap:1px; }
   :host([compact]) .main-nav a { min-height:25px; padding:2px 0; font-size:9px; }
   :host([compact]) .main-nav a[aria-current=page]::after { left:5px; right:5px; bottom:0; height:2px; }
+
+:host(:not([compact])) {
+  width: 100%; margin: 0; top: 0; background: #f7fcffed;
+  border-bottom: 1px solid #183e601a; backdrop-filter: blur(18px);
+  color: #163955;
+}
+:host(:not([compact])) header {
+  max-width: 1240px; margin: auto; padding-inline: 30px;
+  background: transparent; box-shadow: none; border: 0; border-radius: 0;
+}
+:host(:not([compact])) .brand strong { font: italic 950 21px/1 system-ui; letter-spacing: -.045em; }
+:host(:not([compact])) .main-nav a { border-radius: 0; }
+:host(:not([compact])) .main-nav a[aria-current=page] { color: #0b3454; background: transparent; }
+:host(:not([compact])) .main-nav a[aria-current=page]::after { bottom: 0; background: #ffbc15; }
+@media(min-width: 961px) {
+  :host(:not([compact])) header { min-height: 68px; }
+  .main-nav { margin: auto; align-self: stretch; margin-block: 0; gap: 16px; }
+  .resources { border: none; }
+}
+@media(max-width: 960px) {
+  :host(:not([compact])) header { padding-inline: 14px; }
+}
+@media(max-width: 700px) {
+  :host(:not([compact])) .brand strong { font-size: 17px; }
+}

@@ -772,7 +772,7 @@ function refreshAircraftBrNote() {
   const aircraft = selectedAircraft();
   const br = aircraftBattleRating(aircraft, aircraftBrMode.value, catalog.br_values);
   document.querySelector('#calcAircraftBrNote').textContent = br
-    ? t('page.aircraftBrDefault', '机型 BR {{br}} 仅作默认；房间最高 BR 请按实际房间手动调整。', {br})
+    ? t('page.aircraftBrDefault', '机型基础 BR {{br}} 仅作默认，不含可选武器改装带来的 BR 变化；房间最高 BR 请按实际房间手动调整。', {br})
     : t('page.aircraftBrUnknown', '当前机型缺少此模式 BR；保留房间选择，请按实际房间手动调整。');
 }
 

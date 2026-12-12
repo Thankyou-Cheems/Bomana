@@ -62,7 +62,8 @@ describe("StrikeEncyclopedia", () => {
       splash: await loadJson("bombing-zone-splash.json"),
     });
     const ids = encyclopedia.weapons("a-20g").map((weapon) => weapon.weaponId);
-    expect(ids).toEqual(["us_250lb_anm57", "us_500lb_anm64a1", "us_m8bazooka"]);
+    // 2.61 native a-20g weapon slots retain both regular and default variants.
+    expect(ids).toEqual(["us_250lb_anm57", "us_250lb_anm57_default", "us_500lb_anm64a1", "us_500lb_anm64a1_default", "us_m8bazooka"]);
     expect(ids).not.toContain("us_2000lb_gbu31_usaf");
   });
 });
