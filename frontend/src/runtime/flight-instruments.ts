@@ -3,6 +3,7 @@ import { landingPresentation } from "./landing-presentation";
 import { PictureInPictureHeadingRenderer, type HeadingAirfieldModulePainter, type LandingFramePainter } from "./pip-heading-renderer";
 import { headingGuidance, type HeadingTapeTargetInput } from "./heading-tape";
 import { SpeedStripRenderer } from "./speed-strip-renderer";
+import { roundedHeadingDeg } from "./sampled-angle-motion";
 import { FlightStatusBadgeRenderer, type FlightStatusPresentation } from "./flight-status-badges";
 
 export function instrumentElement<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
@@ -33,6 +34,13 @@ export class FlightInstruments {
   readonly #badges: FlightStatusBadgeRenderer;
   readonly #resize: ResizeObserver;
   readonly #fit: () => void;
+  readonly #connection: HTMLElement;
+  readonly #aircraftInfo: HTMLElement;
+  readonly #aircraftName: HTMLElement;
+  readonly #limit: HTMLElement;
+  readonly #timer: HTMLElement;
+  readonly #degrees: HTMLElement;
+  readonly #target: HTMLElement;
 
   constructor(host: HTMLElement, options: { guidance?: typeof headingGuidance; drawAirfieldModule?: HeadingAirfieldModulePainter;
     onCycleTarget?: () => void; trailingAction?: HTMLElement; drawLandingBackground?: LandingFramePainter }) {
@@ -80,6 +88,13 @@ export class FlightInstruments {
     document.defaultView!.addEventListener("resize", fit);
     fit();
     const part = <T extends Element = HTMLElement>(selector: string) => instrumentElement<T>(this.root, selector);
+    this.#connection = part("#pip-connection");
+    this.#aircraftInfo = part("#pip-aircraft-info");
+    this.#aircraftName = part("#pip-aircraft");
+    this.#limit = part("#pip-limit-status");
+    this.#timer = part("#pip-timer");
+    this.#degrees = part("#pip-heading-value");
+    this.#target = part("#pip-target");
     if (options.onCycleTarget) {
       const cycle = document.createElement("button");
       cycle.type = "button";
@@ -99,22 +114,28 @@ export class FlightInstruments {
 
   update(snapshot: EditionSnapshot, flightStatus: FlightStatusPresentation, extraTargets: readonly HeadingTapeTargetInput[] = []): void {
     const status = pictureInPictureStatus(snapshot);
-    const set = (selector: string, value: string) => { instrumentElement(this.root, selector).textContent = value; };
-    set("#pip-connection", status.connectionText);
-    set("#pip-aircraft", status.aircraftText);
-    const connection = instrumentElement(this.root, "#pip-connection");
-    connection.dataset.tone = snapshot.connected ? "connected" : "waiting";
-    connection.title = snapshot.connected ? "已接收到游戏遥测数据" : "等待游戏遥测数据，请确认 Bridge 已运行";
-    const aircraft = instrumentElement(this.root, "#pip-aircraft-info");
-    aircraft.hidden = !snapshot.connected;
-    aircraft.title = snapshot.flight.aircraft ? `当前机型：${snapshot.flight.aircraft}` : "等待游戏提供机型信息";
-    instrumentElement(this.root, "#pip-limit-status").hidden = !snapshot.connected || snapshot.flight.overspeed.matched;
-    set("#pip-timer", status.timerText);
-    set("#pip-heading-value", Math.round(snapshot.flight.headingDeg).toString().padStart(3, "0"));
-    const target = instrumentElement(this.root, "#pip-target");
-    target.textContent = landingPresentation(snapshot.landing).compact || status.targetText || "";
-    target.title = target.textContent;
-    target.hidden = !target.textContent;
+    const tone = snapshot.connected ? "connected" : "waiting";
+    if (this.#connection.dataset.tone !== tone) {
+      this.#connection.dataset.tone = tone;
+      this.#connection.textContent = status.connectionText;
+      this.#connection.title = snapshot.connected ? "已接收到游戏遥测数据" : "等待游戏遥测数据，请确认 Bridge 已运行";
+      this.#aircraftInfo.hidden = !snapshot.connected;
+    }
+    if (this.#aircraftName.textContent !== status.aircraftText) {
+      this.#aircraftName.textContent = status.aircraftText;
+      this.#aircraftInfo.title = snapshot.flight.aircraft ? `当前机型：${snapshot.flight.aircraft}` : "等待游戏提供机型信息";
+    }
+    const hideLimit = !snapshot.connected || snapshot.flight.overspeed.matched;
+    if (this.#limit.hidden !== hideLimit) this.#limit.hidden = hideLimit;
+    if (this.#timer.textContent !== status.timerText) this.#timer.textContent = status.timerText;
+    const degrees = roundedHeadingDeg(snapshot.flight.headingDeg).toString().padStart(3, "0");
+    if (this.#degrees.textContent !== degrees) this.#degrees.textContent = degrees;
+    const label = landingPresentation(snapshot.landing).compact || status.targetText || "";
+    if (this.#target.textContent !== label) {
+      this.#target.textContent = label;
+      this.#target.title = label;
+      this.#target.hidden = !label;
+    }
     this.root.classList.toggle("is-landing", snapshot.landing?.settings.enabled === true);
     this.#heading.update(snapshot, extraTargets);
     this.#speed.update(snapshot);

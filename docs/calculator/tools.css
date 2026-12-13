@@ -492,6 +492,7 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .aircraft-toolbar .hangar-weapon-kind { font-size:10px; letter-spacing:0; }
 .aircraft-toolbar .hangar-weapon-empty { margin:0; padding:5px 0; background:#f7fbfd; }
 .calculator-page .aircraft-toolbar .hangar-weapon.is-selected { background:#fff2c6; }
+.hangar-aircraft-list .hangar-weapon.is-highlighted { outline:2px solid currentColor; outline-offset:-3px; }
 .tool-panel { margin-top:18px; padding:20px; border-radius:16px; scroll-margin-top:80px; }
 .tool-panel-head h2 { margin:2px 0 6px; font-size:21px; }
 .tool-panel-head > .hangar-kicker { margin:0 0 3px; font-size:10px; }

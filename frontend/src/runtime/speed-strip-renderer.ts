@@ -69,27 +69,34 @@ export function speedStripPresentation(snapshot: EditionSnapshot, nowMs = snapsh
 
 export class SpeedStripRenderer {
   readonly #elements: SpeedStripElements;
+  #previous?: SpeedStripPresentation;
 
   constructor(elements: SpeedStripElements) { this.#elements = elements; }
 
   update(snapshot: EditionSnapshot): void {
-    const presentation = speedStripPresentation(snapshot);
-    this.#elements.root.classList.remove("level-safe", "level-caution", "level-warning", "level-critical", "level-unknown");
-    this.#elements.root.classList.add("speed-strip", `level-${presentation.levelClass}`);
-    this.#elements.state.textContent = presentation.stateText;
-    this.#elements.state.hidden = !presentation.stateText;
-    this.#elements.value.textContent = presentation.valueText;
-    this.#elements.mach.textContent = presentation.machText;
-    this.#elements.mach.hidden = !presentation.machText;
-    this.#elements.root.title = presentation.detail;
-    this.#elements.track.hidden = !presentation.limitsKnown;
-    this.#elements.fill.style.width = `${presentation.fillPercent}%`;
-    this.#elements.track.style.setProperty("--speed-scale", presentation.visualScale.toFixed(3));
-    this.#elements.track.style.setProperty("--speed-caution", `${presentation.markerPercents[0]}%`);
-    this.#elements.track.style.setProperty("--speed-warning", `${presentation.markerPercents[1]}%`);
-    this.#elements.track.style.setProperty("--speed-limit", `${presentation.markerPercents[2]}%`);
-    for (let index = 0; index < this.#elements.markers.length; index += 1) {
-      this.#elements.markers[index]!.style.left = `${presentation.markerPercents[index]}%`;
+    const prev = this.#previous;
+    const next = this.#previous = speedStripPresentation(snapshot);
+    const { root, track, fill, state, value, mach, markers } = this.#elements;
+    if (prev?.levelClass !== next.levelClass) {
+      root.classList.remove("level-safe", "level-caution", "level-warning", "level-critical", "level-unknown");
+      root.classList.add("speed-strip", `level-${next.levelClass}`);
+    }
+    if (prev?.stateText !== next.stateText) state.textContent = next.stateText;
+    if (prev?.valueText !== next.valueText) value.textContent = next.valueText;
+    if (prev?.machText !== next.machText) mach.textContent = next.machText;
+    if (state.hidden !== !next.stateText) state.hidden = !next.stateText;
+    if (mach.hidden !== !next.machText) mach.hidden = !next.machText;
+    if (prev?.detail !== next.detail) root.title = next.detail;
+    if (prev?.limitsKnown !== next.limitsKnown) track.hidden = !next.limitsKnown;
+    if (prev?.fillPercent !== next.fillPercent) fill.style.width = `${next.fillPercent}%`;
+    if (prev?.visualScale !== next.visualScale) track.style.setProperty("--speed-scale", next.visualScale.toFixed(3));
+    for (let i = 0; i < markers.length; i++) {
+      if (prev?.markerPercents[i] === next.markerPercents[i]) continue;
+      const offset = `${next.markerPercents[i]}%`;
+      track.style.setProperty(markerProperties[i]!, offset);
+      markers[i]!.style.left = offset;
     }
   }
 }
+
+const markerProperties = ["--speed-caution", "--speed-warning", "--speed-limit"];

@@ -19,27 +19,37 @@ function subsequenceScore(needle, haystack) {
   return 40 + gaps * 2 + Math.max(0, haystack.length - needle.length) * 0.05;
 }
 
-function tokenScore(token, words) {
-  const joined = words.replace(/\s+/g, "");
-  // Both sides are already normalized; a token/word contains no whitespace.
+function prepare(values) {
+  const candidates = [];
+  const seen = new Set();
+  for (const value of values) {
+    if (value == null || seen.has(value)) continue;
+    seen.add(value);
+    const words = normalizedWords(value);
+    if (words) candidates.push({ joined: words.replaceAll(" ", ""), parts: words.includes(" ") ? words.split(" ") : null });
+  }
+  return candidates;
+}
+
+function tokenScore(token, { joined, parts }) {
   const query = token;
-  if (!query || !joined) return Number.POSITIVE_INFINITY;
-  if (words === token || joined === query) return 0;
-  const wordList = words.split(" ");
-  if (wordList.includes(token)) return 3;
+  if (joined === query) return 0;
+  if (query.length > joined.length || !joined.includes(query[0])) return Number.POSITIVE_INFINITY;
+  if (parts?.includes(token)) return 3;
   if (joined.startsWith(query)) return 8 + (joined.length - query.length) * 0.01;
   const containedAt = joined.indexOf(query);
   if (containedAt >= 0) return 16 + containedAt + (joined.length - query.length) * 0.01;
   return subsequenceScore(query, joined);
 }
 
-function scoreTokens(tokens, values) {
-  if (!tokens.length) return 0;
-  const candidates = values.map(normalizedWords).filter(Boolean);
+function scoreTokens(tokens, candidates) {
   let total = 0;
   for (const token of tokens) {
     let best = Number.POSITIVE_INFINITY;
-    for (const candidate of candidates) best = Math.min(best, tokenScore(token, candidate));
+    for (const candidate of candidates) {
+      best = Math.min(best, tokenScore(token, candidate));
+      if (best === 0) break;
+    }
     if (!Number.isFinite(best)) return Number.POSITIVE_INFINITY;
     total += best;
   }
@@ -47,17 +57,34 @@ function scoreTokens(tokens, values) {
 }
 
 export function fuzzySearchScore(query, values) {
-  return scoreTokens(normalizedWords(query).split(" ").filter(Boolean), values);
+  return scoreTokens(normalizedWords(query).split(" ").filter(Boolean), prepare(values));
 }
 
 export function rankFuzzyMatches(items, query, valuesForItem, limit = Number.POSITIVE_INFINITY) {
-  const normalizedQuery = normalizedWords(query);
+  return rank(items, normalizedWords(query), index => prepare(valuesForItem(items[index])), limit);
+}
+
+function rank(items, normalizedQuery, candidatesAt, limit) {
   if (!normalizedQuery) return items.slice(0, limit);
   const tokens = normalizedQuery.split(" ");
-  return items
-    .map((item, index) => ({ item, index, score: scoreTokens(tokens, valuesForItem(item)) }))
-    .filter((entry) => Number.isFinite(entry.score))
-    .sort((left, right) => left.score - right.score || left.index - right.index)
-    .slice(0, limit)
-    .map((entry) => entry.item);
+  const matches = [];
+  for (let i = 0; i < items.length; i++) {
+    const score = scoreTokens(tokens, candidatesAt(i));
+    if (Number.isFinite(score)) matches.push({ item: items[i], score });
+  }
+  matches.sort((a, b) => a.score - b.score);
+  return matches.slice(0, limit).map(entry => entry.item);
+}
+
+export function createFuzzyIndex(items, valuesForItem, limit) {
+  const candidates = items.map(item => prepare(valuesForItem(item)));
+  const recent = new Map();
+  return query => {
+    const key = normalizedWords(query);
+    if (!recent.has(key)) {
+      if (recent.size >= 32) recent.delete(recent.keys().next().value);
+      recent.set(key, rank(items, key, i => candidates[i], limit));
+    }
+    return recent.get(key).slice();
+  };
 }

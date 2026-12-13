@@ -86,7 +86,7 @@
               <div class="aircraft-search-bar">
                 <label class="hangar-search">
                   <span class="sr-only"><span data-i18n="page.searchAircraft">搜索机型</span></span>
-                  <input id="calcAircraftSearch" type="search" autocomplete="off" placeholder="搜索机型、拼音，如 F-15E、taif" data-i18n-placeholder="page.searchAircraftOrPinyinEGF15E">
+                  <input id="calcAircraftSearch" type="search" autocomplete="off" role="combobox" aria-controls="calcAircraftList" aria-autocomplete="list" aria-expanded="true" placeholder="搜索机型、拼音，如 F-15E、taif" data-i18n-placeholder="page.searchAircraftOrPinyinEGF15E">
                 </label>
                 <div class="aircraft-filter-group" role="group" aria-label="机型选项" data-i18n-aria-label="page.aircraftOptions">
                   <button class="filter-chip" id="calcAircraftClear" type="button" aria-pressed="true"><span data-i18n="page.anyAircraft2">不限机型</span></button>

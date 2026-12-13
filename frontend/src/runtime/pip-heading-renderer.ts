@@ -10,7 +10,7 @@ import {
   type HeadingTapeTargetInput,
   type HeadingTapeTargetMarker,
 } from "./heading-tape";
-import { SampledAngleMotion, sampledAtPerformanceTime } from "./sampled-angle-motion";
+import { SampledAngleMotion, sampledAtPerformanceTime, roundedHeadingDeg } from "./sampled-angle-motion";
 import { drawLandingTape, landingTapePresentation, LandingCueMotion, type LandingTapeView } from "./landing-tape";
 import { TargetCenterMotion } from "./target-center-motion";
 import type { LandingRunwayScene } from "./landing-runway-projection";
@@ -98,6 +98,7 @@ export class PictureInPictureHeadingRenderer {
   #landingTimer = 0;
   #lastLandingDraw = -Infinity;
   #displayHeading = Number.NaN;
+  #stillTape: { heading: number; width: number; height: number } | null = null;
   readonly #headingMotion = new SampledAngleMotion();
   #displayGuidance = 0;
   readonly #targetCenterMotion = new TargetCenterMotion();
@@ -133,9 +134,12 @@ export class PictureInPictureHeadingRenderer {
     this.#landingMotion.observe(landing, this.#view.performance.now(), this.#landingBudget.reducedMotion);
     const scene=this.#landingMotion.step(this.#view.performance.now());
     const displayed=scene?.terrainBlend!==undefined?landingTapePresentation(snapshot,scene):landing;
-    this.#canvas.dataset.mode = landing.active ? "landing" : "navigation";
-    this.#canvas.dataset.landingScene = landing.active ? displayed.scene : "";
-    this.#canvas.setAttribute("aria-label", landing.active ? displayed.aria : `航向 ${Math.round(snapshot.flight.headingDeg)}°；${guidance.text}`);
+    const mode = landing.active ? "landing" : "navigation";
+    const sceneName = landing.active ? displayed.scene : "";
+    const label = landing.active ? displayed.aria : `航向 ${roundedHeadingDeg(snapshot.flight.headingDeg)}°；${guidance.text}`;
+    if (this.#canvas.dataset.mode !== mode) this.#canvas.dataset.mode = mode;
+    if (this.#canvas.dataset.landingScene !== sceneName) this.#canvas.dataset.landingScene = sceneName;
+    if (this.#canvas.ariaLabel !== label) this.#canvas.setAttribute("aria-label", label);
     if (landing.active) {
       this.#renderLanding(!previous?.active || previous.cueKey !== landing.cueKey || previous.scene !== landing.scene);
       return;
@@ -155,10 +159,12 @@ export class PictureInPictureHeadingRenderer {
     this.#headingMotion.observe(snapshot.flight.headingDeg, observedAtMs);
     this.#observeMarkerSamples(snapshot, observedAtMs);
     this.#lastObservationMs = observedAtMs;
-    if (!Number.isFinite(this.#displayHeading)) this.#displayHeading = this.#headingMotion.step(observedAtMs);
+    if (!Number.isFinite(this.#displayHeading) || this.#headingMotion.stationary) {
+      this.#displayHeading = normalizeHeading(this.#headingMotion.step(observedAtMs));
+    }
     // Apply readiness/target invalidation immediately, even between display frames.
     this.#render();
-    if (!this.#frame) {
+    if (!this.#frame && !this.#stillTape) {
       this.#lastFrameMs = this.#view.performance.now();
       this.#frame = this.#view.requestAnimationFrame(this.#animate);
     }
@@ -196,8 +202,8 @@ export class PictureInPictureHeadingRenderer {
     this.#displayGuidance = guidance.windowMode ? targetGuidance
       : this.#displayGuidance + (targetGuidance - this.#displayGuidance) * (1 - Math.exp(-elapsed / 70));
     this.#render();
-    if (nowMs - this.#lastObservationMs < 360 || Math.abs(targetGuidance - this.#displayGuidance) > 0.002
-      || Math.abs(this.#displayTargetCenter - (guidance.centerRelativeDeg ?? guidance.relativeDeg)) > .001) {
+    if (!this.#stillTape && (nowMs - this.#lastObservationMs < 360 || Math.abs(targetGuidance - this.#displayGuidance) > 0.002
+      || Math.abs(this.#displayTargetCenter - (guidance.centerRelativeDeg ?? guidance.relativeDeg)) > .001)) {
       this.#frame = this.#view.requestAnimationFrame(this.#animate);
     } else {
       this.#frame = 0;
@@ -205,6 +211,7 @@ export class PictureInPictureHeadingRenderer {
   };
 
   readonly #handleResize = (): void => {
+    this.#stillTape = null;
     if (this.#landing?.active) this.#renderLanding(true); else this.#render();
   };
 
@@ -273,6 +280,13 @@ export class PictureInPictureHeadingRenderer {
     const pixelRatio = this.#landing?.active ? this.#landingBudget.pixelRatio(this.#view.devicePixelRatio) : this.#view.devicePixelRatio || 1;
     const bitmapWidth = Math.round(bounds.width * pixelRatio);
     const bitmapHeight = Math.round(bounds.height * pixelRatio);
+    const guidance = this.#guidance(snapshot);
+    const still = !this.#landing?.active && !guidance.target && !guidance.windowMode && !guidance.areaRangeDeg
+      && !snapshot.navigation?.items.length && !this.#extraTargets.length && this.#headingMotion.stationary;
+    const previous = this.#stillTape;
+    if (still && previous && Math.abs(previous.heading - this.#displayHeading) < .00001 && previous.width === width && previous.height === height
+      && this.#canvas.width === bitmapWidth && this.#canvas.height === bitmapHeight) return;
+    this.#stillTape = null;
     if (this.#canvas.width !== bitmapWidth || this.#canvas.height !== bitmapHeight) {
       this.#canvas.width = bitmapWidth;
       this.#canvas.height = bitmapHeight;
@@ -281,7 +295,6 @@ export class PictureInPictureHeadingRenderer {
     if (!context) return;
     context.setTransform(bitmapWidth / width, 0, 0, bitmapHeight / height, 0, 0);
     context.clearRect(0, 0, width, height);
-    const guidance = this.#guidance(snapshot);
     if (this.#landing?.active) {
       // The surrounding instrument has a shared logical width, but landing
       // labels must retain readable pixel sizes in narrow PiP/phone hosts.
@@ -299,7 +312,7 @@ export class PictureInPictureHeadingRenderer {
     }
     const layout = pictureInPictureHeadingLayout(width, height);
     this.#canvas.parentElement?.style.setProperty("--heading-countdown-size", `${layout.countdownFontPx}px`);
-    const target = this.#guidance(snapshot).target;
+    const target = guidance.target;
     const airfieldModule = headingTargetAirfieldModule(snapshot, target);
     const pixelsPerDegree = 8 * layout.visualScale * headingTapeScale(target?.distanceKm ?? 20);
     const centerX = width / 2;
@@ -343,6 +356,7 @@ export class PictureInPictureHeadingRenderer {
       drawMarker(context, marker, clamp(rawX, edge, width - edge), layout, !inView, width, occupiedLabels, this.#drawAirfieldModule);
     }
     drawGuidance(context, guidance, this.#displayGuidance, width, layout, this.#displayTargetCenter, airfieldModule, this.#drawAirfieldModule);
+    if (still) this.#stillTape = { heading: this.#displayHeading, width, height };
   }
 }
 

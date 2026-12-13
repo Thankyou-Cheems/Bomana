@@ -1,11 +1,12 @@
 import type { EditionSnapshot } from "./runtime-types";
 import { fuelEndurance } from "./fuel-presentation";
+import { roundedHeadingDeg } from "./sampled-angle-motion";
 import { landingConfigurationPresentation, landingHeightPresentation, landingLateralGuidance, landingSurfacePresentation, landingRunwayRemaining } from "./landing-presentation";
 import { landingRunwayScene, landingRunwayFrame, landingPerspectiveViewport, projectLandingRunway, RunwaySceneMotion, type LandingRunwayScene, type ProjectedPoint } from "./landing-runway-projection";
 
 const finite = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
 const clamp = (n: number) => Math.max(-1, Math.min(1, n));
-const heading = (n: number) => Math.round((n % 360 + 360) % 360).toString().padStart(3, "0");
+const heading = (n: number) => roundedHeadingDeg(n).toString().padStart(3, "0");
 
 /** Compact flight references only; no learned-fuel diagnostics or landing safety claim. */
 export function landingTapePresentation(snapshot: EditionSnapshot, displayedScene?: LandingRunwayScene | null) {

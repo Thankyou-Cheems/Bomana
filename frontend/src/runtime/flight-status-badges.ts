@@ -42,6 +42,7 @@ export class FlightStatusPresenter {
 export class FlightStatusBadgeRenderer {
   readonly #flight: HTMLElement;
   readonly #gear: HTMLElement;
+  #previous?: FlightStatusPresentation;
 
   constructor(elements: { readonly flight: HTMLElement; readonly gear: HTMLElement }) {
     this.#flight = elements.flight;
@@ -49,8 +50,9 @@ export class FlightStatusBadgeRenderer {
   }
 
   update(presentation: FlightStatusPresentation): void {
-    applyBadge(this.#flight, presentation.flight);
-    applyBadge(this.#gear, presentation.gear);
+    applyBadge(this.#flight, presentation.flight, this.#previous?.flight);
+    applyBadge(this.#gear, presentation.gear, this.#previous?.gear);
+    this.#previous = presentation;
   }
 }
 
@@ -98,12 +100,16 @@ function gearBadge(
   return HIDDEN_BADGE;
 }
 
-function applyBadge(element: HTMLElement, presentation: InstrumentBadgePresentation): void {
-  element.hidden = !presentation.visible;
-  element.textContent = presentation.text;
-  element.classList.remove("tone-safe", "tone-neutral", "tone-info", "tone-warning", "tone-danger");
-  element.classList.add(`tone-${presentation.tone}`);
-  element.style.setProperty("--badge-progress", `${clamp(presentation.progressPercent, 0, 100)}%`);
+function applyBadge(element: HTMLElement, presentation: InstrumentBadgePresentation, previous?: InstrumentBadgePresentation): void {
+  if (previous?.visible !== presentation.visible) element.hidden = !presentation.visible;
+  if (previous?.text !== presentation.text) element.textContent = presentation.text;
+  if (previous?.tone !== presentation.tone) {
+    element.classList.remove("tone-safe", "tone-neutral", "tone-info", "tone-warning", "tone-danger");
+    element.classList.add(`tone-${presentation.tone}`);
+  }
+  if (previous?.progressPercent !== presentation.progressPercent) {
+    element.style.setProperty("--badge-progress", `${clamp(presentation.progressPercent, 0, 100)}%`);
+  }
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

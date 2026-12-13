@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
-import { fuzzySearchScore, rankFuzzyMatches } from "../../docs/calculator/search.mjs";
+import { createFuzzyIndex, fuzzySearchScore, rankFuzzyMatches } from "../../docs/calculator/search.mjs";
 import { readableVehicle, vehicleName } from "../../docs/calculator/vehicle-names.mjs";
 import { vehiclePinyin } from "../../docs/calculator/vehicle-pinyin.mjs";
 
@@ -11,6 +11,20 @@ const aircraft = [
   { id: "su_27", name: "Su-27", long: "Су-27" },
   { id: "a_10a", name: "A-10A Thunderbolt II", long: "A-10" },
 ];
+
+test("indexed queries preserve localized ranks, order and independent result arrays", () => {
+  const rows = [...aircraft, { id: "cafe", name: "Café Test", long: "喷火" }, ...aircraft];
+  let reads = 0;
+  const fields = row => [row.id, row.name, row.long, row.name, null];
+  const find = createFuzzyIndex(rows, row => { reads++; return fields(row); }, 4);
+  for (const term of ["", "  ", "-", "f", "F-15 e", "f15", "Су", "cn", "cafe", "喷火", "e e", "test", "f"]) {
+    const expected = rankFuzzyMatches(rows, term, fields, 4);
+    assert.deepEqual(find(term), expected);
+    find(term).pop();
+    assert.deepEqual(find(term), expected);
+  }
+  assert.equal(reads, rows.length);
+});
 
 test("game-font names become readable and remain searchable without losing variants", () => {
   assert.equal(vehicleName("\uF059F-16A", "israel"), "🇮🇱 F-16A");

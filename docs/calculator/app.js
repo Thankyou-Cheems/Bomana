@@ -3,7 +3,7 @@ import { fuelFields, fuelInputIssues } from "./workflow-model.mjs";
 import { aircraftBattleRating } from "./model.mjs";
 import { t, numberLocale, initializeLanguage, localizeName } from "./i18n.mjs";
 import { airfieldDefenseMassAssessment, airportBarPositions, airportRepairVisit, airportPaletteBands, compareLoadouts, durabilityBrBuckets, equivalentWeaponCount, explosiveConversion, requiredCount, returnFuelPlan, rewardUi, sharedParameterSource, sortiePlan, usefulActionsReferences, usefulActionsReference, usefulActionsPlan, usefulActionsObservedFraction, usefulActionsCardRate, usefulActionsCurve } from "./model.mjs";
-import { rankFuzzyMatches } from "./search.mjs";
+import { createFuzzyIndex, rankFuzzyMatches } from "./search.mjs";
 import { reportDailyActive } from "./anonymous-daily-active.mjs";
 import { readableVehicle } from "./vehicle-names.mjs";
 import { presetTitle, presetTotals, presetDiagram, renderPresetRows } from "./loadouts.mjs";
@@ -135,6 +135,9 @@ const KIND_LABELS = Object.freeze({ get bomb() { return t("app.bombs", "炸弹")
 let catalog = null;
 let selectedRoomBr = defaultBr;
 let aircraftCatalog = [];
+let aircraftIndex, customAircraftIndex;
+let aircraftButtons = new WeakMap();
+const rewardModes = new Map();
 let visibleAircraft = [];
 let visibleWeapons = [];
 let visibleBrBuckets = [];
@@ -199,15 +202,26 @@ const rewardResult = document.querySelector("#rewardResult");
 const rewardManualRate = document.querySelector("#rewardManualRate");
 const rewardSlider = document.querySelector("#rewardScoreSlider");
 
+function rewardGroup() {
+  const mode = rewardFields.Mode.value;
+  if (!rewardModes.has(mode)) {
+    const rows = rewardsCatalog.vehicles.filter(row => row.mode === mode);
+    rewardModes.set(mode, { rows, byId: new Map(rows.map(row => [row.id, row])) });
+  }
+  return rewardModes.get(mode);
+}
+
 function rewardVehicle() {
-  return rewardsCatalog?.vehicles.find(row => row.id === rewardSelectedVehicle && row.mode === rewardFields.Mode.value);
+  return rewardsCatalog ? rewardGroup().byId.get(rewardSelectedVehicle) : undefined;
 }
 
 function renderRewardVehicles() {
   if (!rewardsCatalog) return;
-  const rows = rewardsCatalog.vehicles.filter(row => row.mode === rewardFields.Mode.value);
+  const group = rewardGroup();
+  const rows = group.rows;
   const query = rewardFields.Search.value.trim();
-  const matches = query ? rankFuzzyMatches(rows, query, row => [row.id, row.name, row.name_en, row.countryName, ...row.searchTerms]).slice(0, 100) : rows.slice(0, 100);
+  if (query) group.find ??= createFuzzyIndex(rows, row => [row.id, row.name, row.name_en, row.countryName, ...row.searchTerms], 100);
+  const matches = query ? group.find(query) : rows.slice(0, 100);
   let selected = rewardVehicle();
   if (!selected && rows.length) { selected = rows[0]; rewardSelectedVehicle = selected.id; }
   if (selected && !matches.some(row => row.id === selected.id)) matches.unshift(selected);
@@ -254,14 +268,11 @@ function refreshReward() {
   rewardFields.Booster.disabled = manualRate;
   rewardFields.Account.title = manualRate ? t("app.usingAManuallyEnteredStatCardRateIncludingAccount", "正在使用手填卡片值；账号加成已包含在该值中") : "";
   if (method === "reference") rewardFields.Minutes.value = String(rules.period_minutes);
-  const minutes = inputNumber(rewardFields.Minutes), score = inputNumber(rewardFields.Score), slRate = inputNumber(rewardFields.SlRate);
+  const minutes = inputNumber(rewardFields.Minutes);
   for (const [field, visible] of [["Minutes", method !== "reference"], ["Fraction", method === "manual"], ["Observed", method === "observed"]]) {
     document.querySelector(`#reward${field}Field`).hidden = !visible;
     rewardFields[field].disabled = !visible;
   }
-  rewardSlider.max = String(Number.isFinite(score) ? Math.max(1200, score) : 1200);
-  rewardSlider.value = String(Number.isFinite(score) ? Math.max(0, score) : 0);
-  for (const button of document.querySelectorAll("button[data-score]")) button.setAttribute("aria-pressed", String(Number(button.dataset.score) === score));
   document.querySelector("#rewardPeriod").textContent = t("app.withinMinutes", "{{v0}} 分钟内", {v0: formatQuantity(minutes)});
   document.querySelector("#rewardChartPeriod").textContent = t("app.horizontalAxisScoreEarnedThisCycle", "横轴：本周期得分");
   const quality = document.querySelector(".reference-pill");
@@ -271,6 +282,21 @@ function refreshReward() {
   const preview = document.querySelector("#rewardCardPreview"); preview.replaceChildren();
   if (card) preview.append(conversionText("code", t("app.statCardReference1SlMin", "客户端卡片参考：{{v0}} × {{v1}} × (1 + {{v2}} + {{v3}}) = {{v4}} SL/min", {v0: formatQuantity(card.visualBase), v1: formatQuantity(card.visualMultiplier), v2: formatQuantity(card.accountBonus), v3: formatQuantity(card.boosterBonus), v4: formatQuantity(card.rate)})));
   else preview.textContent = t("app.missingStatCardParametersOrInvalidInputCheckThe", "卡片基准参数缺失或输入无效，请核对加成器效果。");
+  refreshRewardScore();
+}
+
+function refreshRewardScore() {
+  if (!rewardsForm || !rewardsCatalog) return;
+  const manualRate = rewardManualRate.checked;
+  const mode = rewardFields.Mode.value, rules = rewardsCatalog.mechanics[mode], method = rewardFields.Method.value;
+  const minutes = inputNumber(rewardFields.Minutes), score = inputNumber(rewardFields.Score), slRate = inputNumber(rewardFields.SlRate);
+  const maximum = String(Number.isFinite(score) ? Math.max(1200, score) : 1200);
+  if (rewardSlider.max !== maximum) rewardSlider.max = maximum;
+  rewardSlider.value = String(Number.isFinite(score) ? Math.max(0, score) : 0);
+  for (const button of document.querySelectorAll("button[data-score]")) {
+    const pressed = String(Number(button.dataset.score) === score);
+    if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+  }
   rewardResult.replaceChildren();
   const formulas = document.querySelector("#rewardFormula"); formulas.replaceChildren();
   let basis = mode === "air_sim" ? "before_landing_split" : "immediate";
@@ -327,8 +353,8 @@ function bindRewards() {
   rewardFields.Account?.addEventListener("change", refreshReward);
   rewardFields.Booster?.addEventListener("input", refreshReward);
   rewardManualRate?.addEventListener("change", refreshReward);
-  rewardSlider?.addEventListener("input", () => { rewardFields.Score.value = rewardSlider.value; refreshReward(); });
-  for (const button of document.querySelectorAll("button[data-score]")) button.addEventListener("click", () => { rewardFields.Score.value = button.dataset.score; refreshReward(); });
+  rewardSlider?.addEventListener("input", () => { rewardFields.Score.value = rewardSlider.value; refreshRewardScore(); });
+  for (const button of document.querySelectorAll("button[data-score]")) button.addEventListener("click", () => { rewardFields.Score.value = button.dataset.score; refreshRewardScore(); });
   rewardFields.Search?.addEventListener("input", renderRewardVehicles);
   rewardFields.Vehicle?.addEventListener("change", () => { rewardSelectedVehicle = rewardFields.Vehicle.value; loadRewardVehicle(); });
   rewardFields.Mode?.addEventListener("change", () => {
@@ -338,7 +364,15 @@ function bindRewards() {
     if (period) rewardFields.Minutes.max = String(period);
     renderRewardVehicles(); loadRewardVehicle(); renderRewardReference();
   });
-  for (const key of ["Score", "Minutes", "SlRate", "Method", "Fraction", "Observed", "RpRate", "RpFraction"]) rewardFields[key]?.addEventListener(key === "Method" ? "change" : "input", refreshReward);
+  rewardFields.Score?.addEventListener("input", refreshRewardScore);
+  for (const key of ["Minutes", "SlRate", "Method", "Fraction", "Observed", "RpRate", "RpFraction"]) rewardFields[key]?.addEventListener(key === "Method" ? "change" : "input", refreshReward);
+}
+
+const quantityFormats = new Map();
+function quantityFormat(digits) {
+  const locale = numberLocale(), key = `${locale}:${digits}`;
+  if (!quantityFormats.has(key)) quantityFormats.set(key, new Intl.NumberFormat(locale, { maximumFractionDigits: digits }));
+  return quantityFormats.get(key);
 }
 
 function formatInt(value) {
@@ -347,12 +381,12 @@ function formatInt(value) {
 
 function formatQuantity(value) {
   if (value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e12)) return value.toExponential(5);
-  return value.toLocaleString(numberLocale(), { maximumFractionDigits: 6 });
+  return quantityFormat(6).format(value);
 }
 
 function formatApproximate(value) {
   if (value !== 0 && Math.abs(value) < 0.01) return value.toExponential(2);
-  return value.toLocaleString(numberLocale(), { maximumFractionDigits: 2 });
+  return quantityFormat(2).format(value);
 }
 
 function inputNumber(input) {
@@ -647,16 +681,27 @@ document.querySelector(".current-loadout-clear").addEventListener("click", () =>
   void customEditor.usePreset(preset);
 });
 
+function buildAircraftIndex(items) {
+  return createFuzzyIndex(items, item => [item.id, item.name, item.long, item.countryName, ...item.searchTerms], 24);
+}
+
+function resetVehicleSearch() {
+  aircraftIndex = customAircraftIndex = undefined;
+  aircraftButtons = new WeakMap();
+  rewardModes.clear();
+  window.requestIdleCallback?.(() => { aircraftIndex ??= buildAircraftIndex(aircraftCatalog); });
+}
+
 function matchingAircraft() {
   const query = aircraftSearchInput.value.trim();
-  const candidates = onlyCustomAircraft() ? aircraftCatalog.filter(item => item.custom) : aircraftCatalog;
-  if (!query) return onlyCustomAircraft() ? candidates : [];
-  return rankFuzzyMatches(
-    candidates,
-    query,
-    (item) => [item.id, item.name, item.long || "", item.countryName, ...item.searchTerms],
-    24,
-  );
+  if (onlyCustomAircraft()) {
+    if (!query) return aircraftCatalog.filter(item => item.custom);
+    customAircraftIndex ??= buildAircraftIndex(aircraftCatalog.filter(item => item.custom));
+    return customAircraftIndex(query);
+  }
+  if (!query) return [];
+  aircraftIndex ??= buildAircraftIndex(aircraftCatalog);
+  return aircraftIndex(query);
 }
 
 function matchingWeapons(limit = 80) {
@@ -888,6 +933,7 @@ function renderAircraftSelection(resetEditor = true) {
 }
 
 function renderAircraftList() {
+  highlightAircraft(-1);
   visibleAircraft = matchingAircraft();
   if (!aircraftSearchInput.value.trim() && !onlyCustomAircraft()) {
     const empty = document.createElement("p");
@@ -903,27 +949,38 @@ function renderAircraftList() {
     aircraftList.replaceChildren(empty);
     return;
   }
-  const fragment = document.createDocumentFragment();
-  for (const item of visibleAircraft) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "hangar-weapon";
-    button.setAttribute("role", "option");
-    button.dataset.aircraftId = item.id;
-    button.title = `${item.long || item.name} · ${item.countryName}`;
+  const buttons = visibleAircraft.map(item => {
+    let button = aircraftButtons.get(item);
+    if (!button) {
+      button = createAircraftButton(item);
+      aircraftButtons.set(item, button);
+    }
     const selected = item.id === selectedAircraftId;
-    button.setAttribute("aria-selected", selected ? "true" : "false");
-    if (selected) button.classList.add("is-selected");
-    const name = document.createElement("span");
-    name.className = "hangar-weapon-name";
-    name.textContent = item.long || item.name;
-    const detail = document.createElement("span");
-    detail.className = "hangar-weapon-kind";
-    detail.textContent = `${item.countryName} · ${t("app.types", "{{v0}} 种{{v1}}", {v0: item.w.length, v1: item.custom ? t("app.custom", " · 自定义") : ""})}`;
-    button.append(name, detail);
-    fragment.append(button);
-  }
-  aircraftList.replaceChildren(fragment);
+    if (button.getAttribute("aria-selected") !== String(selected)) {
+      button.setAttribute("aria-selected", String(selected));
+      button.classList.toggle("is-selected", selected);
+    }
+    return button;
+  });
+  aircraftList.replaceChildren(...buttons);
+}
+
+function createAircraftButton(item) {
+  const button = document.createElement("button");
+  button.id = `aircraft-option-${item.id}`;
+  button.type = "button";
+  button.className = "hangar-weapon";
+  button.setAttribute("role", "option");
+  button.dataset.aircraftId = item.id;
+  button.title = `${item.long || item.name} · ${item.countryName}`;
+  const name = document.createElement("span");
+  name.className = "hangar-weapon-name";
+  name.textContent = item.long || item.name;
+  const detail = document.createElement("span");
+  detail.className = "hangar-weapon-kind";
+  detail.textContent = `${item.countryName} · ${t("app.types", "{{v0}} 种{{v1}}", {v0: item.w.length, v1: item.custom ? t("app.custom", " · 自定义") : ""})}`;
+  button.append(name, detail);
+  return button;
 }
 
 function renderWeaponSelection() {
@@ -1333,6 +1390,7 @@ async function boot() {
     aircraftCatalog = (aircraftBody.aircraft || []).filter(item => !item.id.endsWith("_missile_test") || !aircraftBody.aircraft.some(row => row.id === item.id.replace(/_missile_test$/, ""))).map(readableVehicle).filter((item) =>
       Array.isArray(item.w) && Array.isArray(item.n) && item.w.length === item.n.length &&
       item.n.every((count) => Number.isInteger(count) && count > 0));
+    resetVehicleSearch();
     if (sourceEl) sourceEl.textContent = t("app.vAircraftWeapons", "v{{v0}} · {{v1}} 机型 · {{v2}} 武器", {v0: source.version, v1: aircraftCatalog.length.toLocaleString(numberLocale()), v2: catalog.weapons.length});
     fillSelect(targetSelect, catalog.targets, (target) => target.id, (target) => target.label, catalog.targets[0].id);
     renderSegments(targetSelect, document.querySelector("#calcTargetSegments"));
@@ -1529,7 +1587,32 @@ targetSelect.addEventListener("change", () => {
 });
 kindSelect.addEventListener("change", refreshWeapons);
 searchInput.addEventListener("input", refreshWeapons);
+let activeAircraft = -1;
+function highlightAircraft(index) {
+  aircraftList.children[activeAircraft]?.classList.remove("is-highlighted");
+  activeAircraft = index;
+  const option = aircraftList.children[index];
+  if (!option) {
+    aircraftSearchInput.removeAttribute("aria-activedescendant");
+    return;
+  }
+  option.classList.add("is-highlighted");
+  aircraftSearchInput.setAttribute("aria-activedescendant", option.id);
+  option.scrollIntoView({ block: "nearest" });
+}
+
 aircraftSearchInput.addEventListener("input", renderAircraftList);
+aircraftSearchInput.addEventListener("blur", () => highlightAircraft(-1));
+aircraftSearchInput.addEventListener("keydown", event => {
+  if (event.isComposing || event.keyCode === 229 || !visibleAircraft.length) return;
+  const last = visibleAircraft.length - 1;
+  if (event.key === "ArrowDown") highlightAircraft(Math.min(last, activeAircraft + 1));
+  else if (event.key === "ArrowUp") highlightAircraft(activeAircraft < 0 ? last : Math.max(0, activeAircraft - 1));
+  else if (event.key === "Escape" && activeAircraft >= 0) highlightAircraft(-1);
+  else if (event.key === "Enter") aircraftList.children[Math.max(activeAircraft, 0)]?.click();
+  else return;
+  event.preventDefault();
+});
 customOnly.addEventListener("click", () => {
   customOnly.setAttribute("aria-pressed", String(!onlyCustomAircraft()));
   renderAircraftList();
@@ -1553,6 +1636,7 @@ document.querySelector("#calcForm").addEventListener("submit", event => event.pr
 await initializeLanguage();
 document.addEventListener("calculator:language", () => {
   if (!catalog) return;
+  resetVehicleSearch();
   fillSelect(targetSelect, catalog.targets, target => target.id, target => target.label, targetSelect.value);
   renderSegments(targetSelect, document.querySelector("#calcTargetSegments"));
   renderBaseModes();

@@ -3,12 +3,20 @@ const MAX_ANGULAR_SPEED_DEG_MS = .3;
 const SNAP_DELTA_DEG = 90;
 const TIME_CONSTANT_MS = 105;
 
+export function roundedHeadingDeg(degrees: number): number {
+  return (Math.round(degrees) % 360 + 360) % 360;
+}
+
 export class SampledAngleMotion {
   #sample = Number.NaN;
   #sampleAtMs = 0;
   #velocityDegMs = 0;
   #display = Number.NaN;
   #lastStepMs = Number.NaN;
+
+  get stationary(): boolean {
+    return this.#velocityDegMs === 0 && Math.abs(this.#sample - this.#display) < .00001;
+  }
 
   observe(valueDeg: number, atMs: number): void {
     if (!Number.isFinite(valueDeg) || !Number.isFinite(atMs)) return;

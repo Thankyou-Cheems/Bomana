@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SampledAngleMotion, sampledAtPerformanceTime } from "./sampled-angle-motion";
+import { SampledAngleMotion, sampledAtPerformanceTime, roundedHeadingDeg } from "./sampled-angle-motion";
+
+it("keeps the rounded compass readout in 000–359 across north", () => {
+  expect([359.4, 359.5, 360, -0.2, -0.6, 720.7].map(roundedHeadingDeg)).toEqual([359, 0, 0, 0, 359, 1]);
+});
 
 describe("SampledAngleMotion", () => {
   it("does not restart interpolation when a solver update republishes the same observation", () => {

@@ -269,11 +269,14 @@ try {
   assert.equal(await page.locator("#rewardScoreSlider").inputValue(), "800");
   assert.equal(await page.locator("#rewardChart .chart-current").getAttribute("data-score"), "800");
   await page.locator("#rewardScoreSlider").focus();
+  const curve = await page.locator("#rewardChart .chart-immediate-line").elementHandle();
   await page.keyboard.press("ArrowLeft");
+  assert.ok(await curve.evaluate(line => line.isConnected), "Dragging the score keeps the reference curve");
   assert.equal(await page.locator("#rewardScore").inputValue(), "775");
   assert.equal(await page.locator("#rewardChart .chart-current").getAttribute("data-score"), "775");
   await page.locator("#rewardScore").fill("600");
   await page.locator("#rewardAccount").selectOption("premium");
+  assert.ok(await curve.evaluate(line => !line.isConnected), "Changing the rate rebuilds the reference curve");
   assert.equal(await page.locator("#rewardSlRate").inputValue(), "2595");
   assert.match(await text("#rewardResult"), /26,780/);
   await open("#rewardAdvanced");

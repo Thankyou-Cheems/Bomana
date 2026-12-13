@@ -1,6 +1,14 @@
 import { t, numberLocale } from "./i18n.mjs";
 const ns = "http://www.w3.org/2000/svg";
-const number = value => value.toLocaleString(numberLocale(), { maximumFractionDigits: 2 });
+let formatter, formatterLocale;
+function number(value) {
+  const locale = numberLocale();
+  if (!formatter || locale !== formatterLocale) {
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    formatterLocale = locale;
+  }
+  return formatter.format(value);
+}
 const axisNumber = value => value.toLocaleString(numberLocale(), { notation: "compact", maximumFractionDigits: 1 });
 
 function element(tag, attributes = {}, text) {
@@ -76,15 +84,28 @@ export function renderAirportBars(container, positions, angleDegrees) {
   }
 }
 
+const rewardCharts = new WeakMap();
+
 export function renderRewardChart(container, curve, emptyText) {
   if (!curve) {
+    rewardCharts.delete(container);
     container.replaceChildren(); container.setAttribute("aria-label", emptyText);
     const note = document.createElement("p"); note.className = "chart-empty"; note.textContent = emptyText;
     container.append(note); return;
   }
   const { points, current, hasLanding } = curve;
-  const { svg, width } = canvas(container, 240,
-    t("charts.historicalScoreSlReferenceCurvePoints", "历史得分与 SL 参考曲线，{{v0}} 至 {{v1}} 分。{{v2}}", {v0: points[0].score, v1: points.at(-1).score, v2: current ? t("charts.currentPointsApproximatelyImmediateSl", "当前 {{v0}} 分，即时约 {{v1}} SL{{v2}}。", {v0: number(current.score), v1: number(current.immediate), v2: hasLanding ? t("charts.approximatelySlIncludingSuccessfulLanding", "，含成功着陆份额约 {{v0}} SL", {v0: number(current.total)}) : ""}) : t("charts.noSamplesAvailableForThisScore", "当前得分没有可用样本。")}));
+  const description = t("charts.historicalScoreSlReferenceCurvePoints", "历史得分与 SL 参考曲线，{{v0}} 至 {{v1}} 分。{{v2}}", {v0: points[0].score, v1: points.at(-1).score, v2: current ? t("charts.currentPointsApproximatelyImmediateSl", "当前 {{v0}} 分，即时约 {{v1}} SL{{v2}}。", {v0: number(current.score), v1: number(current.immediate), v2: hasLanding ? t("charts.approximatelySlIncludingSuccessfulLanding", "，含成功着陆份额约 {{v0}} SL", {v0: number(current.total)}) : ""}) : t("charts.noSamplesAvailableForThisScore", "当前得分没有可用样本。")});
+  const prior = rewardCharts.get(container);
+  const lang = document.documentElement.lang;
+  if (prior && prior.svg.parentNode === container && prior.hasLanding === hasLanding && prior.lang === lang
+      && prior.width === Math.max(180, Math.floor(container.clientWidth)) && prior.points.length === points.length
+      && points.every(({ score, immediate, total }, i) => score === prior.points[i].score
+        && immediate === prior.points[i].immediate && total === prior.points[i].total)) {
+    container.setAttribute("aria-label", description);
+    prior.move(current);
+    return;
+  }
+  const { svg, width } = canvas(container, 240, description);
   const left = 48, right = width - 18, top = 28, bottom = 204;
   const maximum = Math.max(...points.map(point => point.total));
   const rawStep = maximum / 3 || 1, magnitude = 10 ** Math.floor(Math.log10(rawStep));
@@ -107,11 +128,30 @@ export function renderRewardChart(container, curve, emptyText) {
     element("polyline", { points: line("total"), class: "chart-landing-line" }));
   svg.append(element("polyline", { points: line("immediate"), class: "chart-immediate-line" }));
   for (const point of points) svg.append(element("circle", { cx: x(point.score), cy: y(point.immediate), r: 3, class: "chart-sample" }));
-  if (current) {
-    svg.append(element("line", { x1: x(current.score), x2: x(current.score), y1: top, y2: bottom, class: "chart-current-line" }),
-      element("circle", { cx: x(current.score), cy: y(current.immediate), r: 6, class: "chart-current", "data-score": current.score, "data-immediate": current.immediate }));
-    if (hasLanding) svg.append(element("circle", { cx: x(current.score), cy: y(current.total), r: 4, class: "chart-current-landing" }));
+  const guide = element("line", { y1: top, y2: bottom, class: "chart-current-line" });
+  const marker = element("circle", { r: 6, class: "chart-current" });
+  const landing = hasLanding ? element("circle", { r: 4, class: "chart-current-landing" }) : null;
+  function move(point) {
+    if (!point) {
+      guide.remove(); marker.remove(); landing?.remove();
+      return;
+    }
+    const px = x(point.score);
+    guide.setAttribute("x1", px);
+    guide.setAttribute("x2", px);
+    marker.setAttribute("cx", px);
+    marker.setAttribute("cy", y(point.immediate));
+    marker.dataset.score = point.score;
+    marker.dataset.immediate = point.immediate;
+    landing?.setAttribute("cx", px);
+    landing?.setAttribute("cy", y(point.total));
+    if (!guide.parentNode) {
+      svg.append(guide, marker);
+      if (landing) svg.append(landing);
+    }
   }
+  move(current);
+  rewardCharts.set(container, { svg, width, lang, points, hasLanding, move });
   legend(container, [[t("charts.immediateReward", "即时收益"), "legend-immediate"], ...(hasLanding ? [[t("charts.additionalAfterLanding", "成功着陆后追加"), "legend-landing"]] : []), [t("charts.noSamplesInGrayAreas", "灰区无样本"), "legend-unknown"]]);
 }
 

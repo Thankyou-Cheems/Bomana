@@ -80,9 +80,20 @@ export class AirRealisticInstruments {
     this.#render();
   }
   close(): void { this.#resize.disconnect(); this.#view.clearInterval(this.#timer); this.#stopVelocityPreference(); this.#motion.reset(); this.#energy.reset(); this.#velocity.reset(); this.root.remove(); }
+  readonly #parts = new Map<string, HTMLElement>();
+  #part(selector: string): HTMLElement {
+    let element = this.#parts.get(selector);
+    if (!element) {
+      element = this.root.querySelector<HTMLElement>(selector)!;
+      this.#parts.set(selector, element);
+    }
+    return element;
+  }
   #text(selector: string, text: string, title = text, tone = ""): HTMLElement {
-    const element = this.root.querySelector<HTMLElement>(selector)!;
-    element.textContent = text; element.title = title; element.dataset.tone = tone;
+    const element = this.#part(selector);
+    if (element.textContent !== text) element.textContent = text;
+    if (element.title !== title) element.title = title;
+    if (element.dataset.tone !== tone) element.dataset.tone = tone;
     return element;
   }
   #render(): void {
@@ -92,36 +103,42 @@ export class AirRealisticInstruments {
     const situation = airRealisticSituation(snapshot, 20, snapshot.sampledAtMs + elapsed);
     const velocity = this.#velocity.observe(snapshot, snapshot.sampledAtMs + elapsed);
     const vector = this.#velocityEnabled ? velocity : null;
-    const readout = this.root.querySelector<HTMLElement>(".ar-velocity-readout")!;
+    const readout = this.#part(".ar-velocity-readout");
     const deviation = vector ? Math.round(Math.abs(vector.relativeDeg)) : 0;
-    readout.textContent = vector
+    const velocityText = vector
       ? `航迹 ${String(Math.round(vector.headingDeg) % 360).padStart(3, "0")}° · ${deviation === 0 ? "机头同向" : `偏${vector.relativeDeg < 0 ? "左" : "右"} ${deviation}°`} · 地速 ${Math.round(vector.groundSpeedMps * 3.6)} km/h`
       : "速度矢量 —";
+    if (readout.textContent !== velocityText) readout.textContent = velocityText;
     const motions = this.#motion.observe(snapshot, situation.contacts, situation.contactsCurrent);
     const rangeKm = this.#autoRange.update(situation.contacts.map(contact => contact.distanceKm), situation.contactsCurrent, at);
     const live = elapsed <= 1500 && speedObservationCurrent(snapshot, snapshot.sampledAtMs + elapsed);
-    this.root.dataset.stale = String(!situation.available || situation.delayed);
+    const stale = String(!situation.available || situation.delayed);
+    if (this.root.dataset.stale !== stale) this.root.dataset.stale = stale;
     this.#text(".ar-scale", `±${rangeKm.toFixed(1)} km`, "自动范围：短边半幅；覆盖最近三架已报告敌机，远处目标显示边缘箭头。缩小延迟 3 秒。");
     const status = this.#text(".ar-status", !situation.available ? "未定位" : !situation.contactsCurrent ? "延迟" : "",
       `${snapshot.flight.aircraft || "机型待识别"} · ${situation.reason || (situation.contactsCurrent ? "当前已报告敌机；无报告不代表空域安全" : "地图延迟，敌机已隐藏")} · 平面距离`, situation.contactsCurrent ? "" : "warning");
-    status.hidden = situation.contactsCurrent;
+    if (status.hidden !== situation.contactsCurrent) status.hidden = situation.contactsCurrent;
     const speed = speedStripPresentation(snapshot, snapshot.sampledAtMs + elapsed);
-    const speedRoot = this.root.querySelector<HTMLElement>(".ar-speed")!;
-    speedRoot.dataset.level = speed.levelClass; speedRoot.title = speed.detail;
-    this.root.querySelector<HTMLElement>(".ar-speed-values")!.dataset.level = speed.levelClass;
+    const speedRoot = this.#part(".ar-speed");
+    if (speedRoot.dataset.level !== speed.levelClass) {
+      speedRoot.dataset.level = speed.levelClass;
+      this.#part(".ar-speed-values").dataset.level = speed.levelClass;
+    }
+    if (speedRoot.title !== speed.detail) speedRoot.title = speed.detail;
     this.#text(".ar-ias", live ? `IAS ${Math.round(snapshot.flight.iasKmh)}` : "IAS —", speed.detail);
     const energy = this.#energy.observe(snapshot, snapshot.sampledAtMs + elapsed);
     const energyElement = this.#text(".ar-energy", energy === "up" ? "E↑" : energy === "down" ? "E↓" : "",
       "比能量由真空速和高度合成。E↑ 升高，E↓ 下降；把速度换成高度时可能不变。只在变化明显且 TAS 有效时显示，不是爬升率，也不表示敌情。", energy ?? "");
-    energyElement.hidden = !energy; energyElement.dataset.energy = energy ?? "none";
+    if (energyElement.hidden !== !energy) energyElement.hidden = !energy;
+    if (energyElement.dataset.energy !== (energy ?? "none")) energyElement.dataset.energy = energy ?? "none";
     this.#text(".ar-speed-state", speed.limitsKnown ? speed.levelClass === "safe" ? "" : speed.stateText : live ? "限速未知" : "", speed.detail);
-    const track = this.root.querySelector<HTMLElement>(".ar-speed-track")!;
-    track.hidden = !speed.limitsKnown;
+    const track = this.#part(".ar-speed-track");
+    if (track.hidden !== !speed.limitsKnown) track.hidden = !speed.limitsKnown;
     this.root.querySelectorAll<HTMLElement>(".ar-speed-node").forEach((node, index) => {
       node.style.left = `${speed.markerPercents[index]}%`;
       track.style.setProperty(["--speed-caution", "--speed-warning", "--speed-limit"][index]!, `${speed.markerPercents[index]}%`);
     });
-    this.root.querySelector<HTMLElement>(".ar-speed-fill")!.style.width = `${speed.fillPercent}%`;
+    this.#part(".ar-speed-fill").style.width = `${speed.fillPercent}%`;
     const landing = live ? snapshot.landing : null;
     for (const [selector, name, value, limit, risk] of [
       [".ar-flaps", "襟翼", landing?.flapsPercent, landing?.flapReference?.limitIasKmh, landing?.flapReference?.risk],
@@ -130,7 +147,8 @@ export class AirRealisticInstruments {
     ] as const) {
       const riskText = risk === "over-limit" ? "超限" : risk === "near-limit" ? "减速" : value == null ? "未知" : `${Math.round(value)}%`;
       const element = this.#text(selector, `${name} ${riskText}`, `${name}${limit ? `参考限速 IAS ${Math.round(limit)} km/h` : "限速未匹配"}`, risk ?? "unknown");
-      element.hidden = value == null || value <= 0 || selector === ".ar-gear" && landing?.aircraft?.gearControl === false;
+      const hidden = value == null || value <= 0 || selector === ".ar-gear" && landing?.aircraft?.gearControl === false;
+      if (element.hidden !== hidden) element.hidden = hidden;
     }
 
     const rect = this.#canvas.getBoundingClientRect();
@@ -340,11 +358,14 @@ export class AirRealisticInstruments {
       drawAircraftMapSymbol(ctx, contact.item.officialIcon); ctx.restore();
       friendlyMarkers.push({ x, y });
     }
-    this.#canvas.dataset.friendlies = String(friendlyMarkers.length);
-    this.#canvas.dataset.contacts = String(situation.contacts.length);
-    this.#canvas.dataset.outside = String(outsideCount);
-    this.#canvas.dataset.suspectedGroups = String(motions.filter(motion => motion.groupSize > 0).length);
-    this.#canvas.dataset.trails = String(visibleTrails);
+    const data = this.#canvas.dataset;
+    const counts = {
+      friendlies: friendlyMarkers.length, contacts: situation.contacts.length, outside: outsideCount,
+      suspectedGroups: motions.filter(motion => motion.groupSize > 0).length, trails: visibleTrails,
+    };
+    for (const [key, count] of Object.entries(counts)) {
+      if (data[key] !== String(count)) data[key] = String(count);
+    }
     ctx.restore();
     ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#b5c9d5";
     const north = airMapOffset(0, -1, snapshot.flight.headingDeg, this.#headingUp);
