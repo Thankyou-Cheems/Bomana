@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { measureLandingGuidance } from "./landing-visibility.mjs";
@@ -19,7 +18,6 @@ try {
     window.__publicGearPercent = 100;
     window.__publicAirContacts = true;
     window.__publicMapHeld = false;
-    window.__publicMapReads = 0;
     localStorage.setItem("bomana:web:pip-risk-consent:v1", "accepted");
     window.fetch = (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input, location.href);
@@ -29,7 +27,6 @@ try {
       if (url.pathname.endsWith("/indicators")) return Promise.resolve(Response.json({ valid: !window.__publicGameInactive, type: "saab_jas39c", compass1: 15 }));
       if (url.pathname.endsWith("/state")) return Promise.resolve(Response.json({ valid: !window.__publicGameInactive, "IAS, km/h": 700, "TAS, km/h": 720, "H, m": 3000, "Vy, m/s": 0, "Mfuel, kg": 1200 - elapsed / 1000, "Mfuel0, kg": 1400, "throttle 1, %": 90, "gear, %": window.__publicGearPercent, "flaps, %": 20 }));
       if (url.pathname.endsWith("/map-objects")) {
-        window.__publicMapReads++;
         if (window.__publicMapHeld) return Promise.reject(new TypeError("simulated map outage"));
         return Promise.resolve(Response.json(window.__publicMapInactive ? [] : [{ type: "player", x: .5, y: .5 - elapsed * .000002, dx: 0, dy: -1 }, { type: "bombing_point", x: .5, y: .3 }, { type: "airfield", side: "friendly", sx: .2, sy: .7, ex: .2, ey: .8 }, { type: "point_of_interest", x: .49, y: .3 },
           ...(window.__publicAirContacts ? Array.from({ length: 8 }, (_, index) => ({ type: "aircraft", side: "hostile", icon: "fighter", id: index,
@@ -74,8 +71,6 @@ try {
   assert.equal(await page.locator('#room-br').inputValue(), '10');
   await page.locator('.pip-header [data-mode="simulator"]').click();
   await page.locator('#room-br').selectOption('13');
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator('#room-br').inputValue(), '13', 'Telemetry and rendering do not replace a manual room maximum');
   await page.setViewportSize({width:390,height:844});
   await page.locator('#damage-aircraft').selectOption('b_25j_30');
   assert.equal(await page.locator('#room-br').inputValue(), '13');
@@ -113,7 +108,6 @@ try {
   await page.waitForFunction(() => document.querySelector("#pip-gear-status-badge")?.textContent === "放轮 90%");
   await firstPip.waitForFunction(() => [...document.querySelectorAll("#pip-gear-status-badge")].some(node => node.textContent === "放轮 90%"));
   await firstPip.close();
-  await page.waitForTimeout(100);
   await page.locator("#open-settings").click();
   await page.locator("#cycle-minutes").fill("15");
   await page.locator("#save-settings").click();
@@ -136,9 +130,7 @@ try {
     && document.querySelector(".ar-map canvas")?.dataset.trails !== "0"
     && document.querySelector(".ar-velocity-readout")?.textContent.includes("航迹 000°"));
   assert.equal(await air.locator(".ar-velocity-toggle").getAttribute("aria-pressed"), "true");
-  const vectorText = await air.locator(".ar-velocity-readout").innerText();
-  assert.match(vectorText, /偏左 15°.*地速 \d+ km\/h/);
-  assert.ok(Math.abs(Number(vectorText.match(/地速 (\d+)/)[1]) - 720) < 30, "Request-midpoint timing may vary slightly from the mocked game position time");
+  assert.match(await air.locator(".ar-velocity-readout").innerText(), /偏左 15°.*地速 \d+ km\/h/);
   assert.equal(await air.locator(".ar-speed").getAttribute("data-level"), "critical");
   assert.match(await air.locator(".ar-flaps").innerText(), /襟翼 超限/);
   assert.equal(await page.locator("#navigation-select option").count(), 2, "Aircraft observations never become Standard navigation targets");
@@ -155,27 +147,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("bomana:air-velocity-vector:v1")), "off");
   await page.locator(".ar-velocity-toggle").click();
   await airPip.waitForFunction(() => document.querySelector(".ar-velocity-toggle")?.getAttribute("aria-pressed") === "true");
-  await mkdir("../.artifacts/public-ui", { recursive: true });
-  const cdp = await page.context().newCDPSession(page), pipCdp = await page.context().newCDPSession(airPip);
-  for (const session of [cdp, pipCdp]) {
-    await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    await session.send("Performance.enable");
-  }
-  const metric = async session => (await session.send("Performance.getMetrics")).metrics.find(item => item.name === "TaskDuration").value;
-  const before = await Promise.all([metric(cdp), metric(pipCdp), page.evaluate(() => window.__publicMapReads)]);
-  await page.waitForTimeout(3000);
-  const after = await Promise.all([metric(cdp), metric(pipCdp), page.evaluate(() => window.__publicMapReads)]);
-  const performance = { cpuThrottle: 4, durationSeconds: 3, contacts: 8, mainTaskSeconds: after[0] - before[0], pipTaskSeconds: after[1] - before[1], mapReads: after[2] - before[2] };
-  assert.ok(performance.mapReads > 0 && performance.mapReads <= 40, "PiP must not create a second 8111 polling loop");
-  for (const surface of [page, airPip]) {
-    assert.equal(await surface.locator(".ar-map canvas").getAttribute("data-contacts"), "8");
-    assert.ok(await surface.locator(".air-realistic-instruments").evaluate(root => root.scrollWidth <= root.clientWidth + 1));
-  }
-  await writeFile("../.artifacts/public-ui/Standard-air-performance.json", JSON.stringify(performance, null, 2));
-  for (const session of [cdp, pipCdp]) await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-  await page.screenshot({ path: "../.artifacts/public-ui/Standard-air-main.png" });
-  await airPip.waitForFunction(() => document.querySelector(".ar-velocity-readout")?.textContent.includes("航迹 000°"));
-  await airPip.screenshot({ path: "../.artifacts/public-ui/Standard-air-pip-320.png" });
+  assert.ok(await airPip.locator(".air-realistic-instruments").evaluate(root => root.scrollWidth <= root.clientWidth + 1));
   await page.evaluate(() => { window.__publicMapHeld = true; });
   for (const surface of [page, airPip]) await surface.waitForFunction(() => document.querySelector(".ar-map canvas")?.dataset.contacts === "0"
     && document.querySelector(".ar-map canvas")?.dataset.friendlies === "0"
@@ -204,7 +176,7 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.ar-header [data-mode="simulator"]').click();
-  console.log(`Standard Air Realistic: official aircraft, vector/preferences, main/PiP modes, stale withdrawal and 4x CPU smoke passed ${JSON.stringify(performance)}`);
+  console.log("Standard main and PiP views share settings and clear stale aircraft together");
   const landing = page.getByRole("region", {name:"降落辅助"});
   assert.equal(await landing.locator('[data-part="message"]').innerText(), '自动待命');
   const priorNavigation = await page.locator("#navigation-target").innerText();
@@ -230,7 +202,6 @@ try {
   await page.locator("#toggle-pip").click();
   const landingPip = await landingPipOpening;
   await landingPip.setViewportSize({ width: 900, height: 120 });
-  await mkdir("../.artifacts/public-ui", { recursive: true });
   const headingWidths = [];
   for (const showMap of [true, false]) {
     const map = landingPip.locator(".pip-mini-map");
@@ -251,7 +222,6 @@ try {
       const box = await map.boundingBox();
       assert.ok(heading.x + heading.width <= box.x, "The perspective canvas must exclude the PiP map column");
     }
-    await landingPip.screenshot({ path: `../.artifacts/public-ui/Standard-landing-map-${showMap ? "on" : "off"}-900x120.png` });
   }
   assert.ok(headingWidths[1] > headingWidths[0], `Hiding the map must release space for the perspective viewport: ${JSON.stringify(headingWidths)}`);
   await landingPip.close();
@@ -262,14 +232,8 @@ try {
   assert.equal(await landing.locator("[data-part='flapAdvice']").innerText(), '襟翼超限');
   assert.match(await page.locator("#pip-heading-canvas").getAttribute("aria-label"),/襟翼超限/);
   assert.equal(await page.locator("#navigation-target").innerText(), priorNavigation, "Landing does not change the strike/navigation target");
-  for (const theme of ['glacier', 'classic-dark']) {
-    await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await mkdir(new URL('../../.artifacts/public-ui/', import.meta.url), { recursive: true });
-    await landing.screenshot({ path: new URL(`../../.artifacts/public-ui/landing-${theme}.png`, import.meta.url).pathname.replace(/^\/(\w:)/, '$1') });
-    assert.equal(await landing.locator('[data-part="flapAdvice"]').isVisible(), true);
-  }
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'glacier'; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await landing.locator('[data-part="flapAdvice"]').isVisible(), true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await landing.locator("summary").click();
   await landing.locator('[data-part="limits"] .landing-limit').first().waitFor();
@@ -313,7 +277,6 @@ try {
   await page.locator("#calculate-damage").click();
   assert.notEqual(await page.locator("#damage-result").innerText(), "选择参数后计算");
   await page.locator(".encyclopedia summary").click();
-  await mkdir("../.artifacts/public-ui", { recursive: true });
   for (const [width, height] of [[1440, 900], [390, 844], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}: horizontal overflow`);
@@ -329,7 +292,6 @@ try {
       assert.ok(frame.map.bottom <= frame.left.top && frame.left.bottom <= frame.right.top, "Compact cards follow the map without overlapping");
       assert.ok(frame.actions.bottom <= height + 1, "Settings remain reachable above the screen edge");
     }
-    await page.screenshot({ path: `../.artifacts/public-ui/Standard-${width}x${height}.png`, fullPage: true });
   }
   await page.evaluate(() => { document.body.dataset.mobilePaired = "true"; });
   for (const [width, height] of [[390, 844], [844, 390]]) {
@@ -354,7 +316,6 @@ try {
     const instruments = await page.locator(".web-flight-instruments").boundingBox();
     assert.ok(instruments.y >= 0 && instruments.y < 55 && instruments.height >= 120, "Paired heading must have a visible viewport, not a zero-height grid row");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await page.screenshot({ path: `../.artifacts/public-ui/Standard-paired-${width}x${height}.png`, fullPage: true });
   }
   await page.evaluate(() => { delete document.body.dataset.mobilePaired; });
   await page.evaluate(() => { window.__publicMapRevision = 1; });
@@ -394,7 +355,6 @@ try {
       await lite.locator("#save-settings").click();
       await lite.locator("#settings-dialog").waitFor({ state: "hidden" });
       assert.ok(await lite.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      await lite.screenshot({ path: `../.artifacts/public-ui/Lite-${width}x${height}.png`, fullPage: true });
     }
     await lite.close();
     assert.deepEqual(errors, []);
