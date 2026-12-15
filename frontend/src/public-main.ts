@@ -6,7 +6,7 @@ import type { EditionSnapshot, EditionCommand } from "./runtime/runtime-types";
 import { BrowserSortieRecoveryStore } from "./runtime/sortie-recovery";
 import { loadAircraftParameters, loadStrikeResources } from "./runtime/runtime-resources";
 import { TelemetrySource, type Official8111Frame } from "./runtime/telemetry-source";
-import { AutoConnectionLoop } from "./runtime/auto-connection-loop";
+import { AutoConnectionLoop, connectionRetryLabel, type AutoConnectionState } from "./runtime/auto-connection-loop";
 import { mountFlightRecorder } from "./runtime/flight-recorder";
 import { flightRecordingContext, type RecordingContext } from "./runtime/flight-recording";
 import { LatestSampleProcessor } from "./runtime/latest-sample-processor";
@@ -43,7 +43,7 @@ const runtime = new PublicRuntime({ edition, aircraftParameters, settingsStore: 
   timerCheckpointStore: new BrowserTimerCheckpointStore(edition.channel),
   sortieRecoveryStore: edition.channel === "Lite" ? null : new BrowserSortieRecoveryStore(edition.channel) });
 const telemetry = new TelemetrySource("", fetch, Date.now, { includeGameChat: false });
-const flightRecorder = mountFlightRecorder(element("settings-dialog"), edition.channel);
+const flightRecorder = mountFlightRecorder(element("recording-settings"), edition.channel);
 const landingPanel = new LandingPanel(element("landing-slot"), landing => execute({ type: "landing.configure", landing }));
 const soundStore = new SoundCuePreferencesStore();
 const sound = new SoundCues(soundStore.load());
@@ -53,7 +53,12 @@ timerSyncStatus.id = "timer-sync-status"; timerSyncStatus.setAttribute("role", "
 element("connect").parentElement!.append(timerSyncStatus);
 const timerSession = new SharedTimerSession({ runtime, mobile: document.body.dataset.mobilePaired === "true",
   onStatus: message => { timerSyncStatus.textContent = message; } });
-window.setInterval(() => { void timerSession.refresh(); renderTimer(timerSession.project(runtime.snapshot())); }, 100);
+let connectionState: AutoConnectionState | null = null;
+window.setInterval(() => {
+  void timerSession.refresh();
+  renderTimer(timerSession.project(runtime.snapshot()));
+  if (connectionState?.phase === "waiting") text("connection-detail", connectionRetryLabel(connectionState));
+}, 100);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void timerSession.refresh(true);
 });
@@ -99,18 +104,19 @@ const connection = new AutoConnectionLoop<Official8111Frame>({
   onSample: (frame) => { flightRecorder.record(frame, recorderContext); processor.push(frame); }, onInterrupt: () => telemetry.cancelPending(),
   wait: (milliseconds, signal) => pip ? pip.wait(milliseconds, signal) : pageClock.wait(milliseconds, signal),
   onState: (state) => {
+    connectionState = state;
+    const connecting = state.phase === "connecting";
+    const incompatible = state.error instanceof IncompatibleBridgeError;
+    element<HTMLButtonElement>("connect").disabled = connecting;
+    if (!connecting) element("update-bridge").hidden = !incompatible;
     if (state.phase === "connected") {
-      element("update-bridge").hidden = true;
       text("connect", "重新检测");
-    } else {
-      text("connect", "立即重试");
-      const incompatible = state.error instanceof IncompatibleBridgeError;
-      if (incompatible) element("update-bridge").hidden = false;
-      const connecting = state.phase === "connecting";
-      element("connection-badge").className = connecting ? "connection connecting" : "connection offline";
-      text("status", connecting ? "正在连接 Bridge" : incompatible ? "Bridge 需要更新" : "Bridge 未连接");
-      text("connection-detail", state.error?.message ?? (connecting ? "检测本机服务" : `${Math.ceil(state.retryDelayMs / 1000)} 秒后重试`));
+      return;
     }
+    text("connect", connecting ? "连接中" : "立即重试");
+    element("connection-badge").className = connecting ? "connection connecting" : "connection offline";
+    text("status", connecting ? "正在连接 Bridge" : incompatible ? "Bridge 需要更新" : "Bridge 未连接");
+    text("connection-detail", connecting ? "检测本机服务" : connectionRetryLabel(state));
   },
 });
 bindPageSession({ document, window, save: () => runtime.saveTimerCheckpoint(), suspend: () => connection.stop(),
@@ -138,16 +144,33 @@ on("accept-pip-risk", () => {
 });
 on("cancel-pip-risk", () => element<HTMLDialogElement>("pip-risk-dialog").close());
 function openSettings(): void {
-  element<HTMLInputElement>("cycle-minutes").value = String(runtime.snapshot().timer.cycleMinutes);
+  element<HTMLInputElement>("cycle-minutes").value = String(timerSession.project(runtime.snapshot()).timer.cycleMinutes);
   element<HTMLSelectElement>("theme-select").value = readTheme();
   element<HTMLInputElement>("sound-enabled").checked = sound.enabled;
   element<HTMLSelectElement>("sound-preset").value = sound.preferences.timerPreset;
   element<HTMLTextAreaElement>("checklist-items").value = runtime.snapshot().checklist?.items.join("\n") ?? "";
+  text("settings-feedback", "");
   element<HTMLDialogElement>("settings-dialog").showModal();
+  element("settings-scroll").scrollTop = 0;
 }
 on("open-settings", openSettings);
-on("open-timer-settings", openSettings);
-on("save-settings", () => { void saveSettings().catch(showError); });
+on("open-timer-settings", () => {
+  openSettings();
+  const cycle = element<HTMLInputElement>("cycle-minutes");
+  cycle.focus();
+  cycle.select();
+});
+on("close-settings", () => element<HTMLDialogElement>("settings-dialog").close());
+element<HTMLFormElement>("settings-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const save = element<HTMLButtonElement>("save-settings");
+  if (save.disabled) return;
+  save.disabled = true;
+  text("settings-feedback", "正在保存…");
+  void saveSettings()
+    .catch(error => text("settings-feedback", error instanceof Error ? error.message : "保存失败，请重试"))
+    .finally(() => { save.disabled = false; });
+});
 element<HTMLInputElement>("pip-map-visible").checked = readPipMapVisible("Standard");
 element("pip-map-visible").addEventListener("change", () => pip?.setMapVisible(element<HTMLInputElement>("pip-map-visible").checked));
 on("open-mobile-pairing", () => { void openPairing(false); });
@@ -187,13 +210,15 @@ function render(snapshot: EditionSnapshot): void {
   snapshot = timerSession.project(snapshot);
   landingPanel.update(snapshot.landing);
   const gameActive = snapshot.connected && latestFrame?.state?.valid !== false && latestFrame?.indicators?.valid !== false;
-  const reachable = latestFrame?.bridgeReachable;
-  const badge = element("connection-badge");
-  const kind = !reachable ? "connection offline" : gameActive ? "connection online" : "connection waiting-game";
-  if (badge.className !== kind) badge.className = kind;
-  text("status", !reachable ? "Bridge 未连接" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 飞行中");
-  const dataLabel = aircraftParameters.version ? `机型数据 ${aircraftParameters.version}` : "飞行数据同步中";
-  text("connection-detail", !reachable ? "请从启动器运行 Bridge" : gameActive ? dataLabel : "进入对局后自动同步");
+  if (connectionState?.phase === "connected") {
+    const reachable = latestFrame?.bridgeReachable;
+    const badge = element("connection-badge");
+    const kind = !reachable ? "connection offline" : gameActive ? "connection online" : "connection waiting-game";
+    if (badge.className !== kind) badge.className = kind;
+    text("status", !reachable ? "Bridge 未连接" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 飞行中");
+    const dataLabel = aircraftParameters.version ? `机型数据 ${aircraftParameters.version}` : "飞行数据同步中";
+    text("connection-detail", !reachable ? "请从启动器运行 Bridge" : gameActive ? dataLabel : "进入对局后自动同步");
+  }
   renderTimer(snapshot);
   const undo = snapshot.sortieContinuity.resetUndo;
   element("undo-sortie-reset").hidden = !undo || undo.expiresAtMs <= Date.now();
@@ -216,7 +241,7 @@ function render(snapshot: EditionSnapshot): void {
   element("fuel-panel").hidden = !fuel;
   if (fuel) {
     const display = fuelPresentation(fuel);
-    for (const [id, value] of [["fuel-current-total", display.currentTotal], ["fuel-source", display.sourceLabel], ["return-fuel", display.returnRequirement], ["fuel-balance", display.balance], ["fuel-rate", display.consumption], ["fuel-detail", display.detail], ["fuel-advice", display.advice]]) text(id!, value!);
+    for (const [id, value] of [["fuel-current-total", display.currentTotal], ["fuel-source", display.sourceLabel === display.currentTotal ? "" : display.sourceLabel], ["return-fuel", display.returnRequirement], ["fuel-balance", display.balance], ["fuel-rate", display.consumption], ["fuel-detail", display.detail], ["fuel-advice", display.advice]]) text(id!, value!);
     element("fuel-level-fill").style.width = `${display.currentPercent}%`;
     element("fuel-return-marker").style.left = `${display.returnMarkerPercent}%`;
     element("fuel-return-marker").hidden = !display.returnAvailable;
@@ -292,7 +317,10 @@ async function generateQR(): Promise<void> {
   image.src = await qr.toDataURL(pairing.pairingURL(endpoint), { width: 280, margin: 1, errorCorrectionLevel: "M" }); image.hidden = false;
 }
 function element<T extends HTMLElement = HTMLElement>(id: string): T { const node = document.getElementById(id); if (!node) throw new Error(`missing element: ${id}`); return node as T; }
-function text(id: string, value: string): void { element(id).textContent = value; }
+function text(id: string, value: string): void {
+  const node = element(id);
+  if (node.textContent !== value) node.textContent = value;
+}
 function on(id: string, run: () => void): void { element(id).addEventListener("click", run); }
 function showError(error: unknown): void { text("command-status", error instanceof Error ? error.message : "操作失败"); }
 

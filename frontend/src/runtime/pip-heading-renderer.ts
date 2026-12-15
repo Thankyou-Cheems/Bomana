@@ -98,7 +98,8 @@ export class PictureInPictureHeadingRenderer {
   #landingTimer = 0;
   #lastLandingDraw = -Infinity;
   #displayHeading = Number.NaN;
-  #stillTape: { heading: number; width: number; height: number } | null = null;
+  #plainTape: { heading: number; width: number; height: number } | null = null;
+  get #stillTape(): boolean { return !!this.#plainTape && this.#headingMotion.stationary; }
   readonly #headingMotion = new SampledAngleMotion();
   #displayGuidance = 0;
   readonly #targetCenterMotion = new TargetCenterMotion();
@@ -211,7 +212,7 @@ export class PictureInPictureHeadingRenderer {
   };
 
   readonly #handleResize = (): void => {
-    this.#stillTape = null;
+    this.#plainTape = null;
     if (this.#landing?.active) this.#renderLanding(true); else this.#render();
   };
 
@@ -281,12 +282,12 @@ export class PictureInPictureHeadingRenderer {
     const bitmapWidth = Math.round(bounds.width * pixelRatio);
     const bitmapHeight = Math.round(bounds.height * pixelRatio);
     const guidance = this.#guidance(snapshot);
-    const still = !this.#landing?.active && !guidance.target && !guidance.windowMode && !guidance.areaRangeDeg
-      && !snapshot.navigation?.items.length && !this.#extraTargets.length && this.#headingMotion.stationary;
-    const previous = this.#stillTape;
-    if (still && previous && Math.abs(previous.heading - this.#displayHeading) < .00001 && previous.width === width && previous.height === height
+    const plain = !this.#landing?.active && !guidance.target && !guidance.windowMode && !guidance.areaRangeDeg
+      && !snapshot.navigation?.items.length && !this.#extraTargets.length;
+    const previous = this.#plainTape;
+    if (plain && previous && Math.abs(previous.heading - this.#displayHeading) < .00001 && previous.width === width && previous.height === height
       && this.#canvas.width === bitmapWidth && this.#canvas.height === bitmapHeight) return;
-    this.#stillTape = null;
+    this.#plainTape = null;
     if (this.#canvas.width !== bitmapWidth || this.#canvas.height !== bitmapHeight) {
       this.#canvas.width = bitmapWidth;
       this.#canvas.height = bitmapHeight;
@@ -356,7 +357,7 @@ export class PictureInPictureHeadingRenderer {
       drawMarker(context, marker, clamp(rawX, edge, width - edge), layout, !inView, width, occupiedLabels, this.#drawAirfieldModule);
     }
     drawGuidance(context, guidance, this.#displayGuidance, width, layout, this.#displayTargetCenter, airfieldModule, this.#drawAirfieldModule);
-    if (still) this.#stillTape = { heading: this.#displayHeading, width, height };
+    if (plain) this.#plainTape = { heading: this.#displayHeading, width, height };
   }
 }
 
@@ -376,12 +377,10 @@ function drawTicks(
   context.textAlign = "center";
   context.textBaseline = "alphabetic";
   context.font = `${layout.degreeFontPx}px "Microsoft YaHei"`;
-  for (let degree = start; degree <= end; degree += 1) {
+  for (let degree = Math.ceil(start / 5) * 5; degree <= end; degree += 5) {
     const displayed = ((degree % 360) + 360) % 360;
     const x = centerX + (degree - heading) * pixelsPerDegree;
     const major = displayed % 10 === 0;
-    const middle = displayed % 5 === 0;
-    if (!major && !middle) continue;
     const tickHeight = (major ? 15 : 9) * layout.visualScale;
     context.lineWidth = major ? Math.max(1, 1.5 * layout.visualScale) : 1;
     context.beginPath();

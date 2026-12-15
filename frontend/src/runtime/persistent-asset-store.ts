@@ -131,10 +131,10 @@ export class PersistentAssetStore {
     }
   }
 
-  async terrainMapSelected(mapId: string): Promise<boolean | null> {
+  async terrainMapCached(mapId: string): Promise<boolean | null> {
     if (this.#storage.kind !== "bridge") return null;
     const map = (await this.status()).maps?.find((item) => item.id === mapId);
-    return map?.selected ?? false;
+    return map?.selected === true && map.state === "cached";
   }
 
   async #load(descriptor: OfflineAssetDescriptor, onProgress?: ProgressCallback): Promise<ArrayBuffer> {

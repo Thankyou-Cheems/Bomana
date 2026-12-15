@@ -42,7 +42,42 @@
     </aside>
     <footer class="hud-bottom"><div class="rail rail-two"><button class="rail-btn rail-btn-primary" id="reset-timer"><strong>重置计时</strong></button><button class="rail-btn" id="open-settings"><strong>设置</strong></button></div></footer>
   </main>
-  <dialog id="settings-dialog"><form method="dialog"><h2>飞行设置</h2><label class="standard-only"><input id="pip-map-visible" type="checkbox">置顶窗显示小地图</label><label>倒计时周期（分钟）<input id="cycle-minutes" type="number" min="1" max="180"></label><label>外观<select id="theme-select"><option value="glacier">浅色</option><option value="classic-dark">深色</option></select></label><label><input id="sound-enabled" type="checkbox">声音提示</label><label>倒计时音色<select id="sound-preset"><option value="classic">柔和</option><option value="chime">清亮</option><option value="low">低音</option></select></label><label class="standard-only">检查项目（每行一项）<textarea id="checklist-items" rows="7"></textarea></label><button type="button" id="save-settings">保存设置</button><button id="close-settings">关闭</button></form></dialog>
+  <dialog class="preferences" id="settings-dialog" aria-labelledby="settings-title">
+    <header class="prefs-head">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
+      </svg>
+      <h2 id="settings-title">飞行设置</h2>
+      <button type="button" id="close-settings">关闭</button>
+    </header>
+    <form id="settings-form">
+      <div class="prefs-scroll" id="settings-scroll">
+        <div class="prefs-column">
+          <fieldset class="control-group">
+            <legend>界面与计时</legend>
+            <label class="select-setting">配色模式<select id="theme-select"><option value="glacier">冰川白色</option><option value="classic-dark">经典深色</option></select></label>
+            <label class="select-setting">每轮计时（分钟）<input id="cycle-minutes" type="number" required min="1" max="180"></label>
+            <label class="select-setting standard-only">置顶窗显示小地图<input id="pip-map-visible" type="checkbox"></label>
+          </fieldset>
+          <fieldset class="control-group">
+            <legend>提示音</legend>
+            <label class="select-setting">声音提示<input id="sound-enabled" type="checkbox"></label>
+            <label class="select-setting">倒计时音色<select id="sound-preset"><option value="classic">柔和</option><option value="chime">清亮</option><option value="low">低音</option></select></label>
+          </fieldset>
+        </div>
+        <div class="prefs-column" id="recording-settings">
+          <fieldset class="control-group standard-only">
+            <legend>出击检查</legend>
+            <label class="checklist-field">检查项目（每行一项）<textarea id="checklist-items" rows="6"></textarea></label>
+          </fieldset>
+        </div>
+      </div>
+      <footer class="prefs-actions">
+        <span role="status" id="settings-feedback"></span>
+        <button type="submit" id="save-settings">保存设置</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="mobile-pairing-dialog"><h2>手机配对 · Standard</h2><p id="mobile-pairing-status">正在检查 Bridge…</p><select id="mobile-pairing-networks" aria-label="手机所在局域网"></select><p id="mobile-pairing-code"></p><img id="mobile-pairing-qr" alt="手机配对二维码" hidden><div class="actions"><button id="generate-mobile-pairing">生成二维码</button><button id="regenerate-mobile-pairing">重新配对</button><button id="close-mobile-pairing">关闭</button></div></dialog>
   <dialog id="pip-risk-dialog"><h2>打开置顶导航窗前请确认</h2><p>置顶窗通过浏览器读取 Bridge 转发的官方 8111 数据，不注入游戏、不读取游戏内存。该窗口没有 Gaijin 的明确兼容性保证；出现游戏或反作弊兼容警告时请关闭。</p><p><a href="https://legal.gaijin.net/codeofconduct" target="_blank" rel="noopener noreferrer">阅读 Gaijin 行为准则</a></p><label><input id="remember-pip-risk" type="checkbox">我已理解，以后不再提示</label><div class="actions"><button id="accept-pip-risk">我已理解并打开</button><button id="cancel-pip-risk">取消</button></div></dialog>
 </body></html>

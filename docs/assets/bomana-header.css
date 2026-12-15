@@ -57,3 +57,21 @@
 @media(max-width: 700px) {
   :host(:not([compact])) .brand strong { font-size: 17px; }
 }
+
+:host([compact][data-web-menu]) header {
+  padding: 0; border: 0; box-shadow: none; background: transparent;
+}
+:host([compact][data-web-menu]) .brand { display: none; }
+:host([compact][data-web-menu]) .main-nav {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+}
+:host([compact][data-web-menu]) .main-nav a {
+  min-height: 46px; padding: 0 14px; border-radius: 7px; font-size: 13px;
+  background: #153346; color: #d9f1ff; justify-content: space-between;
+}
+:host([compact][data-web-menu]) .main-nav a::after {
+  content: "↗"; color: #94c7dc; font: 16px/1 system-ui;
+}
+:host([compact][data-web-menu]) .main-nav a:is(:hover, :focus-visible) {
+  background: #22485e; color: #ffda65; outline-color: #ffda65;
+}

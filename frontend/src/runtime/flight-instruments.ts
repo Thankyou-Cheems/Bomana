@@ -80,11 +80,10 @@ export class FlightInstruments {
       this.root.style.height = `${height / scale}px`;
       this.root.style.transform = `translate(-50%, -50%) scale(${scale})`;
     };
-    this.#resize = new ResizeObserver(fit);
+    this.#resize = new document.defaultView!.ResizeObserver(fit);
     this.#resize.observe(host);
     this.#fit = fit;
-    // Document PiP can throttle the opener's ResizeObserver while it is in the
-    // background. Its own resize event must also update the shared panel.
+    // Keep both resize paths on the window that owns the instruments.
     document.defaultView!.addEventListener("resize", fit);
     fit();
     const part = <T extends Element = HTMLElement>(selector: string) => instrumentElement<T>(this.root, selector);

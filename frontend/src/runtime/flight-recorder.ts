@@ -5,7 +5,7 @@ const preference = "bomana:flight-recording:enabled:v1";
 /** One in-flight frame bounds worker input even on overloaded machines. */
 export function mountFlightRecorder(host: HTMLElement, edition: string) {
   const panel=document.createElement("fieldset");panel.className="control-group flight-recording";
-  panel.innerHTML=`<legend>本地飞行记录</legend><label><input type="checkbox" data-recording-enabled checked>自动记录近期一局</label>
+  panel.innerHTML=`<legend>本地飞行记录<small>即时生效</small></legend><label><input type="checkbox" data-recording-enabled checked>自动记录最近一局</label>
     <p class="control-help">仅保存在本机，保留最后一局中最多 3 小时 / 32 MiB 的数据，停飞后仍可导出。不含聊天或授权信息，不会自动上传。</p>
     <p data-recording-status role="status">等待飞行数据</p><button type="button" class="ghost-btn" data-recording-export>导出记录</button>
     <button type="button" class="ghost-btn" data-recording-clear>清除记录</button>`;
@@ -37,7 +37,11 @@ export function mountFlightRecorder(host: HTMLElement, edition: string) {
   checkbox.addEventListener("change",()=>{enabled=checkbox.checked;try{localStorage.setItem(preference,String(enabled));}catch{}configure();});
   window.addEventListener("storage",event=>{if(event.key===preference){enabled=event.newValue!=="false";checkbox.checked=enabled;configure();}});
   exportButton.addEventListener("click",()=>{if(!worker)return;exportButton.disabled=true;worker.postMessage({type:"export"});});
-  clearButton.addEventListener("click",()=>worker?.postMessage({type:"clear"}));
+  clearButton.addEventListener("click", () => {
+    if (worker && window.confirm("清除本机的飞行记录？清除后无法恢复，已导出的文件会保留。")) {
+      worker.postMessage({ type: "clear" });
+    }
+  });
   const flush=()=>worker?.postMessage({type:"flush"});
   window.addEventListener("pagehide",flush);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)flush();});

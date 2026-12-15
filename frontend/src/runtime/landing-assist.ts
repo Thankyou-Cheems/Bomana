@@ -39,6 +39,7 @@ export interface LandingGeometry {
   /** Positive on the right of the inbound runway course. */
   readonly crossTrackM: number;
   readonly trackErrorDeg: number | null;
+  readonly groundSpeedMps?: number;
   readonly airportDistanceM: number;
   readonly airportBearingDeg: number | null;
   readonly airportTrackErrorDeg: number | null;
@@ -135,7 +136,8 @@ export function landingGeometry(input: {
   const along = px * ux + py * uy, crossTrackM = -px * uy + py * ux;
   const courseDeg = (Math.atan2(ux, -uy) * 180 / Math.PI + 360) % 360;
   const velocity = input.velocity;
-  const trackErrorDeg = velocity && Math.hypot(...velocity) >= 10
+  const groundSpeedMps = velocity ? Math.hypot(...velocity) : 0;
+  const trackErrorDeg = velocity && Number.isFinite(groundSpeedMps) && groundSpeedMps >= 10
     ? ((Math.atan2(velocity[0], -velocity[1]) * 180 / Math.PI - courseDeg + 540) % 360) - 180 : null;
   const toAirportX = dx * .5 - px, toAirportY = dy * .5 - py;
   const airportDistanceM = Math.hypot(toAirportX, toAirportY);
@@ -170,6 +172,7 @@ export function landingGeometry(input: {
     }
   }
   return { courseDeg, lengthM, thresholdDistanceM: -along, crossTrackM, trackErrorDeg,
+    ...(trackErrorDeg !== null ? { groundSpeedMps } : {}),
     airportDistanceM, airportBearingDeg, airportTrackErrorDeg, stage,
     heightM, glideDeviationM, referenceDescentMps, guidanceCourseDeg, guidanceErrorDeg,
     thresholdTimeS, predictedThresholdCrossM };

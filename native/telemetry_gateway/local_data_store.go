@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -149,6 +150,7 @@ type localDataStore struct {
 	selectedMaps  map[string]struct{}
 	priorityMap   string
 	mapFiles      map[string][]string
+	mapOrder      []string
 	syncRequests  chan struct{}
 }
 
@@ -291,6 +293,16 @@ func (store *localDataStore) RequestMap(mapID string) error {
 func (store *localDataStore) setMapSelection(mapIDs []string, priority string, additive bool) error {
 	store.selectionMu.Lock()
 	defer store.selectionMu.Unlock()
+	if additive {
+		store.mu.Lock()
+		_, selected := store.selectedMaps[priority]
+		if selected && validTerrainMapID(priority) && aggregateMapStatus(priority, store.mapFiles[priority], store.files).State == "cached" {
+			store.priorityMap = priority
+			store.mu.Unlock()
+			return nil
+		}
+		store.mu.Unlock()
+	}
 	selected := make(map[string]struct{}, len(mapIDs))
 	store.mu.RLock()
 	if additive {
@@ -460,8 +472,8 @@ func (store *localDataStore) Status() localCacheStatus {
 			status.CachedObjects++
 		}
 	}
-	for mapID, paths := range store.mapFiles {
-		mapStatus := aggregateMapStatus(mapID, paths, store.files)
+	for _, mapID := range store.mapOrder {
+		mapStatus := aggregateMapStatus(mapID, store.mapFiles[mapID], store.files)
 		status.Maps = append(status.Maps, mapStatus)
 		if mapStatus.State == "cached" {
 			status.CachedMapCount++
@@ -473,7 +485,6 @@ func (store *localDataStore) Status() localCacheStatus {
 			}
 		}
 	}
-	sort.Slice(status.Maps, func(i, j int) bool { return status.Maps[i].ID < status.Maps[j].ID })
 	return status
 }
 
@@ -780,7 +791,7 @@ func (store *localDataStore) beginManifest(manifest terrainManifest, files []ter
 	store.state, store.revision, store.mapCount = "syncing", manifest.TerrainRevision, manifest.MapCount
 	store.totalBytes = 0
 	store.files = make(map[string]*cacheFileProgress, len(files))
-	store.mapFiles = make(map[string][]string)
+	store.replaceMapFiles(nil)
 	for _, file := range files {
 		copy := file
 		selected := !strings.HasSuffix(file.Path, ".bth")
@@ -879,10 +890,16 @@ func (store *localDataStore) readVerifiedTerrainIndex(
 	return mapFiles, nil
 }
 
+// Caller holds store.mu. Map order changes with the catalog, while progress changes per read.
+func (store *localDataStore) replaceMapFiles(files map[string][]string) {
+	store.mapFiles = files
+	store.mapOrder = slices.Sorted(maps.Keys(files))
+}
+
 func (store *localDataStore) applyTerrainIndex(mapFiles map[string][]string) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
-	store.mapFiles = mapFiles
+	store.replaceMapFiles(mapFiles)
 	store.mapCount = len(mapFiles)
 	store.totalBytes = 0
 	for path, progress := range store.files {
@@ -935,7 +952,7 @@ func (store *localDataStore) restoreCachedCatalog() {
 	if err != nil {
 		store.mu.Lock()
 		store.files = make(map[string]*cacheFileProgress)
-		store.mapFiles = make(map[string][]string)
+		store.replaceMapFiles(nil)
 		store.mu.Unlock()
 		return
 	}
@@ -1088,7 +1105,8 @@ func (store *localDataStore) restoreCatalogAfterFailure(snapshot localCatalogSna
 	store.state, store.lastError = "degraded", err.Error()
 	store.revision, store.mapCount, store.totalBytes = snapshot.revision, snapshot.mapCount, snapshot.totalBytes
 	store.lastCheckedAt = time.Now()
-	store.files, store.mapFiles = snapshot.files, snapshot.mapFiles
+	store.files = snapshot.files
+	store.replaceMapFiles(snapshot.mapFiles)
 }
 
 func validateTerrainManifest(manifest terrainManifest) error {

@@ -7,6 +7,45 @@ const input = { player: { x: .53, y: .53 }, scale: [10000, 100000] as const,
 const geometry = landingGeometry(input);
 const scene = landingRunwayScene(geometry, 0, 3)!;
 
+it("separates ground track and descent from the aircraft nose across north", () => {
+  const attitude = { pitchDeg: 3, rollDeg: 0, tasMps: 160 };
+  const right = landingGeometry({ ...input, velocity: [10, -100] });
+  const descent = landingRunwayScene(right, 359, 3, attitude, -10)!;
+  const climb = landingRunwayScene(right, 359, 3, attitude, 10)!;
+  const down = landingApproachPath(descent);
+  expect(descent.speed).toBeCloseTo(Math.hypot(10, 100));
+  expect(down.controls[1][1] / down.controls[1][0]).toBeCloseTo(.1);
+  expect(down.points[1]![2]).toBeLessThan(descent.height);
+  expect(landingApproachPath(climb).points[1]![2]).toBeGreaterThan(climb.height);
+  const a = landingRunwayFrame(descent, 550, 170).projected;
+  const b = landingRunwayFrame(climb, 550, 170).projected;
+  expect(a.threshold).toEqual(b.threshold);
+  expect(a.velocity![0]).toBeGreaterThan(0);
+  expect(a.velocity![1]).toBeGreaterThan(b.velocity![1]);
+  expect(a.gates.length).toBeGreaterThan(0);
+  expect(a.gates.length).toBeLessThanOrEqual(18);
+  const banked = landingRunwayFrame({ ...descent, roll: Math.PI / 2 }, 550, 170).projected;
+  expect(banked.velocity![0]).toBeCloseTo(a.velocity![1]);
+  expect(banked.velocity![1]).toBeCloseTo(-a.velocity![0]);
+});
+
+it("withdraws missing motion, never extending approach marks beyond available guidance", () => {
+  const live = landingRunwayScene(geometry, 355, 3, undefined, -5)!;
+  const motion = new RunwaySceneMotion();
+  motion.observe(live, 0, true);
+  for (const velocity of [null, [0, -3] as const]) {
+    const unavailable = landingRunwayScene(landingGeometry({ ...input, velocity }), 355, 3, undefined, -5)!;
+    motion.observe(unavailable, 10, false);
+    const displayed = motion.step(10)!;
+    expect(displayed.drift).toBeUndefined();
+    expect(landingRunwayFrame(displayed, 550, 170).projected.velocity).toBeNull();
+  }
+  for (const state of [{ terrainCorridor: null }, { approach: false }, { heightKnown: false }]) {
+    expect(landingRunwayFrame({ ...live, ...state }, 550, 170).projected.gates).toHaveLength(0);
+  }
+  expect(landingRunwayFrame({ ...live, approach: false }, 550, 170).projected.velocity).toBeNull();
+});
+
 it("keeps identical camera, runway and guidance geometry in the lightweight view", () => {
   for (const along of [-3000, 0, 6000, 30000]) for (const angle of [0, 1.5, Math.PI]) for (const roll of [0, 1.5, Math.PI]) {
     const input = { ...scene, along, height: 2500, approach: true, angle, roll };

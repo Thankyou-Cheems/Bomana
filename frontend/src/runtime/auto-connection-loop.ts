@@ -10,6 +10,12 @@ export interface AutoConnectionState {
   readonly error?: Error;
 }
 
+export function connectionRetryLabel(state: AutoConnectionState, now = Date.now()): string {
+  const seconds = Math.ceil((state.retryAtMs - now) / 1000);
+  const action = seconds > 0 ? `${seconds} 秒后重试` : "正在重试";
+  return `${action} · ${state.error?.message || "请从启动器运行 Bridge"}`;
+}
+
 export interface AutoConnectionLoopOptions<Sample> {
   readonly attempt: (signal: AbortSignal) => Promise<Sample>;
   readonly isConnected: (sample: Sample) => boolean;
@@ -108,15 +114,18 @@ export class AutoConnectionLoop<Sample> {
       this.#waitController = new AbortController();
       await this.#options.wait(delay, this.#waitController.signal);
       if (generation !== this.#generation) return;
+      const interrupted = this.#waitController.signal.aborted;
       this.#waitController = null;
-      if (this.#running && failures > 0) {
+      if (interrupted) failures = 0;
+      if (this.#running && (interrupted || failures > 0)) {
         this.#emit({ phase: "connecting", retryAttempt: failures, retryDelayMs: 0, retryAtMs: 0 });
       }
     }
   }
 
   #emit(state: AutoConnectionState): void {
-    const signature = `${state.phase}:${state.retryAttempt}:${state.retryDelayMs}:${state.retryAtMs}:${state.error?.message ?? ""}`;
+    const signature = state.phase === "connected" ? state.phase
+      : `${state.phase}:${state.retryAttempt}:${state.retryDelayMs}:${state.retryAtMs}:${state.error?.message ?? ""}`;
     if (signature === this.#lastState) return;
     this.#lastState = signature;
     this.#options.onState(Object.freeze(state));

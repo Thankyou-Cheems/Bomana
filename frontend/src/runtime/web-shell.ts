@@ -1,5 +1,13 @@
 import logoURL from "../generated/bomana-logo.svg?url";
 
+const glyph = (paths: string) =>
+  `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+const pinWindow = glyph('<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M6 8l4 4m0-4v4H6"/><rect x="13" y="12" width="6" height="5" rx="1" fill="currentColor"/>');
+const phone = glyph('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4m-3 14h2"/>');
+const sites = glyph('<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>');
+
 /** Common header, timer, flight readouts and fuel panel for every Web edition. */
 export function mountWebShell(header: HTMLElement, flightPanel: HTMLElement): void {
   header.innerHTML = `
@@ -15,13 +23,13 @@ export function mountWebShell(header: HTMLElement, flightPanel: HTMLElement): vo
             <img class="brand-logo" src="${logoURL}" alt="Bomana" />
             <div class="brand-copy">
               <small id="edition-access">PUBLIC EDITION</small>
-              <strong>BOMANA · <span id="edition-name">--</span></strong>
+              <strong>BOMANA<span class="brand-divider"> · </span><span id="edition-name">--</span></strong>
               <span class="brand-version" id="app-web-version"></span>
             </div>
           </a>
           <div class="brand-actions">
-            <button type="button" class="brand-action brand-action-primary brand-pip standard-only" id="toggle-pip"><strong>置顶导航窗</strong></button>
-            <button type="button" class="brand-action brand-action-secondary standard-only" id="open-mobile-pairing"><strong>手机配对</strong></button>
+            <button type="button" class="brand-action brand-action-primary brand-pip standard-only" id="toggle-pip">${pinWindow}<strong>置顶导航窗</strong></button>
+            <button type="button" class="brand-action brand-action-secondary standard-only" id="open-mobile-pairing">${phone}<strong>手机配对</strong></button>
           </div>
         </div>
         <div class="connection" id="connection-badge">
@@ -32,7 +40,19 @@ export function mountWebShell(header: HTMLElement, flightPanel: HTMLElement): vo
         </div>
       </div>
       <div id="flight-instruments" class="web-flight-instruments standard-only"></div>
-      <bomana-site-header class="hud-product-nav" compact new-tab></bomana-site-header>
+      <div class="hud-product-nav">
+        <button class="site-launcher" type="button" aria-label="站点导航" popovertarget="web-site-menu">
+          ${sites}<span>站点导航</span>
+        </button>
+        <div id="web-site-menu" popover>
+          <div class="site-menu-title">Bomana 站点
+            <button type="button" aria-label="关闭站点导航" popovertarget="web-site-menu" popovertargetaction="hide">
+              ${glyph('<path d="M6 6l12 12M6 18L18 6"/>')}
+            </button>
+          </div>
+          <bomana-site-header compact new-tab data-web-menu></bomana-site-header>
+        </div>
+      </div>
   `;
   flightPanel.innerHTML = `
 <div class="hud-left-body">

@@ -80,9 +80,35 @@ describe("AutoConnectionLoop", () => {
 
     loop.start();
     await vi.waitFor(() => expect(waiter.requests).toHaveLength(1));
+    waiter.requests[0]!.release();
+    await vi.waitFor(() => expect(waiter.requests).toHaveLength(2));
     loop.retryNow();
-    await vi.waitFor(() => expect(attempt).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(waiter.requests).toHaveLength(3));
     loop.stop();
+    expect(waiter.requests.map(request => request.milliseconds)).toEqual([500, 1000, 500]);
+  });
+
+  it("publishes every sample without announcing a new connection for each latency change", async () => {
+    const waiter = new ManualWaiter();
+    let now = 0;
+    const states: string[] = [];
+    const samples: number[] = [];
+    const loop = new AutoConnectionLoop({
+      attempt: async () => now += now === 0 ? 20 : 40,
+      isConnected: () => true,
+      onState: state => states.push(state.phase),
+      onSample: sample => { samples.push(sample); },
+      wait: waiter.wait,
+      now: () => now,
+    });
+    loop.start();
+    await vi.waitFor(() => expect(waiter.requests).toHaveLength(1));
+    waiter.requests[0]!.release();
+    await vi.waitFor(() => expect(waiter.requests).toHaveLength(2));
+    loop.stop();
+    expect(samples).toEqual([20, 60]);
+    expect(waiter.requests.map(request => request.milliseconds)).toEqual([80, 60]);
+    expect(states).toEqual(["connecting", "connected"]);
   });
 
   it("keeps the 10 Hz acquisition clock independent from a slow presentation consumer", async () => {

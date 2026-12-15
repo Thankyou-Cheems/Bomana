@@ -91,6 +91,11 @@ try {
   assert.equal(await page.locator("#strike-panel, #offline-cache-panel, #calibrate-y66, #chat-panel").count(), 0, "Paid controls must be absent from public HTML");
   await page.locator("#open-timer-settings").click();
   assert.equal(await page.locator("#settings-dialog").isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "cycle-minutes");
+  await page.locator("#cycle-minutes").fill("181");
+  await page.locator("#save-settings").click();
+  assert.ok(await page.locator("#settings-dialog:modal").isVisible());
+  assert.ok(await page.locator("#cycle-minutes:invalid").isVisible());
   await page.locator("#close-settings").click();
   assert.equal(await page.locator("#ias-value").innerText(), "700");
   assert.match(await page.locator("#pip-speed-value").innerText(), /IAS 700\/533$/);
@@ -334,6 +339,14 @@ try {
     assert.equal(await page.locator("#open-mobile-pairing").isVisible(), false);
     assert.equal(await page.locator("#open-settings").isVisible(), true);
     await page.locator("#open-settings").click();
+    for (const end of [false, true]) {
+      await page.locator("#settings-scroll").evaluate((pane, end) => { pane.scrollTop = end ? pane.scrollHeight : 0; }, end);
+      for (const id of ["close-settings", "save-settings"]) {
+        await page.locator("#" + id).click({ trial: true });
+        const box = await page.locator("#" + id).boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= height);
+      }
+    }
     await page.locator("#close-settings").click();
     await page.locator("#cycle-navigation-target").scrollIntoViewIfNeeded();
     assert.equal(await page.locator("#cycle-navigation-target").isVisible(), true, "Paired phone retains navigation actions");

@@ -1,0 +1,242 @@
+dialog.preferences {
+  --panel: #fbfdff;
+  --field: #edf5fb;
+  --stroke: #b7cdda;
+  --divider: #d7e5ed;
+  --copy: #123147;
+  --hint: #405e73;
+  --accent: #086992;
+  --danger: #a23a37;
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(836px, calc(100vw - 32px));
+  max-width: none;
+  height: fit-content;
+  max-height: min(900px, calc(100dvh - 32px - var(--safe-t, 0px) - var(--safe-b, 0px)));
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--copy);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: #e8f1f7;
+  box-shadow: 0 24px 75px #01101f70;
+  font: 500 14px/1.5 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+:root[data-theme="classic-dark"] body dialog.preferences {
+  --panel: #102c3c;
+  --field: #0a2130;
+  --stroke: #396175;
+  --divider: #254759;
+  --copy: #e0f4ff;
+  --hint: #aecbda;
+  --accent: #8cdefc;
+  --danger: #ffadaa;
+  color-scheme: dark;
+  background: #071c2a;
+  color: var(--copy);
+}
+dialog.preferences[open] { display: flex; }
+dialog.preferences::backdrop { background: #031424a8; backdrop-filter: blur(4px); }
+.preferences .prefs-head, .preferences .prefs-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+}
+.preferences .prefs-head { color: #fff; background: linear-gradient(110deg, #0b2539, #184a62); }
+.preferences .prefs-head svg { color: #ffda64; }
+.preferences #settings-title { margin: 0 auto 0 0; font-weight: 700; line-height: 1.3; font-size: 18px; color: inherit; }
+#settings-form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.preferences .prefs-scroll {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: max-content;
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 16px;
+}
+.preferences .prefs-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.preferences .prefs-actions { justify-content: space-between; border-top: 1px solid var(--stroke); background: var(--panel); }
+#settings-feedback { font-size: 13px; overflow-wrap: anywhere; max-height: 3em; overflow: auto; }
+dialog.preferences :is(fieldset.control-group, #checklist-panel, .air-command--app) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 14px 12px;
+  color: var(--copy);
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: 0 2px 3px #07293b08;
+}
+.preferences fieldset.control-group legend, .preferences #checklist-panel summary, .preferences .air-command summary {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--copy);
+}
+.preferences fieldset.control-group legend { padding: 0 7px; border-radius: 6px; background: var(--panel); }
+.preferences fieldset.control-group legend::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 13px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  background: #e9ae28;
+}
+.preferences :is(label.select-setting, .sound-cue-row label, .flight-recording label) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--copy);
+}
+.preferences label.select-setting, .preferences .flight-recording label { justify-content: space-between; }
+.preferences .flight-recording label { flex-direction: row-reverse; }
+.preferences :is(label:has(input[type="checkbox"]),summary,button) { cursor: pointer; }
+.preferences .select-setting + .select-setting { border-top: 1px solid var(--divider); }
+dialog.preferences :is(button, select, textarea, input[type=number]) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 38px;
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--copy);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--field);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+}
+dialog.preferences select, dialog.preferences input[type=number] { width: min(52%, 165px); }
+dialog.preferences input[type=number] { text-align: right; }
+dialog.preferences input[type=checkbox] {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  padding: 0;
+  accent-color: #09759e;
+  cursor: pointer;
+}
+.preferences :is(button, input, select, summary, textarea):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.preferences button:not(:disabled):hover, .preferences select:hover { border-color: var(--accent); }
+.preferences button:disabled { cursor: default; opacity: .65; }
+.preferences #close-settings { min-width: 70px; border-color: #8fb2c4; background: #ffffff10; color: #fff; }
+.preferences #close-settings:hover { background: #ffffff2b; }
+.preferences #save-settings {
+  flex: none;
+  min-width: 128px;
+  min-height: 42px;
+  font-weight: 750;
+  border-color: #ba8913;
+  background: linear-gradient(#ffe67f,#f6c438);
+  color: #342100;
+}
+.preferences #save-settings:hover { background: #ffe680; }
+.preferences :is(.control-help, .weapon-limitations, .quick-btn small, #feature-toggles .quick-btn small,
+    .air-command small, .checklist li, [data-recording-status], .window-help summary) {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--hint);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.preferences :is(.control-help, .weapon-limitations) { margin: 6px 0 0; }
+.preferences #feature-toggles { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+dialog.preferences #feature-toggles button:not(.is-on), dialog.preferences .control-group button.ghost-btn:not([data-recording-clear]) {
+  color: var(--copy);
+  background: var(--field);
+  box-shadow: none;
+}
+.preferences #feature-toggles .quick-btn { display: grid; align-content: center; gap: 0; padding: 6px; text-align: center; }
+.preferences .quick-btn strong { font-size: 14px; line-height: 1.4; color: var(--copy); }
+.preferences #feature-toggles .is-on { border-color: var(--accent); background: color-mix(in srgb,var(--accent) 10%,var(--panel)); }
+.preferences #feature-toggles .is-on strong { color: var(--accent); }
+.preferences .sound-cue-row { grid-template-columns: minmax(108px,1fr) minmax(74px,.85fr) auto; gap: 8px; }
+.preferences .sound-cue-row select { width: 100%; }
+.preferences .window-help summary { padding-block: 6px; color: var(--accent); }
+.preferences .flight-recording { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; }
+.preferences .flight-recording :is(label,p) { grid-column: 1 / -1; margin: 0; }
+.preferences .flight-recording [data-recording-status] { margin: 3px 0; padding: 7px 10px; border-radius: 6px; background: var(--field); color: var(--accent); }
+dialog.preferences .flight-recording .ghost-btn { background: var(--field); color: var(--copy); }
+dialog.preferences .flight-recording button[data-recording-clear] { background: transparent; color: var(--danger); }
+dialog.preferences .flight-recording button[data-recording-clear]:hover { border-color: var(--danger); }
+.preferences .flight-recording legend small { font-size: 12px; font-weight: 500; margin-left: 8px; color: var(--hint); }
+.preferences #checklist-panel .checklist li { background: var(--field); color: var(--copy); min-height: 34px; }
+.preferences #checklist-panel .checklist li::before { color: var(--accent); }
+.preferences #checklist-panel .checklist li.checked { opacity: 1; color: var(--hint); }
+.preferences #change-terrain-map { display: flex; justify-content: space-between; align-items: center; gap: 5px; width: 100%; margin-top: 6px; }
+.preferences #change-terrain-map:disabled { opacity: 1; border-style: dashed; background: transparent; }
+.preferences #change-terrain-map:disabled strong { color: var(--hint); }
+.preferences #terrain-map-setting-status { margin: 0; }
+@media not (forced-colors: active) {
+  dialog.preferences :is(.select-setting, .flight-recording) input[type=checkbox] {
+    appearance: none;
+    width: 42px;
+    height: 24px;
+    padding: 2px;
+    border-radius: 14px;
+    border: 1px solid var(--hint);
+    background: var(--hint);
+  }
+  .preferences :is(.select-setting, .flight-recording) input[type=checkbox]::after {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: var(--panel);
+    border-radius: 50%;
+  }
+  dialog.preferences :is(.select-setting, .flight-recording) input[type=checkbox]:checked { border-color: var(--accent); background: var(--accent); }
+  .preferences :is(.select-setting, .flight-recording) input[type=checkbox]:checked::after { transform: translateX(18px); }
+}
+.preferences :is(#checklist-panel, .air-command--app) summary { padding: 8px 0; }
+dialog.preferences :is(#checklist-panel, .air-command--app) { padding-block: 5px; }
+.preferences :is(#checklist-panel label,.checklist-field) { display: grid; gap: 6px; font-size: 13px; color: var(--hint); margin: 4px 0; }
+.preferences :is(#checklist-panel textarea, .checklist-field textarea) { width: 100%; resize: vertical; font-weight: 500; line-height: 1.6; }
+.preferences #save-checklist { margin: 6px 0 8px; }
+.preferences .air-command-content { padding: 0 0 8px; max-height: none; overflow: visible; }
+.preferences .air-command-content :is(input,select,button) { max-width: 100%; }
+.preferences .air-command .ac-notice { color: var(--hint); }
+@media (max-width: 759px) {
+  dialog.preferences { width: calc(100vw - 16px); max-height: calc(100dvh - 16px - var(--safe-t, 0px) - var(--safe-b, 0px)); }
+  .preferences .prefs-scroll { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
+  .preferences :is(.prefs-actions,.prefs-head) { padding: 9px 12px; gap: 8px; }
+  .preferences #settings-title { font-size: 17px; }
+  dialog.preferences :is(button, select, input[type=number]) { min-height: 40px; }
+  dialog.preferences :is(input[type=number], textarea) { font-size: 16px; }
+  .preferences #save-settings { min-width: 110px; }
+}
+@media (max-width: 370px) {
+  .preferences .prefs-scroll { padding: 9px; }
+  dialog.preferences fieldset.control-group { padding-inline: 10px; }
+  .preferences .sound-cue-row { gap: 4px; }
+  .preferences .sound-cue-row :is(select, button) { padding-inline: 5px; }
+  .preferences #cycle-setting input, .preferences #cycle-minutes { width: 38%; }
+  .preferences #change-terrain-map { display: grid; justify-content: stretch; gap: 0; }
+}
+@media (max-height: 500px) {
+  .preferences :is(.prefs-actions,.prefs-head) { padding-block: 6px; }
+  .preferences .prefs-scroll { padding-block: 10px; }
+}

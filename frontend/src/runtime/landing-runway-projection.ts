@@ -1,5 +1,5 @@
 import type { LandingGeometry, LandingSnapshot } from "./landing-assist";
-import { aircraftCamera, aircraftCameraFrame, projectCameraSegment as segment, projectCameraSurface as surface } from "./aircraft-perspective";
+import { aircraftCamera, aircraftCameraFrame, cameraNearM, projectCameraSegment as segment, projectCameraSurface as surface } from "./aircraft-perspective";
 
 export interface LandingRunwayScene {
   readonly terrainCorridor?: import("./landing-terrain-types").LandingTerrainCorridor | null;
@@ -19,6 +19,8 @@ export interface LandingRunwayScene {
   readonly pitch?: number;
   readonly roll?: number;
   readonly speed?: number;
+  readonly drift?: number;
+  readonly flightPathAngle?: number;
 }
 type Point2 = readonly [number, number];
 export type ProjectedPoint = Point2;
@@ -86,32 +88,40 @@ function clipProjected(piece: ProjectedSegment | null): ProjectedSegment | null 
 }
 
 /** Heading/attitude-referenced camera. Width is a definition reference or symbolic. */
-export function landingRunwayScene(g: LandingGeometry | null | undefined, headingDeg: number, glideAngleDeg: number, attitude?: LandingSnapshot["attitude"]): LandingRunwayScene | null {
+export function landingRunwayScene(g: LandingGeometry | null | undefined, headingDeg: number, glideAngleDeg: number,
+  attitude?: LandingSnapshot["attitude"], verticalSpeedMps?: number | null): LandingRunwayScene | null {
   if (!g || ![g.heightM ?? 0, g.thresholdDistanceM, g.crossTrackM, g.lengthM, g.courseDeg, headingDeg, glideAngleDeg].every(Number.isFinite)
     || g.lengthM <= 0) return null;
+  const speed = g.groundSpeedMps;
+  const tracked = speed != null && Number.isFinite(speed) && speed >= 10 && g.trackErrorDeg != null && Number.isFinite(g.trackErrorDeg);
+  const drift = tracked ? ((g.courseDeg + g.trackErrorDeg! - headingDeg + 540) % 360 - 180) * radians : undefined;
+  const flightPathAngle = tracked && g.heightM !== null && verticalSpeedMps != null && Number.isFinite(verticalSpeedMps)
+    ? Math.atan2(verticalSpeedMps, speed) : undefined;
   return { along: g.thresholdDistanceM, across: -g.crossTrackM, height: g.heightM ?? 0, heightKnown: g.heightM !== null, length: g.lengthM,
+    drift, flightPathAngle, speed: tracked ? speed : attitude?.tasMps ?? 0,
     finalApproach:g.heightM!==null && g.stage==="final" && g.thresholdDistanceM>0 && g.thresholdDistanceM<=1500,
     angle: ((g.courseDeg - headingDeg + 540) % 360 - 180) * radians,
     slope: g.heightM === null ? 0 : Math.tan(glideAngleDeg * radians), approach: g.heightM === null ? Math.hypot(g.thresholdDistanceM, g.crossTrackM) > 30 : g.heightM > 40 || g.thresholdDistanceM > 30 && g.stage !== "runway" && g.stage !== "past-runway",
     width: Number.isFinite(g.referenceWidthM) && g.referenceWidthM! > 0 ? g.referenceWidthM : 90,
-    pitch: g.heightM === null ? 0 : (attitude?.pitchDeg ?? 0) * radians, roll: g.heightM === null ? 0 : (attitude?.rollDeg ?? 0) * radians, speed: attitude?.tasMps ?? 0 };
+    pitch: g.heightM === null ? 0 : (attitude?.pitchDeg ?? 0) * radians, roll: g.heightM === null ? 0 : (attitude?.rollDeg ?? 0) * radians };
 }
 
-/** A heading-tangent geometric intercept, followed by an aligned final leg.
+/** A track-tangent geometric intercept, followed by an aligned final leg.
  * Coordinates are runway-forward, runway-right and height above its datum.
  * This is a visual route reference, not a turn-performance or clearance solution. */
 export function landingApproachPath(scene: LandingRunwayScene) {
   const finalLength = Math.min(1500, scene.along > 30 ? scene.along * .25 : Math.max(300, Math.hypot(scene.along, scene.across) * .25));
   const gate: Point2 = [scene.along - finalLength, scene.across];
   const reach = Math.hypot(gate[0], gate[1]);
-  // Airspeed sets an eight-second visual lead, bounded by the actual intercept
+  // Ground speed or fallback airspeed sets an eight-second lead, bounded by the intercept
   // distance. It changes route smoothness, never apparent perspective width.
   const lead = scene.speed && scene.speed > 0 ? Math.min(reach * .45, Math.max(reach * .15, scene.speed * 8)) : reach * .35;
-  const pitch = scene.pitch ?? -Math.atan(scene.slope);
+  const pitch = scene.flightPathAngle ?? scene.pitch ?? -Math.atan(scene.slope);
+  const angle = scene.angle - (scene.drift ?? 0);
   const handle = lead * Math.cos(pitch);
   const controls: readonly [Point2, Point2, Point2, Point2] = [
     [0, 0],
-    [Math.cos(scene.angle) * handle, -Math.sin(scene.angle) * handle],
+    [Math.cos(angle) * handle, -Math.sin(angle) * handle],
     [gate[0] - lead, gate[1]],
     gate,
   ];
@@ -120,7 +130,7 @@ export function landingApproachPath(scene: LandingRunwayScene) {
   // Collinear, opposite-facing cubic handles otherwise produce a cusp (fly
   // backwards, then reverse instantly). A smooth lateral lobe preserves both
   // endpoint tangents and provides a deterministic right-hand return reference.
-  const opposition = Math.max(0, (-Math.cos(scene.angle) - .2) / .8);
+  const opposition = Math.max(0, (-Math.cos(angle) - .2) / .8);
   const turnOffset = reach * .45 * opposition * opposition * Math.exp(-((scene.across / Math.max(1, reach) / .35) ** 2));
   for (let i = 0; i <= 48; i++) {
     // More samples near the player keep the wing-to-world transition smooth.
@@ -286,6 +296,7 @@ export function projectLandingRunway(scene: LandingRunwayScene, cameraPitch = -(
   }
   const rails: ProjectedSegment[][] = [];
   const ribbon: ProjectedPoint[][] = [];
+  const gates: ProjectedSegment[] = [];
   if (scene.approach && scene.terrainCorridor !== null) {
     const terrain = scene.terrainCorridor;
     const path = terrain ? landingTerrainPath(scene)
@@ -297,6 +308,7 @@ export function projectLandingRunway(scene: LandingRunwayScene, cameraPitch = -(
     }
     const routeLength = distances.at(-1)!;
     const handoff = Math.min(routeLength, Math.max(300, (scene.speed ?? 0) * 8));
+    const wingSpan = Math.min(runwayHalfWidth * 2, handoff * .3);
     // The near cross-section follows the player's wings, including during a
     // bank. It blends into the world-aligned runway corridor ahead. Only this
     // display floor changes; the reference path and glide deviation do not.
@@ -307,8 +319,11 @@ export function projectLandingRunway(scene: LandingRunwayScene, cameraPitch = -(
         const farDrop = scene.heightKnown === false ? nearDrop : 15;
         const world = point(p[0] + path.normals[i]![0] * side, p[1] + path.normals[i]![1] * side, p[2] - farDrop);
         if (options.floorDrop === undefined) return world;
-        const center = point(...p), wing = [center[0] + side, center[1] + nearDrop, center[2]];
-        const t = Math.min(1, distances[i]! / Math.max(1, handoff)), weight = t * t * (3 - 2 * t);
+        const center = point(...p);
+        const wing = [scene.drift == null ? center[0] + side : side,
+          scene.flightPathAngle == null ? center[1] + nearDrop : nearDrop, center[2]];
+        const t = Math.max(0, Math.min(1, (distances[i]! - wingSpan) / Math.max(1, handoff - wingSpan)));
+        const weight = t * t * (3 - 2 * t);
         const blend = (axis: 0 | 1 | 2) => wing[axis]! + (world[axis] - wing[axis]!) * weight;
         const blended: [number,number,number] = [blend(0), blend(1), blend(2)];
         if (terrain) {
@@ -328,14 +343,35 @@ export function projectLandingRunway(scene: LandingRunwayScene, cameraPitch = -(
       }
       rails.push(rail);
     }
+    if (scene.heightKnown !== false && options.floorDrop !== undefined) {
+      const last = path.points.at(-1)!;
+      const remaining = routeLength + Math.hypot(scene.along-last[0], scene.across-last[1]);
+      const spacing = options.simplified ? 200 : 100;
+      let index = 1;
+      for (let d = remaining % spacing; d < Math.min(routeLength, 1800); d += spacing) {
+        while (index < distances.length-1 && distances[index]! < d) index++;
+        const t = (d-distances[index-1]!) / Math.max(.001, distances[index]!-distances[index-1]!);
+        const cross = edges.map(edge => {
+          const a = edge[index-1]!, b = edge[index]!;
+          return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t] as Point3;
+        });
+        const gate = clipProjected(segment(cross[0]!, cross[1]!));
+        if (gate) gates.push(gate);
+      }
+    }
     for (let i = 1; !options.simplified && i < path.points.length; i++) {
       const quad = surface([edges[0]![i - 1]!, edges[1]![i - 1]!, edges[1]![i]!, edges[0]![i]!]);
       if (quad.length >= 3) ribbon.push(quad);
     }
   }
   const bearing = Math.atan2((start[0] + end[0]) / 2, (start[2] + end[2]) / 2);
-  const project = (p: Point3): ProjectedPoint | null => p[2] >= 30 ? [p[0] / p[2], p[1] / p[2]] : null;
-  return { runway, entrance, surface: runwaySurface, markings, details, detailLod, projectedWidthPx, ground, groundSurface, rails, ribbon, bearing,
+  const project = (p: Point3): ProjectedPoint | null => p[2] >= cameraNearM ? [p[0] / p[2], p[1] / p[2]] : null;
+  let velocity: ProjectedPoint | null = null;
+  if (scene.approach && scene.heightKnown !== false && scene.drift != null && scene.flightPathAngle != null) {
+    const v = camera(Math.sin(scene.drift), -Math.tan(scene.flightPathAngle), Math.cos(scene.drift));
+    if (v[2] > 0) velocity = [v[0] / v[2], v[1] / v[2]];
+  }
+  return { runway, entrance, surface: runwaySurface, markings, details, detailLod, projectedWidthPx, ground, groundSurface, rails, ribbon, gates, velocity, bearing,
     threshold: project(start), end: project(end) };
 }
 
@@ -364,12 +400,14 @@ export function landingRunwayFrame(scene: LandingRunwayScene, width: number, hei
     focal, x, y };
 }
 
+const motionAxes = ["along", "across", "height", "angle", "pitch", "roll", "speed", "drift", "flightPathAngle"] as const;
+
 /** Display-only critical damping. Preserves a coherent 3D scene instead of
  * independently drifting endpoint pixels. Lifecycle/validity resets are owned by the caller. */
 export class RunwaySceneMotion {
   #value: LandingRunwayScene | null = null;
   #target: LandingRunwayScene | null = null;
-  #velocity = { along: 0, across: 0, height: 0, angle: 0, pitch: 0, roll: 0, speed: 0 };
+  #velocity = { along: 0, across: 0, height: 0, angle: 0, pitch: 0, roll: 0, speed: 0, drift: 0, flightPathAngle: 0 };
   #at = 0;
   #release: { corridor: NonNullable<LandingRunwayScene["terrainCorridor"]>; at: number } | null = null;
   observe(next: LandingRunwayScene | null, at: number, reset: boolean): void {
@@ -378,16 +416,13 @@ export class RunwaySceneMotion {
     else if (!this.#release && this.#target?.terrainCorridor) this.#release={corridor:this.#target.terrainCorridor,at};
     if (reset || !next || !this.#value) {
       this.#value = next;
-      this.#velocity = { along: 0, across: 0, height: 0, angle: 0, pitch: 0, roll: 0, speed: 0 };
+      this.#velocity = { along: 0, across: 0, height: 0, angle: 0, pitch: 0, roll: 0, speed: 0, drift: 0, flightPathAngle: 0 };
     }
     this.#target = next;
     this.#at = at;
   }
   step(at: number): LandingRunwayScene | null {
     const dt = Math.max(0, at - this.#at) / 1000;
-    // Pitch and roll follow the flight path, whose vertical speed jitters between
-    // 8111 samples. A slower response keeps the runway from strobing in the strip.
-    const omegaFor = (axis: string) => axis === "pitch" || axis === "roll" ? 2.2 : 18;
     this.#at = Math.max(at, this.#at);
     if (!this.#value || !this.#target) return this.#value;
     const value = { ...this.#target };
@@ -398,15 +433,19 @@ export class RunwaySceneMotion {
         value.terrainBlend=1-t*t*(3-2*t);
       } else this.#release=null;
     }
-    for (const axis of ["along", "across", "height", "angle", "pitch", "roll", "speed"] as const) {
-      if (this.#target[axis] === undefined) continue;
+    for (const axis of motionAxes) {
+      if (this.#target[axis] === undefined || this.#value[axis] === undefined) {
+        this.#velocity[axis] = 0;
+        continue;
+      }
       let offset = (this.#value[axis] ?? 0) - this.#target[axis]!;
-      if (axis === "angle" || axis === "roll") offset = Math.atan2(Math.sin(offset), Math.cos(offset));
-      const omega = omegaFor(axis), decay = Math.exp(-omega * dt);
+      if (axis === "angle" || axis === "drift" || axis === "roll") offset = Math.atan2(Math.sin(offset), Math.cos(offset));
+      const omega = axis === "pitch" || axis === "flightPathAngle" ? 6 : axis === "roll" ? 12 : 18;
+      const decay = Math.exp(-omega * dt);
       const c = this.#velocity[axis] + omega * offset;
       const delta = (offset + c * dt) * decay;
       const velocity = (this.#velocity[axis] - omega * c * dt) * decay;
-      const epsilon = axis === "angle" || axis === "pitch" || axis === "roll" ? .00001 : .01;
+      const epsilon = axis === "angle" || axis === "drift" || axis === "flightPathAngle" || axis === "pitch" || axis === "roll" ? .00001 : .01;
       if (delta * offset <= 0 || Math.abs(delta) < epsilon && Math.abs(velocity) < epsilon * 10) {
         value[axis] = this.#target[axis]; this.#velocity[axis] = 0;
       } else { value[axis] = this.#target[axis]! + delta; this.#velocity[axis] = velocity; }
@@ -417,6 +456,6 @@ export class RunwaySceneMotion {
   isMoving(at: number): boolean {
     const value = this.step(at);
     return value !== null && this.#target !== null
-      && (this.#release!==null || (["along", "across", "height", "angle", "pitch", "roll", "speed"] as const).some(axis => value[axis] !== this.#target![axis]));
+      && (this.#release !== null || motionAxes.some(axis => value[axis] !== this.#target![axis]));
   }
 }

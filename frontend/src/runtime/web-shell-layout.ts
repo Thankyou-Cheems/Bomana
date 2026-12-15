@@ -1,9 +1,13 @@
+import { mountStandbyLandscape } from "./standby-landscape";
+
 /** Keep the shared Web frame below the header as its content changes size. */
 export function initializeWebShellLayout(header: HTMLElement, flightPanel: HTMLElement): void {
   const stage = header.closest<HTMLElement>("#stage");
   const map = stage?.querySelector<HTMLElement>(".map-stage");
   const events = new AbortController();
   if (stage && map && document.body.dataset.edition !== "Lite") {
+    const empty = map.querySelector<HTMLElement>("#map-empty");
+    if (empty) mountStandbyLandscape(empty, events.signal);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "map-focus-button";
@@ -14,7 +18,10 @@ export function initializeWebShellLayout(header: HTMLElement, flightPanel: HTMLE
     let savedScroll = 0;
     const toggle = () => {
       const active = !stage.hasAttribute("data-map-focus");
-      if (active) savedScroll = stage.scrollTop;
+      if (active) {
+        savedScroll = stage.scrollTop;
+        header.querySelector<HTMLElement>("#web-site-menu:popover-open")?.hidePopover();
+      }
       stage.toggleAttribute("data-map-focus", active);
       button.setAttribute("aria-pressed", String(active));
       button.textContent = active ? "退出专注" : "专注";
@@ -37,13 +44,21 @@ export function initializeWebShellLayout(header: HTMLElement, flightPanel: HTMLE
   };
   update();
   window.addEventListener("resize", update);
-  const observer = new ResizeObserver(update);
+  // The header height also resizes the observed map and readout column.
+  let pending = 0;
+  const observer = new ResizeObserver(() => {
+    if (!pending) pending = window.requestAnimationFrame(() => {
+      pending = 0;
+      update();
+    });
+  });
   observer.observe(header);
   observer.observe(flightPanel);
   window.addEventListener("pagehide", event => {
     if (event.persisted) return;
     events.abort();
     observer.disconnect();
+    window.cancelAnimationFrame(pending);
     window.removeEventListener("resize", update);
   });
 }

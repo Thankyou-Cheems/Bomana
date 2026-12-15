@@ -66,7 +66,7 @@ export function landingTapePresentation(snapshot: EditionSnapshot, displayedScen
       : g?.heightM === null ? "高程 —" : "对正");
   const cueLateral = scene === "unavailable" ? null : lateral;
   const cueGlide = scene === "glide" ? glide : null;
-  const projectedScene = scene === "unavailable" || surface ? null : landingRunwayScene(g, snapshot.flight.headingDeg, landing!.settings.glideAngleDeg, landing?.attitude);
+  const projectedScene = scene === "unavailable" || surface ? null : landingRunwayScene(g, snapshot.flight.headingDeg, landing!.settings.glideAngleDeg, landing?.attitude, landing?.verticalSpeedMps);
   const projectedRunway: LandingRunwayScene | null = projectedScene ? { ...projectedScene, terrainCorridor: landing?.terrainCorridor, terrainHandoffAllowed:landing?.terrainHandoffAllowed } : null;
   // Height can differ from a raised runway platform. Passing the selected
   // entrance still ends its inbound curve, without claiming wheel contact.
@@ -85,7 +85,7 @@ export function landingTapePresentation(snapshot: EditionSnapshot, displayedScen
   const cueKey = `${landing?.runwayKey || (selected?.runwayStart && selected.runwayEnd ? JSON.stringify([selected.runwayStart, selected.runwayEnd]) : landing?.settings.runwayId)}|${landing?.settings.reverse}|${runway?.heightKnown}|${landing?.elevationM}`;
   return { heightReference: height.reference, heightCaption: height.compactReference, ground: surface, active, mode, course, distance, lateral: cueLateral, glide: cueGlide, airportHeightText, lateralText, glideText, vy, config, scene, stageLabel, cueKey,
     runway, horizontal, otherRunways, speedText, speedDetail, speedTone, fuelText, fuelDetail, fuelTone, equipmentText,
-    aria: `${mode}${surface ? `；${surface.label}；跑道位置示意，观测推断，不证明轮胎接触、损伤或刹车状态` : ""}；${course}，${distance}${horizontal ? "；前向航线透视，垂直数据不完整，无下滑指令" : ""}${g ? `；${height.reference}` : ""}${runway && !horizontal ? `；${g?.referenceWidthM ? "宽度采用同长度机场定义参考" : "跑道轮廓宽度为示意"}；以玩家前向视角呈现，近端以中央透视区两侧为翼端参考、远端按深度收缩；视野外机场保留方向提示；姿态缺测使用可用航迹俯仰和水平滚转${handoff ? "；进入最后进近，路线正在衔接；该末段未验证植被、建筑净空" : landing?.terrainCorridor === undefined ? "；曲线从当前高度与俯仰接入末段下滑线；近端显示面随翼端衔接，远端接入跑道；高低偏差独立计算" : landing.terrainCorridor ? "；返航路径按沿途地形抬升，显示面预留75米，其中50米为植被余量而非实测树高；淡琥珀色表示路线抬升；对正后最后1.5公里交回普通降落参考，该末段未验证植被净空" : "；地形包线暂不可用，保留机场方向"}；非目标跑道仅显示轮廓；不表示转弯性能或净空保证` : ""}；IAS ${speedText} km/h，${speedDetail}；燃油续航 ${fuelDetail}；${lateralText}，${glideText}，${vy}；${config}；${equipmentAria}` };
+    aria: `${mode}${surface ? `；${surface.label}；跑道位置示意，观测推断，不证明轮胎接触、损伤或刹车状态` : ""}；${course}，${distance}${horizontal ? "；前向航线透视，垂直数据不完整，无下滑指令" : ""}${g ? `；${height.reference}` : ""}${runway && !horizontal ? `；${g?.referenceWidthM ? "宽度采用同长度机场定义参考" : "跑道轮廓宽度为示意"}；以玩家前向视角呈现，有地速航迹和升降率时圆翼符号表示视野内的运动方向，近端以中央透视区两侧为翼端参考、远端按深度收缩；视野外机场保留方向提示；姿态缺测使用可用航迹俯仰和水平滚转${handoff ? "；进入最后进近，路线正在衔接；该末段未验证植被、建筑净空" : landing?.terrainCorridor === undefined ? "；曲线按可用航迹或机头方向接入末段下滑线；近端显示面随翼端衔接，远端接入跑道；高低偏差独立计算" : landing.terrainCorridor ? "；返航路径按沿途地形抬升，显示面预留75米，其中50米为植被余量而非实测树高；淡琥珀色表示路线抬升；对正后最后1.5公里交回普通降落参考，该末段未验证植被净空" : "；地形包线暂不可用，保留机场方向"}；非目标跑道仅显示轮廓；不表示转弯性能或净空保证` : ""}；IAS ${speedText} km/h，${speedDetail}；燃油续航 ${fuelDetail}；${lateralText}，${glideText}，${vy}；${config}；${equipmentAria}` };
 }
 
 export type LandingTapeView = ReturnType<typeof landingTapePresentation>;
@@ -177,13 +177,16 @@ export function drawLandingTape(ctx: CanvasRenderingContext2D, p: LandingTapeVie
     const rails = projected.rails;
     const ribbon = projected.ribbon;
     ctx.lineWidth = Math.max(1.5, height / 90);
-    ctx.fillStyle = cyan; ctx.globalAlpha = .14 * frame.routeWeight;
+    const raised = cue?.terrainCorridor?.raised;
+    ctx.fillStyle = raised ? "#e8bd72" : cyan; ctx.globalAlpha = .072 * frame.routeWeight;
     // The canvas clips crossing segments. No focal-length threshold suddenly
     // removes the near half of the curve while the same approach is active.
     for (const quad of ribbon) {
       polygon(quad); ctx.fill();
     }
-    ctx.strokeStyle = cue?.terrainCorridor?.raised ? "#e8bd72" : "#70dace"; ctx.globalAlpha = .95 * frame.routeWeight; ctx.lineWidth = Math.max(1.5, height / 75);
+    ctx.strokeStyle = raised ? "#e8bd72" : "#70dace";
+    ctx.globalAlpha = .96 * frame.routeWeight;
+    ctx.lineWidth = Math.max(1.8, height / 106);
     for (const rail of rails) {
       ctx.beginPath();
       let previous: ProjectedPoint | null = null;
@@ -192,6 +195,29 @@ export function drawLandingTape(ctx: CanvasRenderingContext2D, p: LandingTapeVie
         ctx.lineTo(...pixel(piece[1])); previous = piece[1];
       }
       ctx.stroke();
+    }
+    const velocity = projected.velocity && pixel(projected.velocity);
+    const threshold = projected.threshold && pixel(projected.threshold);
+    if (projected.gates.length) {
+      ctx.beginPath();
+      let lastX = Infinity, lastY = Infinity;
+      for (const [a, b] of projected.gates) {
+        const [x, y] = pixel(a), [x2, y2] = pixel(b);
+        const dx = x2 - x, dy = y2 - y, span = Math.hypot(dx, dy);
+        const mx = (x + x2) / 2, my = (y + y2) / 2;
+        if (span < 36 || Math.hypot(mx - lastX, my - lastY) < 13) continue;
+        lastX = mx; lastY = my;
+        const t = Math.min(.15, 16 / span);
+        ctx.moveTo(x, y); ctx.lineTo(x + t*dx, y + t*dy);
+        ctx.moveTo(x2, y2); ctx.lineTo(x2 - t*dx, y2 - t*dy);
+        if (span < 52 || velocity && Math.hypot(mx - velocity[0], my - velocity[1]) < 20) continue;
+        const k = Math.min(.08, 11 / span);
+        ctx.moveTo(mx - k*dx, my - k*dy);
+        ctx.lineTo(mx + k*dy*.45, my - k*dx*.45);
+        ctx.lineTo(mx + k*dx, my + k*dy);
+      }
+      ctx.strokeStyle = raised ? "#ffce85" : "#99fff0"; ctx.globalAlpha = .82;
+      ctx.lineWidth = Math.max(1.25, height / 115); ctx.stroke();
     }
     // A low aircraft can be below the entire raised route. Keep a small steady
     // upward cue at the viewport edge instead of pulling the path through rock.
@@ -234,6 +260,23 @@ export function drawLandingTape(ctx: CanvasRenderingContext2D, p: LandingTapeVie
       }
       if (count) {
         ctx.fillStyle = rubber ? "#302d28" : "#edf6fa"; ctx.globalAlpha = rubber ? .35 : .9; ctx.fill();
+      }
+    }
+    if (velocity) {
+      const [x, y] = velocity;
+      const radius = Math.min(5, Math.max(3, height / 36));
+      const overlaps = threshold && Math.abs(x - threshold[0]) < radius * 3 + 4 && Math.abs(y - threshold[1]) < radius * 2 + 4;
+      if (x > left + radius*3.2 && x < right - radius*3.2 && y > top + radius*2 && y < bottom - radius*2) {
+        ctx.beginPath();
+        if (!overlaps) {
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.moveTo(x, y - radius); ctx.lineTo(x, y - radius*2);
+        }
+        const gap = overlaps ? radius * 2.2 : radius;
+        ctx.moveTo(x - gap, y); ctx.lineTo(x - radius*3.2, y);
+        ctx.moveTo(x + gap, y); ctx.lineTo(x + radius*3.2, y);
+        ctx.globalAlpha = .92; ctx.strokeStyle = "#061720"; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.strokeStyle = "#e9ffb4"; ctx.lineWidth = 1.5; ctx.stroke();
       }
     }
   } else if (p.ground) {

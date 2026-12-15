@@ -44,6 +44,7 @@ try {
   const second=await context.newPage();await second.goto(server.resolvedUrls.local[0]+"flight-recorder-smoke");
   await second.evaluate(async()=>{const {mountFlightRecorder}=await import('/src/runtime/flight-recorder.ts');mountFlightRecorder(document.getElementById('settings'),'Standard');});
   await second.locator('[data-recording-status]').filter({hasText:'由另一页面记录'}).waitFor();
+  second.once('dialog', dialog => dialog.accept());
   await second.locator('[data-recording-clear]').click();
   await second.locator('[data-recording-status]').filter({hasText:'请在正在记录的页面清除'}).waitFor();
   await second.close();
@@ -107,6 +108,13 @@ try {
   const reenabled=JSON.parse(await readFile(await(await reenabledDownload).path(),'utf8'));
   assert.notEqual(reenabled.meta.session,fresh.meta.session,'re-enabling in the same page must not erase a confirmed ended marker before resume checks');
   assert.equal(reenabled.chunks.reduce((n,c)=>n+c.frames,0),1);
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('[data-recording-clear]').click();
+  const afterCancel = page.waitForEvent('download');
+  await page.locator('[data-recording-export]').click();
+  const retained = JSON.parse(await readFile(await (await afterCancel).path(), 'utf8'));
+  assert.equal(retained.chunks.reduce((n,c)=>n+c.frames,0),1);
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-recording-clear]').click();
   await page.waitForFunction(()=>document.querySelector('[data-recording-status]').textContent.includes('0 帧'));
   await page.locator('[data-recording-enabled]').uncheck();

@@ -6,6 +6,8 @@
 @import "./flight-instruments.css";
 @import "./app-frame.css";
 @import "./air-realistic.css";
+@import "./web-navigation.css";
+@import "./web-preferences.css";
 
 :root { --card: var(--glass-hard); --accent: var(--blue); }
 [hidden] { display: none !important; }
