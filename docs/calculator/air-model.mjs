@@ -1,5 +1,5 @@
 import { t } from "./i18n.mjs";
-// Short-horizon, constant-speed encounter model. Radar observations are an
+// Radar sandbox flight and short-horizon encounter models. Radar observations are an
 // explicit input, never inferred from a 90-degree aspect or from chaff counts.
 const G = 9.81, RAD = Math.PI / 180;
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -73,6 +73,173 @@ export function guidanceCommand(weapon, geometry, missileVelocity, elapsedS) {
   const limited = requestedG > weapon.commandLimitG;
   return { acceleration: limited ? scale(request, weapon.commandLimitG / requestedG) : request,
     requestedG, limited, gain };
+}
+
+export function loftLookup(
+  height,
+  horizontalSq,
+  target,
+  spin,
+  cap,
+  curve,
+  rangeSq,
+) {
+  const f = Math.fround;
+  if (
+    f(height * Math.abs(height)) < f(f(target) * f(horizontalSq)) ||
+    f(f(spin) * f(spin)) > f(cap)
+  )
+    return null;
+  let [x, a, y, b] = curve.map(f);
+  if (x > y) [x, a, y, b] = [y, b, x, a];
+  const s = f(rangeSq);
+  if (s <= x) return a;
+  if (s >= y) return b;
+  return f(a + f(f(f(s - x) * f(b - a)) / f(y - x)));
+}
+
+export function motorAt(round, age) {
+  let t = age - round.flight.delay,
+    mass = round.mass;
+  if (t < 0) return { phase: "待点火", mass, force: 0, until: -t };
+  for (const [i, [duration, force, end]] of round.flight.stages.entries()) {
+    if (t < duration - 1e-9)
+      return {
+        phase: "第" + (i + 1) + "段燃烧",
+        mass: mass + ((end - mass) * t) / duration,
+        force,
+        until: duration - t,
+      };
+    mass = end;
+    t -= duration;
+  }
+  return { phase: "燃尽", mass, force: 0, until: Infinity };
+}
+
+export function axialFactor(mach) {
+  const f = Math.fround;
+  const m = f(mach);
+  if (m < f(0.61)) return 0.308;
+  if (m < 1) return 0.308 + 0.505 * (m - f(0.61)) ** 2.31;
+  if (m < f(1.4))
+    return 0.551 + 0.4485 * (m - 1) ** 0.505 * Math.exp(-5.68 * (m - 1));
+  if (m >= 4) return f(0.302);
+  return f(m / f(f(f(f(f(0.356) * m) + f(2.237)) * m) - f(1.4)));
+}
+
+function flightAir(altitude) {
+  const h = Math.min(18300, altitude);
+  const rho =
+    (1.225 *
+      ((((2.28719e-19 * h - 5.83556e-14) * h + 3.53118e-9) * h - 9.59387e-5) *
+        h +
+        1) *
+      18300) /
+    Math.max(18300, altitude);
+  const temp =
+    (((3.9730601515e-18 * h - 5.711039687e-14) * h + 2.1806899342e-10) * h -
+      2.2771200747e-5) *
+      h +
+    1;
+  return { rho, sound: 20.1 * Math.sqrt(288.16 * temp) };
+}
+
+export function advanceFlight(
+  round,
+  p,
+  v,
+  age,
+  dt,
+  command,
+  relative,
+  geometry,
+  allowLoft,
+  nose,
+) {
+  const cfg = round.flight,
+    loft = cfg.loft;
+  let accel = command.acceleration,
+    climbing = false;
+  if (allowLoft && loft && command.gain > 0) {
+    const [x, h, z] = relative;
+    const slope = Math.tan(loft.target * RAD);
+    const [a, b, c, d] = loft.curve;
+    const target = loftLookup(
+      h,
+      x * x + z * z,
+      slope * Math.abs(slope),
+      geometry.losRateDegS * RAD,
+      (loft.omega * RAD) ** 2,
+      [a * a, b * RAD, c * c, d * RAD],
+      x * x + h * h + z * z,
+    );
+    if (target !== null) {
+      const pitch = Math.atan2(v[1], Math.hypot(v[0], v[2]));
+      const vertical = ((target - pitch) / RAD) * loft.scale;
+      climbing = vertical > accel[1];
+      accel = [accel[0], Math.max(accel[1], vertical), accel[2]];
+    }
+  }
+  const limit =
+    G *
+    Math.min(round.load || Infinity, round.profile?.commandLimitG ?? Infinity);
+  if (length(accel) > limit) accel = scale(accel, limit / length(accel));
+  let travel = 0;
+  for (let left = dt; left > 1e-8; ) {
+    const h = Math.min(left, motorAt(round, age).until, 0.025);
+    const motor = motorAt(round, age + h / 2);
+    const { rho, sound } = flightAir(p[1]);
+    const drag =
+      0.5 *
+      rho *
+      cfg.cx *
+      axialFactor(length(v) / sound) *
+      Math.PI *
+      (round.diameter / 2) ** 2 *
+      dot(v, v);
+    const axis = length(v) > 1e-6 ? unit(v) : nose;
+    const lateral = sub(accel, scale(axis, dot(accel, axis)));
+    const thrust = scale(axis, (motor.force - drag) / motor.mass);
+    const next = add(v, scale(add(add(thrust, lateral), [0, -G, 0]), h));
+    const step = scale(add(v, next), h / 2);
+    travel += length(step);
+    p = add(p, step);
+    v = next;
+    left -= h;
+    age += h;
+  }
+  return { p, v, climbing, travel };
+}
+
+export function passWindow(from, to, age, dt, travel, step, fuse) {
+  const delta = sub(to, from),
+    q = dot(delta, delta);
+  const nearest = clamp(-dot(from, delta) / (q || 1), 0, 1);
+  const miss = length(add(from, scale(delta, nearest)));
+  let contact = null;
+  if (fuse) {
+    const [timeout, radius, arm] = fuse;
+    const start = Math.max(
+      0,
+      (timeout - age) / dt,
+      (arm - travel) / Math.max(step, 1e-10),
+    );
+    if (start <= 1 && miss <= radius) {
+      const b = dot(from, delta);
+      const entry =
+        q > 0
+          ? (-b -
+              Math.sqrt(
+                Math.max(0, b * b - q * (dot(from, from) - radius * radius)),
+              )) /
+            q
+          : 0;
+      const u = Math.max(start, entry);
+      if (u <= 1 && length(add(from, scale(delta, u))) <= radius + 1e-6)
+        contact = u;
+    }
+  }
+  return { nearest, miss, contact };
 }
 
 function rotateToward(velocity, desired, maxAngle, fallbackAxis = [0, 0, 1]) {

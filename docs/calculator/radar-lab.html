@@ -671,7 +671,7 @@
     @media(max-width:600px){#shotHud{font-size:10px;bottom:27px;left:4px}}
   </style>
   <header>
-    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　07</small>
+    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　08</small>
     <div class="grow"></div>
     <em>免费 · 离线</em><small>WT 2.63.0.20 · 空空弹 .21</small
     ><button id="environment">环境</button><button id="library">RCS 图鉴</button
@@ -747,17 +747,23 @@
         <div id="armament"></div>
         <div class="coords">
           <label>最早发射 s<input type="number" id="fireTime" value="3" min="0" max="1200" step=".5"></label>
-          <label>假设弹速 m/s<input type="number" id="shotSpeed" value="900" min="200" max="2000" step="50"></label>
+          <label>跃升策略<select id="flightPath" style="width:100%;padding:5px"><option value="auto">随弹型</option><option value="flat">禁用跃升</option></select></label>
           <label>中断时长 s<input type="number" id="cutLength" min="0" max="90" value="4" step=".5"></label>
         </div>
         <div class="row">
           <select id="cutType" aria-label="中断通道"><option value="none">无人工中断</option><option value="carrier">载机跟踪中断</option><option value="seeker">弹上观测中断</option><option value="both">两端均中断</option></select>
-          <label>弹龄 s<input id="cutAge" type="number" min="0" max="120" step=".5" value="6"></label>
+          <label>弹龄 s<input id="cutAge" type="number" min="0" max="120" step=".5" value="16"></label>
         </div>
         <div class="ops"><button id="runShot" disabled>执行交战</button><button id="nextShot">下一事件</button><button id="clearShot">清除推演</button></div>
         <p id="shotHint" class="small" role="status">正在载入空空弹配置</p>
         <div id="shotEvents"></div>
-        <details><summary>推演依据与限制</summary><p class="small">雷达弹按搜索记录尝试转入跟踪，红外弹独立捕获。按配置的预热、角限和保留时间推演，未给出的捕获时长按下一步处理。锁定距离或接收上限仅作接管候选边界。中断按双方各自弹龄施加，作用于指定通道。固定弹速，按末次观测外推。未还原发动机、气动、热源、箔条、近炸引信和服务端判定。交会不判命中。</p></details>
+        <details id="shotAudit"><summary>回放事件对照</summary>
+          <p class="small">按发射平台、弹龄秒、事件逐行填写。可用锁定、脱锁、重捕、命中、未命中。前三项指弹上状态。命中只对照近炸候选。</p>
+          <textarea id="replayMarks" aria-label="回放事件" rows="3" maxlength="8000" style="width:100%;box-sizing:border-box" placeholder="A,18.5,脱锁"></textarea>
+          <button id="compareMarks">对照当前交战</button>
+          <div id="markResult" class="small" style="white-space:pre-wrap" role="status"></div>
+        </details>
+        <details><summary>推演依据与限制</summary><p class="small">雷达弹按搜索记录尝试转入跟踪，红外弹独立捕获。按配置的预热、角限和保留时间推演，未给出的捕获时长按下一步处理。锁定距离或接收上限仅作接管候选边界。中断按双方各自弹龄施加，作用于指定通道。继承载机速度，按游戏配置分段推进、减重。阻力、重力补偿和跃升姿态为近似。近炸候选按延迟和半径连续检查目标中心，不等同于实际命中或判伤。非自导弹只显示无指令自由飞行。未复原热源、箔条和服务端判定。</p></details>
       </details>
       <details id="sandbox" open>
         <summary>空历沙盘　<span id="teams"></span></summary>

@@ -191,6 +191,8 @@ function loadScene(doc) {
   $("surface").checked = doc.surface !== false;
   for (const id of shotInputs)
     if (doc.engagement?.[id] != null) $(id).value = doc.engagement[id];
+  $("flightPath").value =
+    doc.engagement?.flightPath === "flat" ? "flat" : "auto";
   shotPair = null;
   clearReplay();
   beginScene();
@@ -577,7 +579,7 @@ function sync() {
       " s / " +
       t.bars +
       " 行"
-    : "仅作目标 · 未接入雷达配置";
+    : "未接入雷达 · 可选匹配的非雷达弹";
   $("source").textContent =
     d.code +
     (t
@@ -589,7 +591,8 @@ function sync() {
         t.pattern +
         "　扫描 ±" +
         t.width +
-        "°"
+        "°" +
+        (t.acm ? " · 近距捕获 " + t.acm[0] + "°" : "")
       : "");
 
   $("base").parentElement.style.display =
@@ -621,7 +624,7 @@ function listPlatforms() {
   const q = normalize($("findModel").value);
   const choices = [];
   for (const [i, t] of catalog.entries()) {
-    const label = t.name + (t.scans.length ? "" : " · 仅目标");
+    const label = t.name + (t.scans.length ? "" : " · 无雷达");
     if (
       i === units[sel].t ||
       !q ||
@@ -997,7 +1000,9 @@ function draw(list) {
     const target = list[i === sel ? obs : sel];
     const sight = sample(u, target, method(), time);
     const range = sight.reach;
-    const track = shotReplay?.tracks.find((s) => s.i === i && !s.optical);
+    const track = shotReplay?.tracks.find(
+      (s) => s.i === i && !s.optical && !s.manual,
+    );
     const state = track && currentShot(track);
     if (state?.muted) continue;
     if (state?.phase === "载机锁定") {
@@ -1471,6 +1476,7 @@ function syncObservation() {
 }
 $("applyLog").onclick = () => applyLog($("logRows").value);
 reset();
+$("compareMarks").onclick = compareMarks;
 $("runShot").onclick = executeShots;
 $("clearShot").onclick = () => {
   playing = false;
@@ -1525,7 +1531,7 @@ $("library").onclick = () => {
   $("legend").textContent =
     "点击替换 " +
     letter(sel) +
-    " 平台。青色为专用预览，其他机型只载入机体参数和通用示意模型，不发射雷达。";
+    " 平台。青色为沙盘已有平台。无雷达配置的机型可按挂载表选择红外弹。";
   $("query").value = "";
   listJets();
   $("records").showModal();

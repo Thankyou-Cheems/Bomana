@@ -32,23 +32,24 @@ function simulateSortie(i, j, round, history, plan, model) {
   const a = units[i],
     b = units[j],
     tx = radar(a),
-    cfg = round.seeker;
+    cfg = round.seeker ?? {};
+  const manual = !round.seeker;
   const optical = round.kind === "ir",
     passive = round.kind === "radar_semi_active";
   const events = [],
     frames = [];
   const record = (t, label) => events.push({ t, i, j, label });
-  const result = { i, j, events, frames, round, launch: null, optical };
+  const result = { i, j, events, frames, round, launch: null, optical, manual };
   if (a.team === b.team || catalog[b.t].ground) {
     record(0, "需要对方空中目标");
     return result;
   }
-  if (!optical && (!tx?.track || a.off)) {
+  if (!manual && !optical && (!tx?.track || a.off)) {
     record(0, a.off ? "雷达静默" : "当前模式未接入跟踪");
     return result;
   }
   const env = surfaceSettings();
-  const within = (u, v) => {
+  const within = (u, v, capturing = false) => {
     const m = sample(u, v, method(), 0, env);
     if (optical) {
       const angle =
@@ -57,6 +58,8 @@ function simulateSortie(i, j, round, history, plan, model) {
         angle <= cfg.acquire && m.dist * 1000 <= (cfg.distance ?? cfg.range)
       );
     }
+    if (capturing && tx.acm && hypot(m.bearing, m.elevation) > tx.acm[0])
+      return false;
     const stage = tx.stt || tx;
     return (
       m.bearing >= tx.limits[0] &&
@@ -78,10 +81,19 @@ function simulateSortie(i, j, round, history, plan, model) {
       record(t, next);
     }
   };
-  record(0, optical ? "红外搜索" : "雷达搜索");
+  record(
+    0,
+    manual ? "仅自由飞行 · 未输入指令" : optical ? "红外搜索" : "雷达搜索",
+  );
   let start = 0;
   for (let n = 0; n * flightStep <= horizon; n++) {
     const t = n * flightStep;
+    if (manual) {
+      if (t < plan.earliest) continue;
+      start = t;
+      result.launch = t;
+      break;
+    }
     let hit = false;
     while (attempt < history.length && history[attempt].t <= t) {
       hit ||= history[attempt].hit;
@@ -90,7 +102,7 @@ function simulateSortie(i, j, round, history, plan, model) {
     if (!optical && lockStart == null && !hit) continue;
     const u = at(a, t),
       v = at(b, t);
-    const visible = within(u, v);
+    const visible = within(u, v, lockStart == null);
     if (!visible) {
       if (lockStart != null) {
         if (t - lastTrack <= coast && !optical) transition(t, "载机外推");
@@ -133,9 +145,18 @@ function simulateSortie(i, j, round, history, plan, model) {
     record(start, "位置重合 · 取消");
     return result;
   }
-  let velocity = initial.map((x) => (x * plan.speed) / hypot(...initial));
+  const launch = at(a, start);
+  const carrier = speedM(launch);
+  const nose = [sin(launch.h * D), 0, cos(launch.h * D)];
+  let velocity = advance(carrier, nose, round.flight.start);
+  let traveled = 0,
+    engine = "",
+    lofting = false,
+    loftClosed = plan.loft === false,
+    armed = false,
+    steering = false;
   record(start, "发射 · " + round.name);
-  let sensor = "待捕获",
+  let sensor = manual ? "非自导" : "待捕获",
     channel = "",
     lastSeen = -Infinity,
     lastUpdate = start;
@@ -144,9 +165,10 @@ function simulateSortie(i, j, round, history, plan, model) {
     everLocked = false;
   let entered = optical,
     closest = Infinity,
-    closestAt = 0;
+    closestAt = 0,
+    approached = false;
   const threshold = cos(cfg.acquire * D) ** 2;
-  const burn = round.burn.reduce((a, b) => a + b, 0);
+  const fuse = round.flight.fuse;
   for (let n = 0; start + n * flightStep <= horizon; n++) {
     const age = n * flightStep,
       t = start + age;
@@ -156,12 +178,26 @@ function simulateSortie(i, j, round, history, plan, model) {
     const rel = difference(truth, p),
       geom = model.encounterGeometry(rel, actualSpeed, velocity);
     const range = geom.rangeM;
+    const speed = hypot(...velocity);
+    const heading = speed > 1e-6 ? velocity.map((x) => x / speed) : nose;
+    const motor = model.motorAt(round, age);
+    if (motor.phase !== engine) {
+      engine = motor.phase;
+      record(t, engine);
+    }
+    if (fuse && !armed && age >= fuse[0] && traveled >= fuse[2]) {
+      armed = true;
+      record(t, "近炸窗开启");
+    }
     const interrupt = age >= plan.cutAge && age < plan.cutAge + plan.length;
     const muted = interrupt && ["carrier", "both"].includes(plan.cut);
     const blind = interrupt && ["seeker", "both"].includes(plan.cut);
     let support = false;
-    if (!optical) {
-      if (!muted && within(at(a, t), target)) {
+    if (!manual && !optical) {
+      if (
+        !muted &&
+        within(at(a, t), target, t - lastTrack > coast + flightStep + 1e-7)
+      ) {
         if (t - lastTrack > coast + flightStep + 1e-7) {
           while (
             attempt < history.length &&
@@ -181,12 +217,13 @@ function simulateSortie(i, j, round, history, plan, model) {
     const angle =
       Math.acos(
         clamp(
-          geom.los.reduce((s, x, k) => s + x * velocity[k], 0) / plan.speed,
+          geom.los.reduce((s, x, k) => s + x * heading[k], 0),
           -1,
           1,
         ),
       ) / D;
     if (
+      !manual &&
       !entered &&
       seekerEntry(
         age,
@@ -194,7 +231,7 @@ function simulateSortie(i, j, round, history, plan, model) {
         round.inertial,
         true,
         rel,
-        velocity.map((x) => x / plan.speed),
+        heading,
         threshold,
         cfg.distance ?? Infinity,
       )
@@ -215,13 +252,15 @@ function simulateSortie(i, j, round, history, plan, model) {
       inView &&
       (!passive || support);
     if (sees) lastSeen = t;
-    const next = sees
-      ? "锁定"
-      : !everLocked
-        ? "待捕获"
-        : t - lastSeen <= cfg.prolong
-          ? "记忆"
-          : "脱锁";
+    const next = manual
+      ? "非自导"
+      : sees
+        ? "锁定"
+        : !everLocked
+          ? "待捕获"
+          : t - lastSeen <= cfg.prolong
+            ? "记忆"
+            : "脱锁";
     if (next !== sensor) {
       const reason = blind
         ? "人工中断"
@@ -270,12 +309,10 @@ function simulateSortie(i, j, round, history, plan, model) {
       motion,
       velocity,
     );
-    const command = model.guidanceCommand(
-      round.profile,
-      predicted,
-      velocity,
-      age,
-    );
+    const command = manual
+      ? { gain: 0, acceleration: [0, 0, 0] }
+      : model.guidanceCommand(round.profile, predicted, velocity, age);
+    if (geom.closingMps > 0) approached = true;
     if (range < closest) {
       closest = range;
       closestAt = t;
@@ -288,13 +325,17 @@ function simulateSortie(i, j, round, history, plan, model) {
       sensor,
       channel,
       muted,
-      burning: age < burn,
+      speed,
+      mass: motor.mass,
+      engine,
+      armed,
+      burning: motor.force > 0,
       guide: command.gain > 0 && mode !== "无修正",
     });
     if (
       age >= round.life ||
       p[1] < env.floor ||
-      (!sees && !link && t - lastUpdate > cfg.breakTime)
+      (!manual && !sees && !link && t - lastUpdate > cfg.breakTime)
     ) {
       record(
         t,
@@ -306,18 +347,81 @@ function simulateSortie(i, j, round, history, plan, model) {
       );
       break;
     }
-    if (closest < 1 || (t - closestAt > 0.25 && geom.closingMps < 0)) {
-      record(t, "首次接近结束 · 不判命中");
+    if (approached && t - closestAt > 0.25 && geom.closingMps < 0) {
+      record(
+        t,
+        "交会结束 · 最近 " +
+          closest.toFixed(1) +
+          " m" +
+          (fuse ? " · 未触发近炸" : " · 无近炸配置"),
+      );
       break;
     }
-    if (mode !== "无修正") {
-      const v = advance(velocity, command.acceleration, flightStep);
-      const scale = plan.speed / hypot(...v);
-      velocity = v.map((x) => x * scale);
+    const dt = min(flightStep, horizon - t, round.life - age);
+    if (dt < 1e-8) break;
+    const guided = frames.at(-1).guide;
+    if (guided !== steering) {
+      steering = guided;
+      record(t, guided ? "制导修正生效" : "暂停修正");
     }
-    p = advance(p, velocity, flightStep);
+    const nextFrame = model.advanceFlight(
+      round,
+      p,
+      velocity,
+      age,
+      dt,
+      guided ? command : { acceleration: [0, 0, 0], gain: 0 },
+      difference(estimate, p),
+      predicted,
+      !loftClosed,
+      nose,
+    );
+    if (nextFrame.climbing !== lofting) {
+      if (lofting) loftClosed = true;
+      lofting = nextFrame.climbing;
+      record(t, lofting ? "跃升" : "退出跃升");
+    }
+    frames.at(-1).loft = lofting;
+    const endRel = difference(pointM(at(b, t + dt)), nextFrame.p);
+    const pass = model.passWindow(
+      rel,
+      endRel,
+      age,
+      dt,
+      traveled,
+      nextFrame.travel,
+      fuse,
+    );
+    if (pass.miss < closest) {
+      closest = pass.miss;
+      closestAt = t + dt * pass.nearest;
+    }
+    if (pass.contact !== null) {
+      const eventTime = t + dt * pass.contact;
+      const hit = advance(p, difference(nextFrame.p, p), pass.contact);
+      const separation = hypot(...difference(pointM(at(b, eventTime)), hit));
+      if (!armed) record(eventTime, "近炸窗开启");
+      result.proximity = eventTime;
+      record(eventTime, "近炸候选 · " + separation.toFixed(1) + " m · 未判伤");
+      frames.push({
+        ...frames.at(-1),
+        p: hit,
+        t: eventTime,
+        range: separation,
+        armed: true,
+        terminal: true,
+      });
+      break;
+    }
+    traveled += nextFrame.travel;
+    velocity = nextFrame.v;
+    p = nextFrame.p;
   }
-  if (frames.at(-1)?.t + flightStep > horizon)
+  if (
+    frames.at(-1)?.t + flightStep > horizon &&
+    !result.proximity &&
+    events.at(-1)?.t < horizon
+  )
     record(horizon, "到达时间轴末端");
   return result;
 }
@@ -326,11 +430,12 @@ let combatKit,
   shotContext,
   shotPair,
   shotIndex = -1;
-const shotInputs = ["fireTime", "shotSpeed", "cutType", "cutAge", "cutLength"];
+const shotInputs = ["fireTime", "flightPath", "cutType", "cutAge", "cutLength"];
 function clearReplay() {
   if (shotReplay) $("shotHint").textContent = "参数已更改，请重新执行交战。";
   shotReplay = null;
   shotIndex = -1;
+  $("markResult").replaceChildren();
   $("shotHud").replaceChildren();
   $("shotEvents").replaceChildren();
   $("nextShot").disabled = true;
@@ -349,8 +454,14 @@ function syncRounds() {
     box.id = "shot" + n;
     const rounds = combatKit.rounds.filter((r) => r.aircraft.includes(d.code));
     for (const r of rounds) box.add(new Option(r.name + " · " + r.tag, r.id));
-    box.add(new Option(rounds.length ? "不发射" : "无适配自导弹", ""));
-    box.disabled = !rounds.length;
+    box.add(new Option(rounds.length ? "不发射" : "未选自导弹", ""));
+    for (const r of combatKit.manual.filter((r) =>
+      r.aircraft.includes(d.code),
+    )) {
+      const opt = new Option(r.name + " · 自由飞行", r.id);
+      box.add(opt);
+    }
+    box.disabled = !rounds.length && box.length === 1;
     if (
       u.weapon != null &&
       (u.weapon === "" || rounds.some((r) => r.id === u.weapon))
@@ -367,9 +478,10 @@ function syncRounds() {
     return label;
   });
   $("armament").replaceChildren(...fields);
-  $("runShot").disabled = fields.every((f) => f.lastChild.disabled);
-  $("shotHint").textContent =
-    "载机匹配 · 各一发 · 固定弹速推演。执行后点事件回看。";
+  $("runShot").disabled = fields.every(
+    (f) => !Array.from(f.lastChild.options).some((o) => o.value && !o.disabled),
+  );
+  $("shotHint").textContent = "各一发 · 继承载机速度，分段推进。点事件回看。";
 }
 async function loadCombat() {
   try {
@@ -394,7 +506,13 @@ async function loadCombat() {
         Number(!!a.optical) - Number(!!b.optical) ||
         Number(a.id.includes("_default")) - Number(b.id.includes("_default")),
     );
-    combatKit = { rounds, model };
+    combatKit = {
+      rounds,
+      model,
+      manual: data.inventory
+        .filter((r) => !r.seeker)
+        .map((r) => ({ ...r, tag: "自由" })),
+    };
     syncRounds();
     dirty = true;
   } catch {
@@ -415,7 +533,7 @@ function executeShots() {
   syncRounds();
   const plan = {
     earliest: +$("fireTime").value,
-    speed: +$("shotSpeed").value,
+    loft: $("flightPath").value !== "flat",
     cut: $("cutType").value,
     cutAge: +$("cutAge").value,
     length: +$("cutLength").value,
@@ -425,7 +543,9 @@ function executeShots() {
     [0, sel, obs],
     [1, obs, sel],
   ]) {
-    const r = combatKit.rounds.find((r) => r.id === $("shot" + n).value);
+    const r = combatKit.rounds
+      .concat(combatKit.manual)
+      .find((r) => r.id === $("shot" + n).value);
     if (!r) continue;
     const a = units[i],
       b = units[j],
@@ -463,10 +583,68 @@ function executeShots() {
     tracks.filter((s) => s.launch != null).length +
     " 发 · " +
     events.length +
-    " 条状态事件 · 估算，非命中判定";
+    " 条事件 · 近炸候选 " +
+    tracks.filter((x) => x.proximity != null).length +
+    " · 未判伤";
   time = 0;
   playing = true;
   dirty = true;
+}
+function compareMarks() {
+  const box = $("markResult");
+  if (!shotReplay) {
+    box.textContent = "先执行交战，再对照回放。";
+    return;
+  }
+  const rows = $("replayMarks").value.trim().split(/\r?\n/);
+  const used = new Set();
+  const labels = new Map([
+    ["锁定", "弹上锁定"],
+    ["脱锁", "弹上脱锁"],
+    ["重捕", "弹上重捕"],
+    ["命中", "近炸候选"],
+    ["未命中", "近炸候选"],
+  ]);
+  const lines = rows.map((row, index) => {
+    const parts = row.split(/[,，]/).map((x) => x.trim());
+    const [unit, seconds, kind] = parts;
+    const track = shotReplay.tracks.find(
+      (s) => letter(s.i) === unit?.toUpperCase(),
+    );
+    const age = Number(seconds);
+    const key = labels.get(kind);
+    if (
+      parts.length !== 3 ||
+      !seconds ||
+      !Number.isFinite(age) ||
+      age < 0 ||
+      !track ||
+      !key
+    )
+      return "第 " + (index + 1) + " 行格式或平台不符";
+    const title = unit + " · " + track.round.name + " · " + kind + "  ";
+    if (track.launch == null) return title + "未发射";
+    if (age > horizon - track.launch) return title + "超出时间轴";
+    const events = track.events.filter(
+      (e) => e.label.startsWith(key) && !used.has(e),
+    );
+    const event = events.sort(
+      (a, b) =>
+        Math.abs(a.t - track.launch - age) - Math.abs(b.t - track.launch - age),
+    )[0];
+    if (!event)
+      return title + (key === "近炸候选" ? "未见近炸候选" : "未见对应事件");
+    used.add(event);
+    const delta = event.t - track.launch - age;
+    return (
+      title +
+      (key === "近炸候选" ? "近炸候选 " : "推演 ") +
+      (delta >= 0 ? "+" : "") +
+      delta.toFixed(2) +
+      " s"
+    );
+  });
+  box.textContent = lines.join("\n");
 }
 function jumpShot(t) {
   time = t;
@@ -475,6 +653,7 @@ function jumpShot(t) {
 }
 function currentShot(s) {
   if (s.launch == null || time < s.launch) return;
+  if (s.proximity != null && time >= s.proximity) return;
   return s.frames[Math.floor((time - s.launch + 1e-8) / flightStep)];
 }
 function drawShots() {
@@ -503,14 +682,19 @@ function drawShots() {
       letter(s.j) +
       "  " +
       (f
-        ? (s.optical ? "" : f.phase + " · ") +
+        ? (s.optical || s.manual ? "" : f.phase + " · ") +
           f.channel +
           " · " +
           f.sensor +
-          (f.guide ? "" : " · 滑行") +
+          (f.loft ? " · 跃升" : !f.guide ? " · 无修正" : "") +
           "  " +
           (f.range / 1000).toFixed(2) +
-          " km"
+          " km · " +
+          f.speed.toFixed(0) +
+          " m/s · " +
+          f.p[1].toFixed(0) +
+          " m · " +
+          f.engine
         : event?.label || "搜索");
     lines.push(status);
     if (s.launch == null || time < s.launch) continue;
@@ -521,11 +705,21 @@ function drawShots() {
     );
     const projectShot = (p) => screen(p[0] / 1000, p[1] / 1000, p[2] / 1000);
     for (let n = 0; n < end; n += 4) points.push(projectShot(s.frames[n].p));
-    const tip = projectShot(s.frames[end].p);
+    const tip = projectShot(
+      s.proximity != null && time >= s.proximity
+        ? s.frames.at(-1).p
+        : s.frames[end].p,
+    );
     points.push(tip);
     if (points.length > 1) path(points, color + (f ? "ca" : "56"), false, 2);
+    if (s.proximity != null && time >= s.proximity) {
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.arc(tip[0], tip[1], 7, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
     if (!f) continue;
-    if (!s.optical && f.phase === "载机锁定") {
+    if (!s.optical && !s.manual && f.phase === "载机锁定") {
       ctx.setLineDash([3, 4]);
       path([hits[s.i], hits[s.j]], color + "72", false, 1.5);
       ctx.setLineDash([]);
