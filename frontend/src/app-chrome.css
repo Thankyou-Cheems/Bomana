@@ -1,3 +1,5 @@
+@import "../../docs/calculator/fonts/instruments.css";
+
 /* Shared Standard and Enhanced Web presentation. */
 :root {
   color-scheme: light;
@@ -25,7 +27,7 @@
   --red: #dd2f38;
   --shadow: 0 12px 32px rgba(23, 63, 99, 0.12);
   --shadow-soft: 0 6px 18px rgba(23, 63, 99, 0.08);
-  --mono: "Microsoft YaHei", "Microsoft YaHei UI", ui-monospace, monospace;
+  --mono: var(--instrument);
   --safe-b: env(safe-area-inset-bottom);
   --safe-t: env(safe-area-inset-top);
   --safe-l: env(safe-area-inset-left);
@@ -163,6 +165,8 @@ select:focus-visible {
 }
 
 .brand strong {
+  font-family: var(--callsign);
+  letter-spacing: .065em;
   display: block;
   font-size: 12px;
   letter-spacing: .16em;

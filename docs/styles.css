@@ -1223,8 +1223,9 @@ body.calculator-page a { color: var(--blue); }
 }
 .callsign span { color: #75a4c2; }
 .intro h1 {
-  font: italic 950 clamp(86px,8.4vw,126px)/1 system-ui,sans-serif;
-  letter-spacing: -.078em; margin: 0 0 12px -.045em; color: #0b2e4c;
+  font: 700 clamp(86px,8.4vw,126px)/.94 var(--callsign, system-ui);
+  text-transform: uppercase; letter-spacing: -.025em;
+  margin: 0 0 12px -.045em; color: #132c36;
 }
 .intro h2 { font-size: clamp(24px,2.25vw,34px); line-height: 1.35; margin: 0; letter-spacing: .02em; }
 .intro .summary { color: #345976; margin: 18px 0 28px; font-size: 16px; line-height: 1.85; }
@@ -1303,3 +1304,17 @@ body.calculator-page a { color: var(--blue); }
 .glacier .channel.featured .channel-tag { background: #ffcf46; color: #16344c; }
 .glacier .steps { overflow: hidden; }
 .glacier .risk-notice { margin-bottom: 18px; }
+.glacier { --mono: var(--instrument, monospace); }
+.glacier .callsign, .glacier .section-label, .glacier .step-index, .radar-link span {
+  font-family: var(--callsign, system-ui);
+  font-weight: 700;
+}
+.glacier .callsign, .glacier .section-label { letter-spacing: .11em; color: #2d5059; }
+.glacier :is(.button,.steps,.download-panel,.risk-notice) { border-radius: 4px; }
+.glacier .button.primary { background: #ffbd54; border-color: #dd9c31; color: #172126; }
+.glacier .flight-actions .secondary { background: #193139; border-color: #30484f; color: #f4f9f9; }
+.glacier .radar-link { margin-left: 14px; padding-left: 14px; border-left: 1px solid #86a3ad; }
+.radar-link span { display: inline-block; margin-left: 4px; color: #175560; letter-spacing: .05em; }
+@media (min-width: 761px) {
+  .glacier .callsign, .glacier .section-label { font-size: 15px; }
+}

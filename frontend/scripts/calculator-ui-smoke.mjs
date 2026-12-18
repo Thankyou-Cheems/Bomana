@@ -96,7 +96,18 @@ try {
   assert.match(await text("#calcStats"), /目标耐久16,000/);
   await page.locator('#calcBrSegments [role="radio"]').last().click();
   assert.equal(await page.locator("#combinationCalculator").getAttribute("open"), null);
-  const directoryTargets = await page.locator("#toolDirectoryLinks a").evaluateAll(links => links.map(link => ({hash: link.hash, exists: Boolean(document.querySelector(link.hash))})));
+  const directoryTargets = await page.locator("#toolDirectoryLinks a").evaluateAll(links => links.map(link => ({
+    hash: link.hash || link.pathname,
+    exists: link.hash ? Boolean(document.getElementById(link.hash.slice(1))) : link.pathname === "/calculator/radar-lab.html",
+  })));
+  const radar = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const navigationErrors = [];
+  radar.on("pageerror", error => navigationErrors.push(error.message));
+  await radar.goto(page.url());
+  await radar.locator('#toolDirectoryLinks a[href="/calculator/radar-lab.html"]').click();
+  await radar.locator("#overlap").click();
+  assert.deepEqual(navigationErrors, []);
+  await radar.close();
   assert.ok(directoryTargets.every(target => target.exists), 'Every grouped shortcut reaches an existing tool');
   assert.equal(new Set(directoryTargets.map(target => target.hash)).size, directoryTargets.length, 'Tool shortcuts are not duplicated');
   await page.locator("#calcAircraftSearch").fill("taif");

@@ -30,7 +30,7 @@ directoryToggle.addEventListener("click", () => directoryToggle.setAttribute("ar
 directory.addEventListener("click", event => {
   const link = event.target.closest("a");
   if (!link) return;
-  const target = document.querySelector(link.hash);
+  const target = link.hash ? document.getElementById(link.hash.slice(1)) : null;
   if (target?.tagName === "DETAILS") target.open = true;
   closeDirectory();
 });

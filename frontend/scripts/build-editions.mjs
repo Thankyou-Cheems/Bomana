@@ -30,6 +30,7 @@ for (const edition of editions) {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${edition} frontend build failed`);
   publishSharedAircraftParameters(edition);
+  publishInstrumentFonts(edition);
   if (edition === "Enhanced") {
     const { finalizeEnhancedDeliveryManifest } = await import("./enhanced-output-boundary.ts");
     writeEnhancedRetirementWorker();
@@ -37,6 +38,22 @@ for (const edition of editions) {
   }
   else writeServiceWorker(edition);
   auditEdition(edition);
+}
+
+function publishInstrumentFonts(edition) {
+  const root = resolve(distRoot, edition);
+  const source = resolve(frontendRoot, "../docs/calculator/fonts");
+  const allowed = [
+    ["rajdhani-latin-700-normal.woff2", "rajdhani-OFL.txt"],
+    ["ibm-plex-mono-latin-500-normal.woff2", "ibm-plex-mono-OFL.txt"],
+  ].map(([file, license]) => ({ bytes: readFileSync(resolve(source, file)), license }));
+  for (const path of walk(root)) {
+    if (!/\.(?:ttf|otf|woff2?|eot)$/i.test(path)) continue;
+    const bytes = readFileSync(path);
+    const match = allowed.find((item) => item.bytes.equals(bytes));
+    if (!match) throw new Error(`${edition} contains an unapproved font: ${basename(path)}`);
+    writeFileSync(resolve(root, match.license), readFileSync(resolve(source, match.license)));
+  }
 }
 
 function publishSharedAircraftParameters(edition) {
@@ -129,9 +146,6 @@ function auditEdition(edition) {
     .filter((path) => path.endsWith(".js"))
     .map((path) => readFileSync(path, "utf8"))
     .join("\n");
-  if (files.some((path) => /[.](?:ttf|otf|woff2?|eot)$/i.test(path))) {
-    throw new Error(`${edition} production Web bundle contains a distributed font`);
-  }
   if (edition === "Enhanced") {
     if (!hasWasm || !hasGuidedCatalog || !hasPoweredCatalog || !hasBallisticCatalog || !hasAirfieldCatalog || !hasY66Calibration || !hasPipMiniMap) {
       throw new Error("Enhanced is missing its local solver closure");

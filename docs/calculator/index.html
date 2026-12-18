@@ -41,7 +41,7 @@
             </div><div class="tool-nav-group"><strong class="tool-nav-category" data-i18n="page.sortiePreparation">出击准备</strong>
             <a href="#airportStatus"><span data-i18n="page.airfieldStatus">机场状态</span></a><a href="#returnFuel"><span data-i18n="page.returnFuelPlan">返航规划</span></a><a href="#usefulActions"><span data-i18n="page.cycleRewards">周期收益</span></a>
             </div><div class="tool-nav-group"><strong class="tool-nav-category" data-i18n="page.mechanicsResearch">机制研究</strong>
-            <a href="#explosiveConversion"><span data-i18n="page.explosiveEquivalence">装药换算</span></a><a href="#airCombat"><span data-i18n="page.airToAirMissiles">空空弹测算</span></a><a href="#airfieldDefense"><span data-i18n="page.airfieldDefenses">机场防空</span></a><a href="#fieldGuide"><span data-i18n="page.simQuickReference">全真速查</span></a>
+            <a href="#explosiveConversion"><span data-i18n="page.explosiveEquivalence">装药换算</span></a><a href="/calculator/radar-lab.html">RCS · 3D</a><a href="#airCombat"><span data-i18n="page.airToAirMissiles">空空弹测算</span></a><a href="#airfieldDefense"><span data-i18n="page.airfieldDefenses">机场防空</span></a><a href="#fieldGuide"><span data-i18n="page.simQuickReference">全真速查</span></a>
             </div></nav>
           </aside>
         </div>
@@ -377,6 +377,7 @@
         <section class="tool-panel air-combat" id="airCombat" aria-labelledby="air-title">
           <header class="tool-panel-head"><p class="hangar-kicker">AIR-TO-AIR · ENCOUNTER LAB</p><h2 id="air-title"><span data-i18n="page.theMissileIsStillTrackingWhatNext">来弹还在跟，下一步怎么飞？</span></h2><p><span data-i18n="page.compareContinuedBeamingTurningColdAndChangingTheManeuver">比较持续 39、转冷与改变机动平面。输入当前来弹状态，查看它需要怎样修正交会。</span></p></header>
           <p class="workflow-callout"><span data-i18n="workflow.airBoundary">游戏机动对照实验：速度保持不变，不含气动耗能和引信。结果不能当作实战脱靶距离、生存概率或不可逃逸区。</span></p><p id="airSource" class="tool-source" role="status"><span data-i18n="page.loadingRadarMissileParameters">正在载入雷达弹参数…</span></p>
+          <p class="workflow-callout"><a href="/calculator/radar-lab.html">RADAR LAB · RCS 3D ↗</a></p>
           <div class="air-workspace">
             <form id="airForm" class="air-controls">
               <label class="hangar-field"><span><span data-i18n="page.incomingMissile">来袭弹型</span></span><select id="airWeapon" disabled><option data-i18n="page.loading">载入中…</option></select></label>

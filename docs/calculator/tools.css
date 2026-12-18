@@ -1,3 +1,4 @@
+@import "./fonts/instruments.css";
 .tool-source { color: var(--muted); font-size: 13px; line-height: 1.7; }
 @font-face { font-family:"Bomana Flags"; src:url("./fonts/country-flags.ttf") format("truetype"); font-display:swap; unicode-range:U+1F1E6-1F1FF; }
 body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; }
@@ -1067,3 +1068,30 @@ body.calculator-page {
   #loadoutOptimizer button[data-optimizer-reset] { font-size:12px; }
   #loadoutOptimizer button[data-optimizer-reset]::before { display:none; }
 }
+
+body.calculator-page {
+  --mono: var(--instrument);
+  --shadow: 0 3px 8px #13263010;
+  background-color: #e3e9e9;
+  background-image: linear-gradient(#38525709 1px,transparent 1px),linear-gradient(90deg,#38525709 1px,transparent 1px);
+  background-size: 32px 32px;
+}
+.calculator-page .calculator-heading {
+  background: repeating-linear-gradient(116deg,transparent 0 12px,#acc8ca0a 12px 16px),
+    linear-gradient(106deg,#101c21,#2b4247);
+  border-radius: 4px;
+  border-left: 4px solid #ffb748;
+}
+.calculator-page .calculator-heading > .hangar-kicker {
+  color: #ffca79; font: 700 15px/1.2 var(--callsign); letter-spacing: .12em;
+}
+.calculator-page :is(.tool-panel,.hangar-panel,.tool-directory,.calculator-context,.segment-track,.segment-thumb) {
+  border-radius: 4px;
+}
+.calculator-page .tool-nav-group a { border-radius: 2px; font-weight: 600; }
+.calculator-page .tool-nav-group a[aria-current=location] { background:#1b3037; box-shadow:inset 4px 0 #ffb748; }
+.calculator-page .tool-nav-group a[href$="radar-lab.html"] {
+  font: 700 16px var(--callsign); color:#194f50; border-left:3px solid #308887;
+}
+.calculator-page :is(.fuel-plan-result dd,output,.tool-table td:not(:first-child)) { font-family:var(--instrument); }
+.calculator-page .tool-panel-head h2 { color:#193239; letter-spacing:.035em; }

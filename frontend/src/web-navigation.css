@@ -1,7 +1,8 @@
 /* Common Web frame. The detached flight window and the paired phone keep their own layout. */
 #stage {
   --nav-line: #b1cbdc;
-  --nav-face: linear-gradient(145deg, #f6fbff, #deedf7);
+  --nav-face: linear-gradient(165deg, #f8faf9, #d6e1e2);
+  font-variant-numeric: tabular-nums;
   --nav-action: #e5f0f8;
   --nav-ink: #0c344e;
   --nav-edge: #304f66;
@@ -9,7 +10,7 @@
 }
 :root[data-theme="classic-dark"] #stage {
   --nav-line: #30526a;
-  --nav-face: linear-gradient(135deg, #142e41, #0c202e);
+  --nav-face: linear-gradient(135deg, #253339, #10191d);
   --nav-action: #1a3649;
   --nav-ink: #e0f4ff;
   --nav-shadow: inset 0 1px 0 #aacfe119, 0 3px 8px #010c1533;
@@ -17,8 +18,9 @@
 
 #stage .site-launcher, #web-site-menu button {
   display: flex; align-items: center; justify-content: center; gap: 9px;
-  border-radius: 9px; cursor: pointer; font: inherit;
-  color: #d2ebf7; background: #132e40; border: 1px solid #37586d;
+  border-radius: 3px; cursor: pointer; font: inherit;
+  color: #f0f4ed; background: #1b292e; border: 1px solid #425053;
+  box-shadow: inset 3px 0 #ffbe54;
 }
 #stage .site-launcher {
   width: 100%; min-height: 40px; font: inherit; font-size: 12px; font-weight: 700;
@@ -129,11 +131,11 @@ body:is([data-edition="Standard"], [data-edition="Enhanced"]):not([data-mobile-p
   & .public-checklist input { margin: 0; width: 18px; height: 18px; accent-color: #0879a1; }
   & .public-checklist input:checked + span { text-decoration: line-through; color: var(--muted); }
   & #timer {
-    background: #0a2231; border-color: #223e4d; color: #ffd458; font-family: "Consolas",monospace;
+    background: #10191d; border-color: #34454a; color: #ffc366; font-family: var(--instrument);
     letter-spacing: .025em; font-weight: 700; font-variant-numeric: tabular-nums;
     text-shadow: none; box-shadow: inset 0 2px 5px #0003; border-radius: 6px;
   }
-  & .readout strong { font-family: "Consolas", monospace; font-variant-numeric: tabular-nums; }
+  & .readout strong { font-family: var(--instrument); font-variant-numeric: tabular-nums; }
   & .hud-bottom .rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 7px; }
   & .hud-bottom .rail-btn strong { padding: 0; font-size: 12px; }
   & #open-timer-settings { padding-inline: 3px; min-height: 36px; font-size: 12px; text-wrap: balance; white-space: normal; }
