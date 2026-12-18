@@ -1,4 +1,4 @@
-export function airframeMesh({ length, span, shape }) {
+export function airframeMesh({ length, span, shape, engines = 1 }) {
   const { sin, cos } = Math,
     D = Math.PI / 180;
   const faces = [],
@@ -165,6 +165,92 @@ export function airframeMesh({ length, span, shape }) {
       ],
       22,
     );
+  } else if (shape === "prop") {
+    hull(
+      0,
+      0,
+      1,
+      [
+        [-0.5, 0.01, 0.016, 0],
+        [-0.31, 0.03, 0.04, 0],
+        [0.06, 0.063, 0.077, 0.005],
+        [0.31, 0.067, 0.067, 0],
+        [0.45, 0.035, 0.042, 0],
+        [0.5, 0.002, 0.002, 0],
+      ],
+      57,
+    );
+    hull(
+      0,
+      0.07,
+      1,
+      [
+        [-0.15, 0.005, 0.002, 0],
+        [0.05, 0.038, 0.037, 0],
+        [0.16, 0.024, 0.006, 0],
+      ],
+      26,
+    );
+    for (const sign of [-1, 1]) {
+      const x = sign * w;
+      face(
+        67,
+        [0, 0, 0.23],
+        [x * 0.93, 0.045, 0.12],
+        [x, 0.05, 0.08],
+        [x, 0.05, 0.015],
+        [x * 0.94, 0.044, -0.04],
+        [0, 0, -0.115],
+      );
+      face(
+        50,
+        [0, 0, -0.28],
+        [x * 0.38, 0.015, -0.38],
+        [x * 0.34, 0.014, -0.47],
+        [0, 0, -0.46],
+      );
+    }
+    face(
+      54,
+      [0, 0, -0.49],
+      [0, 0.15, -0.47],
+      [0, 0.145, -0.41],
+      [0, 0.01, -0.29],
+    );
+    const pods =
+      engines >= 4
+        ? [-0.65, -0.33, 0.33, 0.65]
+        : engines === 3
+          ? [-0.46, 0, 0.46]
+          : engines === 2
+            ? [-0.44, 0.44]
+            : [0];
+    for (const offset of pods) {
+      const x = offset * w,
+        z = offset ? 0.31 : 0.49;
+      if (offset)
+        hull(
+          x,
+          0,
+          1,
+          [
+            [-0.12, 0.008, 0.01, 0],
+            [0.06, 0.052, 0.051, 0],
+            [0.26, 0.05, 0.05, 0],
+            [z, 0.016, 0.016, 0],
+          ],
+          45,
+        );
+      for (let k = 0; k < 3; k++) {
+        const a = 120 * k * D;
+        face(
+          32,
+          [x, 0, z],
+          [x + 0.16 * cos(a), 0.16 * sin(a), z],
+          [x + 0.16 * cos(a + 0.12), 0.16 * sin(a + 0.12), z],
+        );
+      }
+    }
   } else if (length) {
     const delta = shape === "delta" || shape === "canard",
       twin = shape === "twin" || shape === "eagle";

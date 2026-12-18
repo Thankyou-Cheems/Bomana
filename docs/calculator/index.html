@@ -84,6 +84,7 @@
                 <div class="hangar-selection" id="calcAircraftSelection"><strong><span data-i18n="page.anyAircraft">不限机型</span></strong><span><span data-i18n="page.calculateByWeapon">按武器计算</span></span></div>
               </header>
               <div class="aircraft-search-bar">
+                <button type="button" hidden id="airframeView"><canvas aria-hidden="true"></canvas>3D</button>
                 <label class="hangar-search">
                   <span class="sr-only"><span data-i18n="page.searchAircraft">搜索机型</span></span>
                   <input id="calcAircraftSearch" type="search" autocomplete="off" role="combobox" aria-controls="calcAircraftList" aria-autocomplete="list" aria-expanded="true" placeholder="搜索机型、拼音，如 F-15E、taif" data-i18n-placeholder="page.searchAircraftOrPinyinEGF15E">
@@ -457,6 +458,13 @@
       <p class="footer-note"><span data-i18n="page.independentOpenSourceProjectMitLicenseWarThunderAnd">独立开源项目，MIT License。War Thunder 及相关商标归 Gaijin Entertainment 所有；Bomana 与其无隶属或赞助关系。</span></p>
     </footer>
 
+    <dialog id="airframeDialog" aria-labelledby="airframeTitle">
+      <button type="button" aria-label="Close">×</button>
+      <strong id="airframeTitle"></strong>
+      <p id="airframeSpec"></p>
+      <canvas id="airframeStage"></canvas>
+      <p data-i18n="aam.airframe">示意模型 · 拖动旋转，双击复位</p>
+    </dialog>
     <script type="module" src="/calculator/app.js"></script>
   </body>
 </html>

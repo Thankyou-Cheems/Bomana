@@ -915,10 +915,90 @@ function selectionContent(container, title, detail) {
   container.replaceChildren(strong, span);
 }
 
+let hangarLoad;
+function loadHangar() {
+  if (!hangarLoad) {
+    hangarLoad = new Promise(resolve => {
+      const script = document.createElement("script");
+      script.src = new URL("./radar-model.js",import.meta.url);
+      script.onload = () => resolve(window.hangarAircraft);
+      script.onerror = () => {hangarLoad = null; resolve(null);};
+      document.head.append(script);
+    });
+  }
+  return hangarLoad;
+}
+const viewButton=document.querySelector("#airframeView");
+const airframeDialog=document.querySelector("#airframeDialog");
+const airframeStage=document.querySelector("#airframeStage");
+let currentPreview, previewYaw, previewTilt, previewDrag;
+const paintAirframe=()=>currentPreview?.draw(airframeStage,previewYaw,previewTilt);
+function resetAirframe(){
+  previewYaw=.94;previewTilt=.61;paintAirframe();
+}
+function showPreview(item) {
+  viewButton.dataset.code=item?.id??"";
+  viewButton.hidden=true;
+  if(!item)return;
+  loadHangar().then(lookup=>{
+    if(viewButton.dataset.code!==item.id)return;
+    const model=lookup?.(item.id);
+    if(!model)return;
+    viewButton.hidden=false;
+    viewButton.title=item.name+" · 3D";
+    model.draw(viewButton.querySelector("canvas"),.98,.77);
+    viewButton.onclick=()=>{
+      currentPreview=model;
+      document.querySelector("#airframeTitle").textContent=item.long||item.name;
+      document.querySelector("#airframeSpec").textContent=[item.countryName,"L "+model.length+" m",
+        model.shape==="heli"?"":"↔ "+(model.swept?model.swept+" – ":"")+model.span+" m"].filter(Boolean).join("   /   ");
+      airframeDialog.showModal();resetAirframe();
+    };
+  });
+}
+new ResizeObserver(paintAirframe).observe(airframeStage);
+airframeStage.onpointerdown=e=>{
+  airframeStage.setPointerCapture(e.pointerId);
+  previewDrag=[e.clientX,e.clientY,previewYaw,previewTilt];
+};
+airframeStage.onpointermove=e=>{
+  if(!previewDrag)return;
+  previewYaw=previewDrag[2]+(e.clientX-previewDrag[0])*.012;
+  previewTilt=Math.min(Math.PI/2,Math.max(-Math.PI/2,previewDrag[3]-(e.clientY-previewDrag[1])*.012));
+  paintAirframe();
+};
+airframeStage.onlostpointercapture=()=>{previewDrag=null;};
+airframeStage.ondblclick=resetAirframe;
+airframeDialog.querySelector("button").onclick=()=>airframeDialog.close();
+airframeDialog.onkeydown=e=>{
+  if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
+  e.preventDefault();
+  previewYaw+=(e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0)*.17;
+  previewTilt+=(e.key==="ArrowUp"?1:e.key==="ArrowDown"?-1:0)*.17;
+  paintAirframe();
+};
+const visibleThumbs=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue;
+    visibleThumbs.unobserve(target);
+    loadHangar().then(lookup=>{
+      const model=lookup?.(target.dataset.aircraftId);
+      if(!model||!target.isConnected||target.querySelector("canvas"))return;
+      const canvas=document.createElement("canvas");
+      canvas.setAttribute("aria-hidden","true");
+      target.prepend(canvas);
+      model.draw(canvas,.98,.78);
+      target.onpointerenter=()=>model.draw(canvas,1.32,1.45);
+      target.onpointerleave=()=>model.draw(canvas,.98,.78);
+    });
+  }
+},{root:aircraftList});
+
 function renderAircraftSelection(resetEditor = true) {
   if (resetEditor) { customPreview = null; currentCleared = false; }
   const aircraft = selectedAircraft();
   if (resetEditor) customEditor.select(aircraft, new Map(catalog.weapons.map(row => [row.id, row])));
+  showPreview(aircraft);
   aircraftClear.setAttribute("aria-pressed", String(!aircraft));
   document.querySelector("#calcCustomCount").textContent = `（${aircraftCatalog.filter(row => row.custom).length}）`;
   if (!aircraft) {
@@ -934,7 +1014,9 @@ function renderAircraftSelection(resetEditor = true) {
 
 function renderAircraftList() {
   highlightAircraft(-1);
+  visibleThumbs.disconnect();
   visibleAircraft = matchingAircraft();
+  showPreview(aircraftSearchInput.value.trim()?visibleAircraft[0]:selectedAircraft());
   if (!aircraftSearchInput.value.trim() && !onlyCustomAircraft()) {
     const empty = document.createElement("p");
     empty.className = "hangar-weapon-empty";
@@ -963,6 +1045,7 @@ function renderAircraftList() {
     return button;
   });
   aircraftList.replaceChildren(...buttons);
+  for(const button of buttons)if(!button.querySelector("canvas"))visibleThumbs.observe(button);
 }
 
 function createAircraftButton(item) {
@@ -1597,6 +1680,7 @@ function highlightAircraft(index) {
     return;
   }
   option.classList.add("is-highlighted");
+  showPreview(visibleAircraft[index]);
   aircraftSearchInput.setAttribute("aria-activedescendant", option.id);
   option.scrollIntoView({ block: "nearest" });
 }
