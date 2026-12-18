@@ -357,22 +357,53 @@ function sweep(a, seconds) {
   const elevation = clamp((row - (tx.bars - 1) / 2) * tx.step, ...tx.elevation);
   return { phase, row, elevation, az: (2 * x - 1) * tx.width };
 }
-function sample(a, b, method = "client", seconds = 0) {
+function reflection(tx, target, env) {
+  const agl = max(0, target.y * 1000 - env.floor);
+  const path = tx?.multipath;
+  if (
+    !tx?.groundMultipath ||
+    !env.surface ||
+    !path ||
+    catalog[target.t].ground ||
+    agl > path[2]
+  )
+    return { agl, echo: 0, offset: 0 };
+  const [lo, x, hi, y] = path;
+  const echo =
+    hi === lo ? x : x + (y - x) * clamp((agl - lo) / (hi - lo), 0, 1);
+  return { agl, echo, offset: 2 * agl * echo };
+}
+function velocityWindow(signal, closing, ground, elevation) {
+  const raw = closing - (signal.beamRelative ? ground : 0);
+  const speed = signal.absolute ? Math.abs(raw) : raw;
+  const center = signal.beamRelative ? 0 : ground;
+  const main =
+    signal.notch > 0 &&
+    elevation < signal.elevationCap &&
+    Math.abs(speed - center) < signal.notch / 2;
+  const zero = signal.zero > 0 && Math.abs(speed) < signal.zero / 2;
+  return { speed, main, zero, center };
+}
+function sample(a, b, method = "client", seconds = 0, env = surfaceSettings()) {
   const tx = radar(a),
     dx = b.x - a.x,
     dz = b.z - a.z,
     d = hypot(dx, dz),
-    dist = hypot(d, b.y - a.y);
+    path = reflection(tx, b, env),
+    dy = b.y - a.y - path.offset / 1000,
+    dist = hypot(d, dy);
   const az = atan2(dx, dz) / D,
     bearing = wrap(az - a.h),
     aspect = wrap(az + 180 - b.h),
-    elevation = atan2(b.y - a.y, d) / D;
+    elevation = atan2(dy, d) / D;
   const sigma = section(b, aspect, method, elevation);
   const reach = tx ? min(tx.cap, tx.km * (sigma / tx.ref) ** 0.25) : 0;
   const beam = sweep(a, seconds);
   const closing =
     (a.v * cos(bearing * D) + b.v * cos(aspect * D)) * cos(elevation * D);
-  const speed = tx?.absolute ? Math.abs(closing) : closing;
+  const ground = a.v * cos(bearing * D) * cos(elevation * D);
+  const window = tx ? velocityWindow(tx, closing, ground, elevation) : null;
+  const speed = window?.speed;
   const shape = catalog[b.t].shape;
   let state = "等待";
   if (!tx) state = "未配置";
@@ -406,6 +437,9 @@ function sample(a, b, method = "client", seconds = 0) {
     state = "扫中";
   return {
     closing,
+    ground,
+    window,
+    path,
     dist,
     bearing,
     aspect,

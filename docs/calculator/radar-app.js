@@ -744,9 +744,11 @@ function refresh() {
   const tx = radar(units[sel]);
   $("limits").textContent = tx
     ? "多径 " +
-      (tx.multipath
-        ? tx.multipath[2] + " m"
-        : "继承候选 " + radarGlobals.radarAntipodEffect[2] + " m") +
+      (!tx.groundMultipath
+        ? "关闭"
+        : tx.multipath
+          ? tx.multipath[2] + " m"
+          : "继承候选 " + radarGlobals.radarAntipodEffect[2] + " m") +
       " · 地杂波 " +
       (tx.clutter ? "开启" : "关闭") +
       " · " +
@@ -763,6 +765,7 @@ function refresh() {
         : " · 未接入锁定")
     : "未配置";
   $("observed").textContent = observedState(activeLog().rows, tx, time);
+  $("signals").textContent = signalReport(tx, forward, own.current, own.last);
   $("diagnostics").textContent = tx
     ? [
         "闭合 " + forward.closing.toFixed(1) + " m/s",
@@ -771,7 +774,7 @@ function refresh() {
             tx.doppler.join(" … ") +
             " m/s"
           : "",
-        tx.notch ? "主瓣凹口宽 " + tx.notch + " m/s" : "",
+        "判定速度 " + forward.window.speed.toFixed(1) + " m/s",
         own.current?.scatter != null
           ? "散射表插值 " + own.current.scatter.toFixed(1) + " dB"
           : "",
@@ -893,11 +896,7 @@ function syncObservation() {
   $("logState").textContent = "";
   $("direction").textContent =
     "实测记录 · " + letter(sel) + " → " + letter(obs);
-  $("trials").value = log.rows.length || "";
-  $("positives").value = log.rows.length
-    ? log.rows.filter((r) => r.type !== "M").length
-    : "";
-  measured();
+  populateCounts(log.rows);
 }
 $("applyLog").onclick = () => applyLog($("logRows").value);
 reset();

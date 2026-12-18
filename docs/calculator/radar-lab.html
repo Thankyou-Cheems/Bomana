@@ -647,7 +647,7 @@
     }
   </style>
   <header>
-    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　04</small>
+    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　05</small>
     <div class="grow"></div>
     <em>免费 · 离线</em><small>WT 2.63.0.20</small
     ><button id="environment">环境</button><button id="library">RCS 图鉴</button
@@ -760,18 +760,38 @@
             id="duration" /><output></output
         ></label>
         <p class="small">
-          多径按平面离地高度标记，未标定衰减。两种丢失率由你设定，杂波仅用于启用地杂波的下视信号，干扰窗口作用于双向。
+          有显式曲线时按平面离地高度修正回波位置。两种丢失率由你设定，杂波仅用于启用地杂波的下视信号，干扰窗口作用于双向。
         </p>
         <p id="diagnostics" class="small"></p>
+        <div
+          id="signals"
+          class="small"
+          style="
+            white-space: pre-line;
+            line-height: 1.7;
+            padding: 10px;
+            border-left: 2px solid #65dcca;
+            background: #081019;
+            overflow-wrap: anywhere;
+          "
+        ></div>
+        <p class="small">
+          凹口内外仅是中心速度对照，未判定必然丢失。复扫周期不代表每个目标的刷新间隔。预计通过次数仅反映手动设置的丢失率。
+        </p>
         <h4 id="direction">实测记录</h4>
         <p class="small">
-          仅记录独立照射，H 检出，M 漏检，L
-          检出且锁定。每行填秒数和事件，时间递增。记录按方向和场景分开，刷新后清空。
+          每行填写秒数和事件，时间递增。独立照射用 H 检出、M 漏检、L
+          检出且锁定。视频另用 A 开始捕获、V 画面有框、R 跟踪记忆、D 失锁、U
+          不可判读。视频事件用紫色或红色标记，不计入检出率。记录按方向和场景分开，刷新后清空。
+        </p>
+        <p class="small">
+          第三列可选 N 对照、C 杂波、P 多径、J 干扰。例如 7.2,M,J 表示干扰组在
+          7.2 秒漏检。分组只描述测试条件，不推定原因。
         </p>
         <textarea
           id="logRows"
           rows="3"
-          placeholder="秒数,事件"
+          placeholder="秒数,事件,可选分组"
           aria-label="游戏观测记录"
           style="
             width: 100%;
@@ -785,6 +805,11 @@
           <button id="applyLog">载入时间轴</button><small id="logState"></small>
         </div>
         <p id="observed" class="small"></p>
+        <p
+          id="strata"
+          class="small"
+          style="white-space: pre-line; line-height: 1.65"
+        ></p>
         <h4>检出统计 · 可单独填写</h4>
         <div class="row">
           <input
@@ -900,7 +925,7 @@
         <p>
           默认优先 TWS
           多目标搜索。参考距离取截面积比的四次根缩放。扫描按客户端单向行标志、周期和行数推演，width
-          暂按半宽。以波束中心交越计数，速度窗按视线闭合速度估算。主瓣凹口宽度和散射曲线只供对照。
+          暂按半宽。以波束中心交越计数，速度窗按信号选择闭合速度或减去本机视线速度，再按配置取绝对值。主瓣凹口和散射曲线只供对照。
           通过条件不代表游戏检出。未用任意概率曲线或连续两次命中自动判锁。锁定需在捕获状态下检出目标，捕获扫描结束仍未检出则返回搜索。仅有实测
           L 事件才标记锁定。
         </p>
