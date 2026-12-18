@@ -1,4 +1,565 @@
 const historyCache = new Map();
+function seekerEntry(
+  age,
+  delay,
+  inertial,
+  valid,
+  relative,
+  heading,
+  threshold,
+  limit,
+) {
+  const f = Math.fround;
+  if (f(age) <= f(delay)) return false;
+  if (!inertial || !valid) return true;
+  const [x, y, z] = relative.map(f);
+  const sq = (v) => f(v * v);
+  const distance = f(f(sq(z) + sq(y)) + sq(x));
+  const along = f(
+    f(z * f(heading[2])) + f(f(y * f(heading[1])) + f(x * f(heading[0]))),
+  );
+  return (
+    f(Math.abs(along) * along) > f(f(threshold) * distance) &&
+    distance < sq(f(limit))
+  );
+}
+const flightStep = 0.05;
+const pointM = (u) => [u.x * 1000, u.y * 1000, u.z * 1000];
+const speedM = (u) => [u.v * sin(u.h * D), u.climb || 0, u.v * cos(u.h * D)];
+const difference = (a, b) => a.map((x, k) => x - b[k]);
+const advance = (p, v, t) => p.map((x, k) => x + v[k] * t);
+function simulateSortie(i, j, round, history, plan, model) {
+  const a = units[i],
+    b = units[j],
+    tx = radar(a),
+    cfg = round.seeker;
+  const optical = round.kind === "ir",
+    passive = round.kind === "radar_semi_active";
+  const events = [],
+    frames = [];
+  const record = (t, label) => events.push({ t, i, j, label });
+  const result = { i, j, events, frames, round, launch: null, optical };
+  if (a.team === b.team || catalog[b.t].ground) {
+    record(0, "需要对方空中目标");
+    return result;
+  }
+  if (!optical && (!tx?.track || a.off)) {
+    record(0, a.off ? "雷达静默" : "当前模式未接入跟踪");
+    return result;
+  }
+  const env = surfaceSettings();
+  const within = (u, v) => {
+    const m = sample(u, v, method(), 0, env);
+    if (optical) {
+      const angle =
+        Math.acos(clamp(cos(m.bearing * D) * cos(m.elevation * D), -1, 1)) / D;
+      return (
+        angle <= cfg.acquire && m.dist * 1000 <= (cfg.distance ?? cfg.range)
+      );
+    }
+    const stage = tx.stt || tx;
+    return (
+      m.bearing >= tx.limits[0] &&
+      m.bearing <= tx.limits[1] &&
+      m.elevation >= tx.elevation[0] &&
+      m.elevation <= tx.elevation[1] &&
+      m.dist * 1000 >= (stage.rangeMinM ?? 0) &&
+      m.dist * 1000 <= min(m.reach * 1000, stage.rangeMaxM ?? Infinity)
+    );
+  };
+  const coast = optical ? 0 : (tx?.coast ?? 0);
+  let lockStart = null,
+    lastTrack = -Infinity,
+    attempt = 0,
+    phase = "搜索";
+  const transition = (t, next) => {
+    if (phase !== next) {
+      phase = next;
+      record(t, next);
+    }
+  };
+  record(0, optical ? "红外搜索" : "雷达搜索");
+  let start = 0;
+  for (let n = 0; n * flightStep <= horizon; n++) {
+    const t = n * flightStep;
+    let hit = false;
+    while (attempt < history.length && history[attempt].t <= t) {
+      hit ||= history[attempt].hit;
+      attempt++;
+    }
+    if (!optical && lockStart == null && !hit) continue;
+    const u = at(a, t),
+      v = at(b, t);
+    const visible = within(u, v);
+    if (!visible) {
+      if (lockStart != null) {
+        if (t - lastTrack <= coast && !optical) transition(t, "载机外推");
+        else {
+          transition(t, "捕获中止 · 返回搜索");
+          lockStart = null;
+        }
+      }
+      continue;
+    }
+    if (lockStart == null) {
+      if (!optical && !hit) continue;
+      lockStart = t;
+      transition(t, optical ? "热源候选" : "扫中 · 开始捕获");
+    }
+    lastTrack = t;
+    const ready = lockStart + (optical ? 0 : (tx.acquire ?? flightStep));
+    if (t + 1e-8 < ready) continue;
+    transition(t, optical ? "红外捕获" : "载机锁定");
+    if (t + 1e-8 < max(plan.earliest, cfg.warm, ready)) continue;
+    const range = hypot(...difference(pointM(v), pointM(u)));
+    if (
+      !optical &&
+      (!cfg.afterLaunch || passive) &&
+      range > (cfg.distance ?? cfg.range ?? Infinity)
+    )
+      continue;
+    start = t;
+    result.launch = t;
+    break;
+  }
+  if (result.launch == null) {
+    record(horizon, "窗口结束 · 未发射");
+    return result;
+  }
+  let p = pointM(at(a, start));
+  const initial = difference(pointM(at(b, start)), p);
+  if (hypot(...initial) < 1) {
+    result.launch = null;
+    record(start, "位置重合 · 取消");
+    return result;
+  }
+  let velocity = initial.map((x) => (x * plan.speed) / hypot(...initial));
+  record(start, "发射 · " + round.name);
+  let sensor = "待捕获",
+    channel = "",
+    lastSeen = -Infinity,
+    lastUpdate = start;
+  let measured = pointM(at(b, start)),
+    motion = speedM(at(b, start)),
+    everLocked = false;
+  let entered = optical,
+    closest = Infinity,
+    closestAt = 0;
+  const threshold = cos(cfg.acquire * D) ** 2;
+  const burn = round.burn.reduce((a, b) => a + b, 0);
+  for (let n = 0; start + n * flightStep <= horizon; n++) {
+    const age = n * flightStep,
+      t = start + age;
+    const target = at(b, t),
+      truth = pointM(target),
+      actualSpeed = speedM(target);
+    const rel = difference(truth, p),
+      geom = model.encounterGeometry(rel, actualSpeed, velocity);
+    const range = geom.rangeM;
+    const interrupt = age >= plan.cutAge && age < plan.cutAge + plan.length;
+    const muted = interrupt && ["carrier", "both"].includes(plan.cut);
+    const blind = interrupt && ["seeker", "both"].includes(plan.cut);
+    let support = false;
+    if (!optical) {
+      if (!muted && within(at(a, t), target)) {
+        if (t - lastTrack > coast + flightStep + 1e-7) {
+          while (
+            attempt < history.length &&
+            history[attempt].t < t - flightStep
+          )
+            attempt++;
+          const next = history[attempt];
+          support = !!(next?.hit && next.t <= t);
+        } else support = true;
+      }
+      if (support) lastTrack = t;
+      transition(
+        t,
+        support ? "载机锁定" : t - lastTrack <= coast ? "载机外推" : "载机脱锁",
+      );
+    }
+    const angle =
+      Math.acos(
+        clamp(
+          geom.los.reduce((s, x, k) => s + x * velocity[k], 0) / plan.speed,
+          -1,
+          1,
+        ),
+      ) / D;
+    if (
+      !entered &&
+      seekerEntry(
+        age,
+        cfg.lock,
+        round.inertial,
+        true,
+        rel,
+        velocity.map((x) => x / plan.speed),
+        threshold,
+        cfg.distance ?? Infinity,
+      )
+    ) {
+      entered = true;
+      record(t, "弹上搜索开启");
+    }
+    const rangeLimit = cfg.range;
+    const inView =
+      angle <= (sensor === "锁定" ? cfg.limit : cfg.acquire) &&
+      range <= (rangeLimit ?? Infinity) &&
+      geom.losRateDegS <= (cfg.rate ?? Infinity);
+    const sees =
+      entered &&
+      (sensor !== "脱锁" || cfg.reacquire) &&
+      !blind &&
+      age < cfg.life &&
+      inView &&
+      (!passive || support);
+    if (sees) lastSeen = t;
+    const next = sees
+      ? "锁定"
+      : !everLocked
+        ? "待捕获"
+        : t - lastSeen <= cfg.prolong
+          ? "记忆"
+          : "脱锁";
+    if (next !== sensor) {
+      const reason = blind
+        ? "人工中断"
+        : passive && !support
+          ? "照射中断"
+          : age >= cfg.life
+            ? "工作时间结束"
+            : "超出观测窗";
+      record(
+        t,
+        next === "锁定"
+          ? everLocked
+            ? "弹上重捕"
+            : "弹上锁定"
+          : "弹上" + next + " · " + reason,
+      );
+      sensor = next;
+    }
+    everLocked ||= sees;
+    const link = round.link && support;
+    const mode = sees
+      ? optical
+        ? "红外"
+        : passive
+          ? "半主动"
+          : "主动雷达"
+      : link
+        ? "数据链"
+        : sensor === "记忆"
+          ? "短时外推"
+          : round.inertial
+            ? "惯导外推"
+            : "无修正";
+    if (mode !== channel) {
+      channel = mode;
+      record(t, "制导 · " + mode);
+    }
+    if (sees || link) {
+      measured = truth;
+      motion = actualSpeed;
+      lastUpdate = t;
+    }
+    const estimate = advance(measured, motion, t - lastUpdate);
+    const predicted = model.encounterGeometry(
+      difference(estimate, p),
+      motion,
+      velocity,
+    );
+    const command = model.guidanceCommand(
+      round.profile,
+      predicted,
+      velocity,
+      age,
+    );
+    if (range < closest) {
+      closest = range;
+      closestAt = t;
+    }
+    frames.push({
+      t,
+      p,
+      range,
+      phase,
+      sensor,
+      channel,
+      muted,
+      burning: age < burn,
+      guide: command.gain > 0 && mode !== "无修正",
+    });
+    if (
+      age >= round.life ||
+      p[1] < env.floor ||
+      (!sees && !link && t - lastUpdate > cfg.breakTime)
+    ) {
+      record(
+        t,
+        age >= round.life
+          ? "寿命结束"
+          : p[1] < env.floor
+            ? "到达地面"
+            : "连续失去观测超时",
+      );
+      break;
+    }
+    if (closest < 1 || (t - closestAt > 0.25 && geom.closingMps < 0)) {
+      record(t, "首次接近结束 · 不判命中");
+      break;
+    }
+    if (mode !== "无修正") {
+      const v = advance(velocity, command.acceleration, flightStep);
+      const scale = plan.speed / hypot(...v);
+      velocity = v.map((x) => x * scale);
+    }
+    p = advance(p, velocity, flightStep);
+  }
+  if (frames.at(-1)?.t + flightStep > horizon)
+    record(horizon, "到达时间轴末端");
+  return result;
+}
+let combatKit,
+  shotReplay = null,
+  shotContext,
+  shotPair,
+  shotIndex = -1;
+const shotInputs = ["fireTime", "shotSpeed", "cutType", "cutAge", "cutLength"];
+function clearReplay() {
+  if (shotReplay) $("shotHint").textContent = "参数已更改，请重新执行交战。";
+  shotReplay = null;
+  shotIndex = -1;
+  $("shotHud").replaceChildren();
+  $("shotEvents").replaceChildren();
+  $("nextShot").disabled = true;
+  dirty = true;
+}
+function syncRounds() {
+  if (!combatKit) return;
+  const key = [sel, obs, units[sel].t, units[obs].t].join("/");
+  if (shotPair === key) return;
+  shotPair = key;
+  clearReplay();
+  const fields = [sel, obs].map((i, n) => {
+    const u = units[i],
+      d = catalog[u.t];
+    const box = document.createElement("select");
+    box.id = "shot" + n;
+    const rounds = combatKit.rounds.filter((r) => r.aircraft.includes(d.code));
+    for (const r of rounds) box.add(new Option(r.name + " · " + r.tag, r.id));
+    box.add(new Option(rounds.length ? "不发射" : "无适配自导弹", ""));
+    box.disabled = !rounds.length;
+    if (
+      u.weapon != null &&
+      (u.weapon === "" || rounds.some((r) => r.id === u.weapon))
+    )
+      box.value = u.weapon;
+    box.onchange = () => {
+      u.weapon = box.value;
+      clearReplay();
+    };
+    const label = document.createElement("label");
+    label.textContent = letter(i) + " → " + letter(n ? sel : obs);
+    label.style.color = colors[i];
+    label.append(box);
+    return label;
+  });
+  $("armament").replaceChildren(...fields);
+  $("runShot").disabled = fields.every((f) => f.lastChild.disabled);
+  $("shotHint").textContent =
+    "载机匹配 · 各一发 · 固定弹速推演。执行后点事件回看。";
+}
+async function loadCombat() {
+  try {
+    const [data, model] =
+      window.localEncounter ??
+      (await Promise.all([
+        fetch("./radar-data.json", { cache: "no-cache" }).then((r) => r.json()),
+        import("./air-model.mjs"),
+      ]));
+    const profiles = new Map(data.weapons.map((r) => [r.id, r]));
+    const kinds = { radar_active: "ARH", radar_semi_active: "SARH", ir: "IR" };
+    const rounds = data.inventory
+      .filter((r) => r.seeker && kinds[r.kind])
+      .map((r) => ({
+        ...r,
+        profile: r.optical ?? profiles.get(r.id),
+        tag: kinds[r.kind],
+      }));
+    if (!rounds.length || !model.guidanceModulation) throw Error("version");
+    rounds.sort(
+      (a, b) =>
+        Number(!!a.optical) - Number(!!b.optical) ||
+        Number(a.id.includes("_default")) - Number(b.id.includes("_default")),
+    );
+    combatKit = { rounds, model };
+    syncRounds();
+    dirty = true;
+  } catch {
+    $("shotHint").textContent =
+      "空空弹数据未加载，请刷新或使用新版离线包。雷达扫描仍可用。";
+  }
+}
+function executeShots() {
+  if (!combatKit) return;
+  for (const id of shotInputs)
+    if (id !== "cutType" && (!$(id).value || !$(id).checkValidity())) {
+      $(id).reportValidity();
+      $("shotHint").textContent = "请检查输入范围";
+      return;
+    }
+  if (routing) setRouting(false);
+  clearReplay();
+  syncRounds();
+  const plan = {
+    earliest: +$("fireTime").value,
+    speed: +$("shotSpeed").value,
+    cut: $("cutType").value,
+    cutAge: +$("cutAge").value,
+    length: +$("cutLength").value,
+  };
+  const tracks = [];
+  for (const [n, i, j] of [
+    [0, sel, obs],
+    [1, obs, sel],
+  ]) {
+    const r = combatKit.rounds.find((r) => r.id === $("shot" + n).value);
+    if (!r) continue;
+    const a = units[i],
+      b = units[j],
+      history = trace(i, j, observe(a, b, method(), 0)).history;
+    tracks.push(simulateSortie(i, j, r, history, plan, combatKit.model));
+  }
+  if (!tracks.length) {
+    $("shotHint").textContent = "请选择至少一枚适配弹";
+    return;
+  }
+  const events = tracks
+    .flatMap((track) => track.events)
+    .sort((a, b) => a.t - b.t);
+  shotReplay = { tracks, events };
+  shotContext = scenarioKey();
+  $("shotEvents").replaceChildren(
+    ...events.map((event) => {
+      const button = document.createElement("button");
+      button.textContent =
+        event.t.toFixed(2) +
+        " s  " +
+        letter(event.i) +
+        " → " +
+        letter(event.j) +
+        "  " +
+        event.label;
+      button.style.color = colors[event.i];
+      button.onclick = () => jumpShot(event.t);
+      return button;
+    }),
+  );
+  $("shotEvents").scrollTop = 0;
+  $("nextShot").disabled = false;
+  $("shotHint").textContent =
+    tracks.filter((s) => s.launch != null).length +
+    " 发 · " +
+    events.length +
+    " 条状态事件 · 估算，非命中判定";
+  time = 0;
+  playing = true;
+  dirty = true;
+}
+function jumpShot(t) {
+  time = t;
+  playing = false;
+  dirty = true;
+}
+function currentShot(s) {
+  if (s.launch == null || time < s.launch) return;
+  return s.frames[Math.floor((time - s.launch + 1e-8) / flightStep)];
+}
+function drawShots() {
+  if (!shotReplay) return;
+  const { tracks, events } = shotReplay;
+  const index = events.findLastIndex((e) => e.t <= time);
+  if (index !== shotIndex) {
+    const list = $("shotEvents");
+    list.children[shotIndex]?.classList.remove("current");
+    const el = list.children[index];
+    el?.classList.add("current");
+    if (el && playing)
+      list.scrollTop = el.offsetTop - list.firstElementChild.offsetTop - 55;
+    shotIndex = index;
+  }
+  const lines = [];
+  for (const s of tracks) {
+    const f = currentShot(s),
+      color = colors[s.i];
+    const status = document.createElement("div");
+    status.style.color = color;
+    const event = s.events.findLast((e) => e.t <= time);
+    status.textContent =
+      letter(s.i) +
+      " › " +
+      letter(s.j) +
+      "  " +
+      (f
+        ? (s.optical ? "" : f.phase + " · ") +
+          f.channel +
+          " · " +
+          f.sensor +
+          (f.guide ? "" : " · 滑行") +
+          "  " +
+          (f.range / 1000).toFixed(2) +
+          " km"
+        : event?.label || "搜索");
+    lines.push(status);
+    if (s.launch == null || time < s.launch) continue;
+    const points = [];
+    const end = min(
+      s.frames.length - 1,
+      Math.floor((time - s.launch) / flightStep),
+    );
+    const projectShot = (p) => screen(p[0] / 1000, p[1] / 1000, p[2] / 1000);
+    for (let n = 0; n < end; n += 4) points.push(projectShot(s.frames[n].p));
+    const tip = projectShot(s.frames[end].p);
+    points.push(tip);
+    if (points.length > 1) path(points, color + (f ? "ca" : "56"), false, 2);
+    if (!f) continue;
+    if (!s.optical && f.phase === "载机锁定") {
+      ctx.setLineDash([3, 4]);
+      path([hits[s.i], hits[s.j]], color + "72", false, 1.5);
+      ctx.setLineDash([]);
+    }
+    const prev = projectShot(s.frames[max(0, end - 1)].p);
+    const [x, y] = tip;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(atan2(y - prev[1], x - prev[0]));
+    ctx.fillStyle = color;
+    ctx.shadowBlur = 7;
+    ctx.shadowColor = color;
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-6, -2);
+    ctx.lineTo(-10, -5);
+    ctx.lineTo(-9, 5);
+    ctx.lineTo(-6, 2);
+    ctx.fill();
+    if (f.burning) {
+      ctx.fillStyle = "#ffc665";
+      ctx.fillRect(-16, -1, 7, 2);
+    }
+    ctx.restore();
+    if (x >= 0 && x <= W && y >= 0 && y <= H)
+      textAt(
+        s.round.tag + " · " + (time - s.launch).toFixed(1) + "s",
+        clamp(x + 8, 2, W - 88),
+        clamp(y + (s.i === sel ? -24 : 28), 15, H - 6),
+        color,
+      );
+  }
+  $("shotHud").replaceChildren(...lines);
+}
 function surfaceSettings() {
   return { floor: +$("terrain").value, surface: $("surface").checked };
 }

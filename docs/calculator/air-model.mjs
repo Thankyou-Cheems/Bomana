@@ -45,10 +45,26 @@ export function encounterGeometry(relativePosition, targetVelocity, missileVeloc
     timeToGoS: closingMps > 0 ? rangeM / closingMps : null };
 }
 
+export function guidanceModulation(weapon, elapsedS, remainingS) {
+  const f = Math.fround;
+  function lookup(points, x) {
+    x = f(x);
+    if (x <= f(points[0][0])) return f(points[0][1]);
+    if (x >= f(points.at(-1)[0])) return f(points.at(-1)[1]);
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1], [c, d] = points[i];
+      if (x <= f(c)) {
+        const weight = f(f(x - f(a)) * f(1 / (c - a)));
+        return f(f(b) + f(f(f(d) - f(b)) * weight));
+      }
+    }
+  }
+  const value = f(lookup(weapon.timeGain, elapsedS) * lookup(weapon.interceptGain, remainingS));
+  return {value, enabled: value >= f(.001)};
+}
 export function guidanceCommand(weapon, geometry, missileVelocity, elapsedS) {
-  const modulation = curveValue(weapon.timeGain, elapsedS) *
-    curveValue(weapon.interceptGain, geometry.timeToGoS ?? 1e6);
-  const gain = modulation < .001 ? 0 : weapon.navigationConstant * modulation;
+  const modulation = guidanceModulation(weapon, elapsedS, geometry.timeToGoS ?? 1e6);
+  const gain = modulation.enabled ? weapon.navigationConstant * modulation.value : 0;
   // Kinematic omega-to-acceleration channel; complete loft/PID/airframe absent.
   // Native uses V x (v_rel x r / r²); our opposite omega convention is equivalent.
   // Curve inputs (age and range/closing) are model assumptions, not closed native clocks.

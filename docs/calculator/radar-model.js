@@ -465,6 +465,14 @@ function axisGain(low, high, left, right, width, leak, scale = 1) {
   const overlap = clamp(min(high, right) - max(low, left), 0, width);
   return (overlap + (width - overlap) * leak) * scale;
 }
+function axisWithCuts(low, high, left, right, width, leak, cuts) {
+  let sum=0;
+  for(const [start,end] of cuts) {
+    sum+=axisGain(low,high,left,start,width,leak);
+    left=end;
+  }
+  return sum+axisGain(low,high,left,right,width,leak);
+}
 function combinedGain(range, speed, angle) {
   return angle * range * speed;
 }

@@ -119,6 +119,7 @@ function snapshotScene() {
     units: units.map(({ t, ...u }) => ({ ...u, code: catalog[t].code })),
     options: Object.fromEntries(sceneOptions.map((id) => [id, $(id).value])),
     surface: $("surface").checked,
+    engagement: Object.fromEntries(shotInputs.map((id) => [id, $(id).value])),
   };
 }
 function loadScene(doc) {
@@ -175,6 +176,7 @@ function loadScene(doc) {
       mode: u.mode,
       team: u.team,
       off: !!u.off,
+      weapon: typeof u.weapon === "string" ? u.weapon : undefined,
       route: route.map(({ x, y, z, sec }) => ({ x, y, z, sec })),
     };
   });
@@ -187,9 +189,15 @@ function loadScene(doc) {
     if (doc.options?.[id] != null) $(id).value = doc.options[id];
   if (!$("method").value) $("method").value = "client";
   $("surface").checked = doc.surface !== false;
+  for (const id of shotInputs)
+    if (doc.engagement?.[id] != null) $(id).value = doc.engagement[id];
+  shotPair = null;
+  clearReplay();
   beginScene();
 }
 function beginScene() {
+  shotPair = null;
+  clearReplay();
   time = 0;
   playing = false;
   routing = false;
@@ -368,11 +376,32 @@ function gainReadout(tx, m) {
       tx.rangeMaxM ?? Infinity,
       tx.rangeLeak,
     );
-    const speed = windowGain(m.window.speed, w, ...tx.doppler, tx.speedLeak);
+    const cuts = [];
+    if (tx.zero > 0) cuts.push([-tx.zero / 2, tx.zero / 2]);
+    if (tx.notch > 0 && m.elevation < tx.elevationCap)
+      cuts.push([
+        m.window.center - tx.notch / 2,
+        m.window.center + tx.notch / 2,
+      ]);
+    cuts.sort((a, b) => a[0] - b[0]);
+    if (cuts.length === 2 && cuts[0][1] > cuts[1][0]) {
+      const end = max(cuts[0][1], cuts[1][1]);
+      cuts.pop();
+      cuts[0][1] = end;
+    }
+    const speed =
+      axisWithCuts(
+        m.window.speed - w / 2,
+        m.window.speed + w / 2,
+        ...tx.doppler,
+        w,
+        tx.speedLeak,
+        cuts,
+      ) / w;
     notes.push(
       "矩形窗重叠 " +
         (100 * combinedGain(range, speed, 1)).toFixed(1) +
-        "%（角度权重取 1，未扣凹口）",
+        "%（角度权重取 1，含适用凹口）",
     );
   }
   return notes.join(" · ");
@@ -424,6 +453,8 @@ function unit(t, x, z, h, y = 4, v = 215) {
   };
 }
 function reset() {
+  shotPair = null;
+  clearReplay();
   routing = false;
   setSpan(100);
   if ($("preset").selectedIndex === 6) return $("battle").click();
@@ -528,8 +559,11 @@ function sync() {
   }
   const d = catalog[u.t];
   $("missiles").hidden = !!d.ground;
-  $("missiles").href = (location.protocol === "file:" ? "https://bomana.ruikang.wang" : "") +
-    "/calculator/?aircraft=" + encodeURIComponent(d.code) + "#airCombat";
+  $("missiles").href =
+    (location.protocol === "file:" ? "https://bomana.ruikang.wang" : "") +
+    "/calculator/?aircraft=" +
+    encodeURIComponent(d.code) +
+    "#airCombat";
   $("radar").textContent = letter(sel) + "　" + (d.radar || "未配雷达");
   $("ref").textContent = t
     ? "参考 " +
@@ -961,7 +995,15 @@ function draw(list) {
     const color = colors[i],
       origin = screen(u.x, u.y, u.z);
     const target = list[i === sel ? obs : sel];
-    const range = sample(u, target, method(), time).reach;
+    const sight = sample(u, target, method(), time);
+    const range = sight.reach;
+    const track = shotReplay?.tracks.find((s) => s.i === i && !s.optical);
+    const state = track && currentShot(track);
+    if (state?.muted) continue;
+    if (state?.phase === "载机锁定") {
+      beam.az = sight.bearing;
+      beam.elevation = sight.elevation;
+    }
     const endY = u.y + range * sin(beam.elevation * D);
     const beamLength = range * cos(beam.elevation * D);
     const wedge = (az, half, opacity) => {
@@ -1037,6 +1079,7 @@ function draw(list) {
     .map((u, i) => i)
     .sort((i, j) => hits[i][2] - hits[j][2])
     .forEach((i) => unitDraw(list[i], i));
+  drawShots();
   let north = project(0, 0, 1, 23),
     nx = W - 48,
     ny = 65;
@@ -1189,6 +1232,11 @@ function refresh() {
     v = observe(units[obs], units[sel], method(), time),
     forward = observe(units[sel], units[obs], method(), time);
   syncObservation();
+  syncRounds();
+  if (shotReplay && shotContext !== scenarioKey()) {
+    clearReplay();
+    $("shotHint").textContent = "场景已更改，请重新执行交战。";
+  }
   const own = trace(sel, obs, forward),
     other = trace(obs, sel, v);
   $("compare").innerHTML =
@@ -1423,6 +1471,19 @@ function syncObservation() {
 }
 $("applyLog").onclick = () => applyLog($("logRows").value);
 reset();
+$("runShot").onclick = executeShots;
+$("clearShot").onclick = () => {
+  playing = false;
+  clearReplay();
+  $("shotHint").textContent = "已清除推演";
+};
+$("nextShot").onclick = () => {
+  const events = shotReplay?.events;
+  if (events?.length)
+    jumpShot((events.find((e) => e.t > time + 0.00001) ?? events[0]).t);
+};
+for (const id of shotInputs) $(id).oninput = clearReplay;
+loadCombat();
 requestAnimationFrame(frame);
 const librarySize = catalog.length;
 function listJets() {
@@ -1440,7 +1501,10 @@ function listJets() {
       title.className = "available";
     const id = document.createElement("small");
     const mounted = catalog.find((v) => v.code === d.code)?.radar;
-    id.textContent = d.code + (mounted ? " · " + mounted : "");
+    id.textContent =
+      d.code +
+      (mounted ? " · " + mounted : "") +
+      (d.extended ? " · 最大翼展" : "");
     title.append(id);
     row.append(title);
     for (const a of [0, 90, 180]) {
