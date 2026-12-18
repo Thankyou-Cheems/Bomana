@@ -80,7 +80,7 @@ export async function initAirCalculator() {
     el("airSource").textContent = t("air-ui.airToAirMissileParametersFailedToLoadRefresh", "空空弹参数加载失败，请刷新重试。");
     return;
   }
-  el("airSource").textContent = t("air-ui.clientReviewedRadarMissilesIndependentResearchReference", "客户端 {{v0}} · {{v1}} 种已核查雷达弹 · 独立研究参考", {v0: data.version, v1: data.weapons.length});
+  el("airSource").textContent = t("air-ui.clientReviewedRadarMissilesIndependentResearchReference", "客户端 {{v0}} · {{v1}} 种已核查雷达弹 · 独立研究参考", {v0: data.verifiedAgainst || data.version, v1: data.weapons.length});
   el("airWeapon").replaceChildren(...data.weapons.map(weapon => {
     const option = text("option", `${weapon.name} · ${weapon.kind === "ARH" ? t("air-ui.active", "主动") : t("air-ui.semiActive", "半主动")}`);
     option.value = weapon.id; return option;
@@ -212,12 +212,142 @@ export async function initAirCalculator() {
     Object.entries(fields).forEach(([id, value]) => { el(id).value = value; }); calculate();
   });
   document.addEventListener("calculator:language", () => {
-    el("airSource").textContent = t("air-ui.clientReviewedRadarMissilesIndependentResearchReference", "客户端 {{v0}} · {{v1}} 种已核查雷达弹 · 独立研究参考", {v0: data.version, v1: data.weapons.length});
+    el("airSource").textContent = t("air-ui.clientReviewedRadarMissilesIndependentResearchReference", "客户端 {{v0}} · {{v1}} 种已核查雷达弹 · 独立研究参考", {v0: data.verifiedAgainst || data.version, v1: data.weapons.length});
     for (const option of el("airWeapon").options) {
       const weapon = data.weapons.find(row => row.id === option.value);
       option.textContent = `${weapon.name} · ${weapon.kind === "ARH" ? t("air-ui.active", "主动") : t("air-ui.semiActive", "半主动")}`;
     }
     calculate();
   });
+  if (data.inventory?.length) missileGallery(data);
   calculate();
+}
+
+function missilePreview(canvas, pair) {
+  const ctx = canvas.getContext("2d");
+  let yaw = -.16, roll = .5, drag;
+  function paint(){
+    const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
+    if(!w||!h)return;
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    ctx.scale(ratio,ratio);
+    const {cos,sin,PI}=Math;
+    const scale=Math.min((w-48)/Math.max(...pair.map(x=>x.length)),h*.38);
+    ctx.lineWidth=1;ctx.font="12px monospace";
+    for(const [j,row] of pair.entries()){
+      const mid=h*(j+.5)/2;
+      const accent=j?"#ffab79":"#64e7d2";
+      const radius=row.diameter/2,l=row.length;
+      function point(x,r,t){
+        const y=r*cos(t+roll),z=r*sin(t+roll);
+        return [w/2+scale*(x*cos(yaw)-z*sin(yaw)),mid+scale*y,x*sin(yaw)+z*cos(yaw)];
+      }
+      const faces=[];
+      function face(points,light){
+        faces.push({points,z:points.reduce((a,p)=>a+p[2],0)/points.length,light});
+      }
+      const gridTail=/^su_r_77/.test(row.id), infrared=row.kind==="ir";
+      const rings=[[-.5,.86],[-.48,1],[-.31,1],[-.293,1],[.19,1],[.203,1],[.31,1],...(infrared?[[.45,.87],[.48,.75],[.495,.43],[.5,.02]]:[[.41,.82],[.472,.39],[.5,.02]])];
+      for(let k=0;k<16;k++){
+        const a=k*PI/8,b=a+PI/8;
+        for(let i=1;i<rings.length;i++){
+          const [x,r]=rings[i-1],[u,v]=rings[i];
+          face([point(l*x,r*radius,a),point(l*x,r*radius,b),point(l*u,v*radius,b),point(l*u,v*radius,a)],(i===3||i===5?32:i>6?(infrared?22:53):74)-20*cos(a+roll));
+        }
+      }
+      for(let k=0;k<4;k++){
+        const a=k*PI/2;
+        if(gridTail){
+          for(let i=0;i<7;i++){
+            const t=1+.34*i;
+            face([point(-.47*l,t*radius,a),point(-.47*l,(t+.14)*radius,a),point(-.41*l,(t+.14)*radius,a),point(-.41*l,t*radius,a)],58);
+          }
+          for(const x of [-.47,-.445,-.42])face([point(x*l,radius,a),point(x*l,3.2*radius,a),point((x+.008)*l,3.2*radius,a),point((x+.008)*l,radius,a)],39);
+        }
+        const fins=gridTail?[[-.07,.2,1.94]]:infrared?[[-.48,.14,3],[.28,.09,2.05]]:
+          /^su_r_27/.test(row.id)?[[-.49,.22,2.7],[.1,.12,3.1]]:[[-.47,.15,2.5],[.01,.16,2]];
+        for(const [x,b,s] of fins){
+          face([point(x*l,radius,a),point((x+.01)*l,s*radius,a),point((x+b*.5)*l,s*radius,a),point((x+b)*l,radius,a)],50-20*cos(a+roll));
+        }
+      }
+      for(const {points,light} of faces.sort((a,b)=>a.z-b.z)){
+        ctx.fillStyle="hsl(199 20% "+light+"%)";ctx.strokeStyle=ctx.fillStyle;
+        ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);
+        ctx.closePath();ctx.fill();ctx.stroke();
+      }
+      ctx.fillStyle=accent;ctx.fillText((j?"B / ":"A / ")+row.name,14,mid-h*.16,w-95);
+      ctx.fillText(row.length+" m",w-72,mid-h*.16);
+      const half=l*scale/2;
+      ctx.fillRect(w/2-half,mid+h*.16,2*half,1);
+      for(const sign of [-1,1])ctx.fillRect(w/2+half*sign,mid+h*.16-3,1,7);
+    }
+  }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,roll];};
+  canvas.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.01;roll=drag[3]+(e.clientY-drag[1])*.02;paint();};
+  canvas.onlostpointercapture=()=>{drag=null;};
+  canvas.ondblclick=()=>{yaw=-.16;roll=.5;paint();};
+  new ResizeObserver(paint).observe(canvas);
+  return paint;
+}
+
+function missileGallery(data){
+  const inventory=data.inventory;
+  const find=id=>inventory.find(row=>row.id===id);
+  const pair=[find("us_aim_120a"),find("su_r_77")];
+  const paint=missilePreview(el("aamPreview"),pair);
+  const normalize=s=>s.toLowerCase().replace(/[-_.\s]/g,"");
+  const kinds={radar_active:"ARH",radar_semi_active:"SARH",ir:"IR",saclos:"SACLOS",unknown:"—"};
+  const carrier=new URLSearchParams(location.search).get("aircraft");
+  const names=new Set(inventory.flatMap(r=>r.aircraft));
+  const carrierBox=el("aamCarrier");
+  for(const id of [...names].sort())carrierBox.add(new Option(id.replaceAll("_"," ").toUpperCase(),id));
+  if(names.has(carrier))carrierBox.value=carrier;
+  function render(){
+    const label=v=>v===true?"✓":v===false?"×":"—";
+    const specs=[
+      [t("aam.guide"),r=>kinds[r.kind]],
+      [t("aam.size"),r=>r.length+" m / "+Math.round(r.diameter*1000)+" mm"],
+      [t("aam.mass"),r=>Number(r.mass.toFixed(2))+" kg"],
+      [t("aam.g"),r=>r.load==null?"—":r.load+" g"],
+      [t("aam.burn"),r=>r.burn.length?r.burn.join(" + ")+" s":"—"],
+      [t("aam.life"),r=>r.life+" s"],
+      [t("aam.link"),r=>label(r.inertial)+" / "+label(r.link)],
+      [t("aam.carriers"),r=>r.aircraft.length],
+    ];
+    el("aamStats").replaceChildren(...specs.flatMap(([title,read])=>[text("span",title),...pair.map(row=>text("b",read(row)))]));
+    el("aamFit").textContent=pair[0].aircraft.map(id=>id.replaceAll("_"," ").toUpperCase()).join(" · ")||"—";
+    const supported=data.weapons.some(w=>w.id===pair[0].id);
+    el("airCombat").classList.toggle("inventory-only",!supported);
+    el("aamNote").textContent=t(supported?"aam.follow":"aam.only");
+    if(supported && el("airWeapon").value!==pair[0].id){
+      el("airWeapon").value=pair[0].id;
+      el("airForm").dispatchEvent(new Event("change"));
+    }
+    paint();
+  }
+  function filter(){
+    const q=normalize(el("aamQuery").value),kind=el("aamKind").value;
+    const rows=inventory.filter(r=>(!carrierBox.value||r.aircraft.includes(carrierBox.value))&&
+      (!kind||kind===r.kind)&&normalize(r.name+r.alias+r.id).includes(q));
+    el("aamCount").textContent=rows.length+" / "+inventory.length;
+    const box=el("aamA");
+    box.replaceChildren(...rows.map(r=>new Option(r.name+" · "+kinds[r.kind],r.id)));
+    const ok=!!rows.length;
+    box.disabled=!ok;
+    el("aamBody").hidden=!ok;
+    if(!ok){el("airCombat").classList.add("inventory-only");el("aamNote").textContent=t("aam.noMatch");return;}
+    if(rows.includes(pair[0]))box.value=pair[0].id;
+    pair[0]=find(box.value);render();
+  }
+  for(const id of ["aamQuery","aamCarrier","aamKind"])el(id).oninput=filter;
+  el("aamB").replaceChildren(...inventory.map(r=>new Option(r.name+" · "+kinds[r.kind],r.id)));
+  el("aamB").value=pair[1].id;
+  for(const [i,id] of ["aamA","aamB"].entries())el(id).onchange=()=>{pair[i]=find(el(id).value);render();};
+  el("airWeapon").addEventListener("change",()=>{
+    pair[0]=find(el("airWeapon").value);
+    el("aamQuery").value=carrierBox.value=el("aamKind").value="";
+    filter();
+  });
+  document.addEventListener("calculator:language",filter);
+  filter();
 }

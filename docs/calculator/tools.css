@@ -1095,3 +1095,17 @@ body.calculator-page {
 }
 .calculator-page :is(.fuel-plan-result dd,output,.tool-table td:not(:first-child)) { font-family:var(--instrument); }
 .calculator-page .tool-panel-head h2 { color:#193239; letter-spacing:.035em; }
+.aam-deck {padding:14px;background:#10232d;color:#dcf0f2;border-top:3px solid #57c3b4;margin:15px 0}
+.aam-filter,.aam-pair,.aam-columns {display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px}
+.aam-filter {grid-template-columns:1fr .55fr 1fr}
+.aam-deck label {display:block;min-width:0;font:600 13px var(--instrument);color:#b7d6da}
+.aam-deck :is(select,input) {margin:5px 0 0;padding:8px;width:100%;min-width:0;background:#193642;color:white;border:1px solid #38606d;font-size:14px;height:42px}
+.aam-deck :is(p,summary) {font-size:13px;color:#b3d0d9;line-height:1.6;margin:7px 0}
+.aam-deck summary {cursor:pointer}
+#aamPreview {display:block;width:100%;height:100%;min-height:236px;touch-action:none;cursor:grab;background:repeating-linear-gradient(90deg,#2b485340 0 1px,transparent 1px 32px),#091820}
+#aamStats {display:grid;grid-template-columns:.85fr 1fr 1fr;align-content:center;min-width:0;font:13px/1.4 var(--instrument)}
+#aamStats>* {padding:6px 3px;border-bottom:1px solid #29414d;overflow-wrap:anywhere}
+#aamStats b:nth-child(3n+2),#aamNote,#aamCount,.aam-pair label:first-child {color:#70e1d1}
+#aamStats b:nth-child(3n),.aam-pair label:last-child {color:#ffae83}
+#airCombat.inventory-only :is(.air-workspace,.tool-details),#airCombat.inventory-only>.workflow-callout:has([data-i18n="workflow.airBoundary"]) {display:none}
+@media(max-width:880px){.aam-columns,.aam-pair {grid-template-columns:minmax(0,1fr)}.aam-filter {grid-template-columns:1fr .65fr}.aam-filter label:last-child {grid-column:1/-1}.aam-deck {padding:10px}#aamPreview {height:236px}}

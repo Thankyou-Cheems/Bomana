@@ -9,7 +9,8 @@ const colors = [
   "#c69aff",
   "#9cde75",
 ];
-const letter = (i) => "ABCDEF"[i],
+const letter = (i) =>
+    i < 26 ? String.fromCharCode(65 + i) : "A" + String.fromCharCode(39 + i),
   name = (i) => letter(i) + " · " + catalog[units[i].t].name;
 let units,
   sel,
@@ -27,7 +28,381 @@ let units,
   drag,
   dirty = true,
   hits = [];
+let horizon = 100,
+  routing = false;
+const capacity = 32;
+const teams = ["#60e8d4", "#ff9576"];
+const sceneOptions = [
+  "terrain",
+  "clutter",
+  "jam",
+  "start",
+  "duration",
+  "method",
+];
+function setSpan(n) {
+  horizon = n;
+  $("span").value = n;
+  $("time").max = n;
+  $("start").max = n - 1;
+  time = min(time, n);
+  dirty = true;
+}
+function showRoute() {
+  const u = units[sel],
+    points = u.route || [];
+  $("east").value = u.x.toFixed(2);
+  $("north").value = u.z.toFixed(2);
+  $("route").classList.toggle("on", routing);
+  $("route").textContent = routing ? "结束绘制" : "绘制航线";
+  $("undoPoint").disabled = $("clearRoute").disabled = !points.length;
+  $("heading").disabled =
+    $("turn").disabled =
+    $("velocity").disabled =
+      !!points.length;
+  $("routeInfo").textContent = points.length
+    ? points.length +
+      " 个航点 · 末点 " +
+      points.at(-1).sec.toFixed(1) +
+      " s · 到达后沿末段航向飞行。速度与航向由航点决定。"
+    : "起点坐标 · 航向 " + u.h + "° · " + u.v + " m/s";
+  canvas.style.cursor = routing ? "crosshair" : "";
+}
+function setRouting(v) {
+  routing = v;
+  if (v) {
+    playing = false;
+    time = 0;
+  }
+  showRoute();
+  dirty = true;
+}
+function appendPoint(x, y) {
+  const u = units[sel],
+    altitude = clamp(+$("pointY").value, 0, 20000) / 1000;
+  const b = (y - H * 0.56 + S * altitude * cos(tilt)) / S / sin(tilt),
+    a = (x - W / 2) / S;
+  const p = {
+    x: cx + a * cos(rot) + b * sin(rot),
+    z: cz + a * sin(rot) - b * cos(rot),
+    y: altitude,
+  };
+  const prev = u.route?.at(-1) || u;
+  const distance = hypot(p.x - prev.x, p.z - prev.z);
+  if (distance < 0.05 || !u.v) return notifyResult("请设置速度并拉开航点间距");
+  p.sec = (prev.sec || 0) + (distance * 1000) / u.v;
+  if (
+    p.sec > 1200 ||
+    max(Math.abs(p.x), Math.abs(p.z)) > 500 ||
+    (u.route?.length || 0) >= 1500
+  )
+    return notifyResult("超出沙盘范围或 20 分钟时长");
+  if (p.sec > horizon) setSpan(p.sec <= 600 ? 600 : 1200);
+  (u.route ??= []).push(p);
+  showRoute();
+  dirty = true;
+}
+function moveRoute(u, x, z) {
+  for (const p of u.route || []) {
+    p.x += x - u.x;
+    p.z += z - u.z;
+  }
+  u.x = x;
+  u.z = z;
+}
+function snapshotScene() {
+  return {
+    version: 1,
+    horizon,
+    sel,
+    obs,
+    units: units.map(({ t, ...u }) => ({ ...u, code: catalog[t].code })),
+    options: Object.fromEntries(sceneOptions.map((id) => [id, $(id).value])),
+    surface: $("surface").checked,
+  };
+}
+function loadScene(doc) {
+  const within = (n, low, high) => Number.isFinite(n) && n >= low && n <= high;
+  if (
+    doc.version !== 1 ||
+    ![100, 600, 1200].includes(doc.horizon) ||
+    !Array.isArray(doc.units) ||
+    !within(doc.units.length, 2, capacity)
+  )
+    throw Error("场景版本、时长或数量不对");
+  const xyz = (p) =>
+    within(p.x, -500, 500) && within(p.z, -500, 500) && within(p.y, 0, 20);
+  const additions = [];
+  const next = doc.units.map((u, i) => {
+    let t = catalog.findIndex((d) => d.code === u.code);
+    if (t < 0) {
+      const jet = jets.find((d) => d.code === u.code);
+      if (!jet) throw Error("未识别机型");
+      t =
+        catalog.length +
+        additions.push({ ...jet, shape: "generic", scans: [], ground: false }) -
+        1;
+    }
+    const route = u.route ?? [];
+    if (
+      !xyz(u) ||
+      ![0, 1].includes(u.team) ||
+      !within(u.h, 0, 360) ||
+      !within(u.v, 0, 1500) ||
+      !within(u.phase, 0, 1) ||
+      !Number.isInteger(u.mode) ||
+      !within(u.mode, 0, max(0, (catalog[t]?.scans.length || 0) - 1)) ||
+      !within(u.rcs, 0.01, 1000) ||
+      !Array.isArray(route) ||
+      route.length > 1500 ||
+      !route.every(
+        (p, k) =>
+          xyz(p) &&
+          within(p.sec, 0, 1200) &&
+          p.sec > (k ? route[k - 1].sec : 0),
+      )
+    )
+      throw Error("检查平台 " + letter(i) + " 的坐标、时间与参数");
+    return {
+      t,
+      x: u.x,
+      y: u.y,
+      z: u.z,
+      h: u.h,
+      v: u.v,
+      phase: u.phase,
+      rcs: u.rcs,
+      mode: u.mode,
+      team: u.team,
+      off: !!u.off,
+      route: route.map(({ x, y, z, sec }) => ({ x, y, z, sec })),
+    };
+  });
+  catalog.push(...additions);
+  units = next;
+  sel = Number.isInteger(doc.sel) && units[doc.sel] ? doc.sel : 0;
+  obs = Number.isInteger(doc.obs) && units[doc.obs] ? doc.obs : 1;
+  setSpan(doc.horizon);
+  for (const id of sceneOptions)
+    if (doc.options?.[id] != null) $(id).value = doc.options[id];
+  if (!$("method").value) $("method").value = "client";
+  $("surface").checked = doc.surface !== false;
+  beginScene();
+}
+function beginScene() {
+  time = 0;
+  playing = false;
+  routing = false;
+  zoom = 1;
+  tilt = Math.PI / 2;
+  rot = 0;
+  $("preset").selectedIndex = 6;
+  $("sceneNote").textContent =
+    "自由沙盘 · 鼠标拖动平台，点航线布置转向和爬降。导出可保存当前编组及环境。";
+  sync();
+}
+$("battle").onclick = () => {
+  units = [];
+  for (let side = 0; side < 2; side++)
+    for (let i = 0; i < 4; i++) {
+      const sign = side ? -1 : 1;
+      units.push({
+        ...unit(
+          side ? [10, 7, 2, 12][i] : [11, 6, 0, 8][i],
+          -sign * (48 + (i % 2) * 5),
+          (i - 1.5) * 14,
+          side ? 270 : 90,
+          1.2 + i * 0.7,
+          280,
+        ),
+        team: side,
+        phase: i / 4,
+      });
+    }
+  sel = 0;
+  obs = 4;
+  setSpan(600);
+  $("jam").value = $("clutter").value = $("terrain").value = 0;
+  beginScene();
+};
+$("wing").onclick = () => {
+  if (units.length >= capacity) return;
+  const u = structuredClone(units[sel]);
+  moveRoute(u, u.x + (u.team ? 9 : -9), u.z - 6);
+  u.phase = (u.phase + 0.17) % 1;
+  units.push(u);
+  sel = units.length - 1;
+  routing = false;
+  sync();
+};
+$("side").onchange = () => {
+  units[sel].team = +$("side").value;
+  sync();
+};
+$("span").onchange = () => setSpan(+$("span").value);
+$("route").onclick = () => setRouting(!routing);
+$("undoPoint").onclick = () => {
+  units[sel].route.pop();
+  showRoute();
+  dirty = true;
+};
+$("clearRoute").onclick = () => {
+  units[sel].route = [];
+  setRouting(false);
+};
+for (const id of ["east", "north"])
+  $(id).onchange = () => {
+    const u = units[sel];
+    moveRoute(
+      u,
+      clamp(+$("east").value, -500, 500),
+      clamp(+$("north").value, -500, 500),
+    );
+    showRoute();
+    dirty = true;
+  };
+$("saveScene").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(snapshotScene(), null, 2)], {
+      type: "application/json",
+    }),
+  );
+  a.download = "bomana-battle.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("loadScene").onclick = () => $("sceneFile").click();
+$("sceneFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    loadScene(JSON.parse(await file.text()));
+  } catch (error) {
+    $("sceneNote").textContent = "导入失败 · " + error.message;
+  }
+  e.target.value = "";
+};
+let fsmOwner,
+  stepLog = [];
+function syncMachine() {
+  const u = units[sel],
+    graph = machines[catalog[u.t].fsm] || {};
+  if (fsmOwner?.unit === u && fsmOwner.type === u.t && fsmOwner.mode === u.mode)
+    return;
+  fsmOwner = { unit: u, type: u.t, mode: u.mode };
+  $("machine").replaceChildren(
+    ...Object.keys(graph).map((key) => new Option(key, key)),
+  );
+  if (graph.radarBvrTrack) $("machine").value = "radarBvrTrack";
+  else if (graph.track) $("machine").value = "track";
+  startMachine();
+}
+function activeMachine() {
+  return machines[catalog[units[sel].t].fsm]?.[$("machine").value];
+}
+function startMachine() {
+  const m = activeMachine();
+  const states = new Set(
+    m
+      ? [
+          m[0],
+          ...m[1].flatMap((k) => [transitions[k][1], transitions[k][3]]).flat(),
+        ]
+      : [],
+  );
+  $("state").replaceChildren(
+    ...[...states].filter(Boolean).map((s) => new Option(s, s)),
+  );
+  stepLog = [];
+  renderMachine();
+}
+function renderMachine() {
+  const state = $("state").value,
+    m = activeMachine();
+  $("steps").textContent = m
+    ? stepLog.slice(-6).join("\n")
+    : "此平台无状态配置";
+  const edges = [];
+  for (const id of m?.[1] || []) {
+    const [key, from, trigger, to, calls] = transitions[id];
+    if (from && ![from].flat().includes(state)) continue;
+    const button = document.createElement("button");
+    button.textContent =
+      (trigger || key) +
+      " → " +
+      (to || state || "保持") +
+      "\n" +
+      calls.join(" · ");
+    button.title = key;
+    button.onclick = () => {
+      stepLog.push(state + " › " + (trigger || key) + " › " + (to || state));
+      if (to) $("state").value = to;
+      renderMachine();
+    };
+    edges.push(button);
+  }
+  $("edges").replaceChildren(...edges);
+}
+$("machine").onchange = $("restartFsm").onclick = startMachine;
+$("state").onchange = () => {
+  stepLog = [];
+  renderMachine();
+};
+
+function gainReadout(tx, m) {
+  if (!tx) return "";
+  const notes = ["客户端分窗诊断 · 非检出率"];
+  if (tx.gainControl != null)
+    notes.push("时间增益控制" + (tx.gainControl ? "开" : "关"));
+  if (tx.sideDb != null) notes.push("旁瓣衰减 " + tx.sideDb + " dB");
+  if (tx.rangeWidth > 0 && tx.speedWidth > 0 && tx.doppler) {
+    const w = tx.speedWidth,
+      r = tx.rangeWidth;
+    const windowGain = (x, width, lo, hi, leak) =>
+      axisGain(x - width / 2, x + width / 2, lo, hi, width, leak, 1 / width);
+    const range = windowGain(
+      m.dist * 1000,
+      r,
+      tx.rangeMinM ?? 0,
+      tx.rangeMaxM ?? Infinity,
+      tx.rangeLeak,
+    );
+    const speed = windowGain(m.window.speed, w, ...tx.doppler, tx.speedLeak);
+    notes.push(
+      "矩形窗重叠 " +
+        (100 * combinedGain(range, speed, 1)).toFixed(1) +
+        "%（角度权重取 1，未扣凹口）",
+    );
+  }
+  return notes.join(" · ");
+}
 function at(u, dt = time) {
+  if (u.route?.length) {
+    let lo = 0,
+      hi = u.route.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (u.route[mid].sec <= dt) lo = mid + 1;
+      else hi = mid;
+    }
+    const p = lo ? u.route[lo - 1] : u,
+      q = u.route[lo],
+      start = p.sec || 0,
+      span = q.sec - start;
+    const f = (dt - start) / span,
+      dx = q.x - p.x,
+      dz = q.z - p.z;
+    return {
+      ...u,
+      x: p.x + f * dx,
+      z: p.z + f * dz,
+      y: p.y + clamp(f, 0, 1) * (q.y - p.y),
+      h: dx || dz ? (atan2(dx, dz) / D + 360) % 360 : u.h,
+      v: (hypot(dx, dz) * 1000) / span,
+      climb: dt >= q.sec ? 0 : ((q.y - p.y) * 1000) / span,
+    };
+  }
   return {
     ...u,
     x: u.x + (sin(u.h * D) * u.v * dt) / 1000,
@@ -49,6 +424,9 @@ function unit(t, x, z, h, y = 4, v = 215) {
   };
 }
 function reset() {
+  routing = false;
+  setSpan(100);
+  if ($("preset").selectedIndex === 6) return $("battle").click();
   $("feedback").textContent = "";
   let i = $("preset").selectedIndex;
   units =
@@ -88,6 +466,16 @@ function reset() {
 function sync() {
   const u = units[sel],
     t = radar(u);
+  units.forEach((platform, i) => {
+    platform.team ??= i % 2;
+    colors[i] = teams[platform.team];
+  });
+  $("teams").textContent = teams
+    .map((_, j) => units.filter((o) => o.team === j).length)
+    .join(" × ");
+  $("side").value = u.team;
+  $("pointY").value = Math.round((u.route?.at(-1)?.y ?? u.y) * 1000);
+  syncMachine();
   $("mode").replaceChildren(
     ...catalog[u.t].scans.map(
       (s, i) => new Option(s.label, i, false, i === u.mode),
@@ -125,7 +513,7 @@ function sync() {
     listPlatforms();
   }
   $("model").value = u.t;
-  $("add").disabled = units.length === 6;
+  $("wing").disabled = $("add").disabled = units.length >= capacity;
   $("remove").disabled = units.length <= 2;
   for (let [id, val, str] of [
     ["heading", u.h, u.h + "°"],
@@ -139,6 +527,9 @@ function sync() {
     $(id).disabled = id === "alt" && catalog[u.t].ground;
   }
   const d = catalog[u.t];
+  $("missiles").hidden = !!d.ground;
+  $("missiles").href = (location.protocol === "file:" ? "https://bomana.ruikang.wang" : "") +
+    "/calculator/?aircraft=" + encodeURIComponent(d.code) + "#airCombat";
   $("radar").textContent = letter(sel) + "　" + (d.radar || "未配雷达");
   $("ref").textContent = t
     ? "参考 " +
@@ -184,6 +575,7 @@ function sync() {
       : method() === "proxy"
         ? "自绘模型的轮廓估算，非游戏数据。"
         : "使用固定假设值，未计旋翼和车船反射。";
+  showRoute();
   $("emit").disabled = $("phase").disabled = !t;
   $("emit").textContent = u.off || !t ? "已静默" : "发射中";
   $("emit").classList.toggle("on", !!t && !u.off);
@@ -225,8 +617,7 @@ function change(p) {
     old = at(u);
   Object.assign(u, p);
   let now = at(u);
-  u.x += old.x - now.x;
-  u.z += old.z - now.z;
+  moveRoute(u, u.x + old.x - now.x, u.z + old.z - now.z);
   sync();
 }
 $("mode").onchange = (e) => change({ mode: +e.target.value });
@@ -235,6 +626,7 @@ $("model").onchange = (e) => {
     u = units[sel];
   change({
     t,
+    route: catalog[t].ground ? [] : u.route,
     mode: 0,
     off: false,
     y: catalog[t].ground ? 0 : u.y || 3,
@@ -252,10 +644,20 @@ for (let [id, key] of [
     change({ [key]: key === "rcs" ? 10 ** +e.target.value : +e.target.value });
 $("add").onclick = () => {
   let t = [0, 1, 2, 4, 5, 3].find((t) => !units.some((u) => u.t === t));
+  t ??= units[sel].t;
   let n = units.length;
   obs = sel;
   sel = n;
-  units.push(unit(t, (n - 3) * 8, n % 2 ? 17 : -16, 0, t === 3 ? 1 : 3, 0));
+  units.push(
+    unit(
+      t,
+      ((n % 6) - 3) * 8,
+      (n % 2 ? 17 : -16) + Math.floor(n / 6) * 5,
+      0,
+      t === 3 ? 1 : 3,
+      215,
+    ),
+  );
   sync();
 };
 $("remove").onclick = () => {
@@ -282,7 +684,8 @@ $("over").onclick = () => {
 };
 $("play").onclick = () => {
   $("feedback").textContent = "";
-  if (time === 100) time = 0;
+  if (routing) setRouting(false);
+  if (time === horizon) time = 0;
   playing = !playing;
   dirty = true;
 };
@@ -312,7 +715,16 @@ const pointer = (e) => {
 };
 canvas.onpointerdown = (e) => {
   const [x, y] = pointer(e);
-  let i = hits.findIndex(([a, b]) => hypot(a - x, b - y) < 42);
+  if (routing) return appendPoint(x, y);
+  let i = -1,
+    distance = units.length > 6 ? 22 : 42;
+  hits.forEach(([a, b], k) => {
+    const d = hypot(a - x, b - y);
+    if (d < distance) {
+      i = k;
+      distance = d;
+    }
+  });
   canvas.setPointerCapture(e.pointerId);
   if (i >= 0) {
     if (i !== sel) obs = sel;
@@ -332,8 +744,12 @@ canvas.onpointermove = (e) => {
     tilt = clamp(drag.tilt - b * 0.006, 0.2, Math.PI / 2);
   } else {
     let u = units[sel];
-    u.x = drag.u.x + (a * cos(rot) + (b * sin(rot)) / sin(tilt)) / drag.S;
-    u.z = drag.u.z + (a * sin(rot) - (b * cos(rot)) / sin(tilt)) / drag.S;
+    moveRoute(
+      u,
+      drag.u.x + (a * cos(rot) + (b * sin(rot)) / sin(tilt)) / drag.S,
+      drag.u.z + (a * sin(rot) - (b * cos(rot)) / sin(tilt)) / drag.S,
+    );
+    showRoute();
   }
   dirty = true;
 };
@@ -381,7 +797,17 @@ function unitDraw(u, i) {
   let [X, Y] = hits[i],
     color = colors[i],
     h = u.h * D,
-    sz = min(units.length > 2 ? 96 : 152, W * 0.2, H * 0.32);
+    sz = min(
+      units.length > 6
+        ? i === sel || i === obs
+          ? 52
+          : 30
+        : units.length > 2
+          ? 96
+          : 152,
+      W * 0.2,
+      H * 0.32,
+    );
   let polys = meshFor(u.t)
     .map(([l, ps]) => {
       let pts = ps.map(([x, y, z]) =>
@@ -392,7 +818,7 @@ function unitDraw(u, i) {
     .sort((a, b) => a[2] - b[2]);
   ctx.save();
   ctx.translate(X, Y);
-  let hue = [174, 16, 219, 44, 267, 93][i];
+  let hue = u.team ? 16 : 174;
   for (let [l, p] of polys) {
     const [u, v, w] = p;
     const dx = v[0] - u[0],
@@ -435,6 +861,10 @@ function unitDraw(u, i) {
         );
   }
   if (X < -off || X > W + off || Y < -off || Y > H + off) return;
+  if (units.length > 6 && i !== sel && i !== obs) {
+    textAt(letter(i), X + 10, Y - 8, color);
+    return;
+  }
   const width = clamp(name(i).length * 8 + 23, 119, 180);
   const options = [
     [X - width / 2 + 4, Y - off - 36],
@@ -470,7 +900,12 @@ function unitDraw(u, i) {
   ctx.fillStyle = "#09141ff2";
   ctx.fillRect(x - 4, y - 3, width, 35);
   textAt(name(i), x, y + 10, color, 12);
-  textAt(u.h + "°   " + Math.round(u.y * 1000) + " m", x, y + 25, "#b5c9d4");
+  textAt(
+    Math.round(u.h) + "°   " + Math.round(u.y * 1000) + " m",
+    x,
+    y + 25,
+    "#b5c9d4",
+  );
 }
 function draw(list) {
   let rect = canvas.getBoundingClientRect(),
@@ -487,7 +922,7 @@ function draw(list) {
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (!drag || drag.i < 0) {
-    const bounds = list;
+    const bounds = routing ? units : list;
     const xs = bounds.map((u) => u.x),
       zs = bounds.map((u) => u.z);
     cx = (min(...xs) + max(...xs)) / 2;
@@ -557,7 +992,25 @@ function draw(list) {
   }
   for (let [i, u] of list.entries()) {
     let ground = screen(u.x, 0, u.z),
-      to = at(u, 18);
+      to = at(units[i], time + 18);
+    const original = units[i];
+    if (original.route?.length) {
+      const points = [original, ...original.route].map((p) =>
+        screen(p.x, p.y, p.z),
+      );
+      path(points, colors[i] + (i === sel ? "ca" : "44"), false, 1.4);
+      if (i === sel)
+        points.slice(1).forEach(([x, y], k) => {
+          ctx.fillStyle = colors[i];
+          ctx.fillRect(x - 3, y - 3, 6, 6);
+          textAt(
+            k + 1 + " / " + original.route[k].sec.toFixed(0) + "s",
+            x + 6,
+            y - 5,
+            colors[i],
+          );
+        });
+    }
     path(arc(u, 0.42, 0, 360), colors[i] + "66", true);
     ctx.setLineDash([3, 4]);
     path([hits[i], ground], colors[i] + "90");
@@ -661,14 +1114,14 @@ function overlap() {
     );
   };
   let skipping = check(time);
-  for (let ms = Math.floor(time * 1000) + 2; ms <= 100000; ms += 2) {
+  for (let ms = Math.floor(time * 1000) + 2; ms <= horizon * 1000; ms += 2) {
     if (!check(ms / 1000)) {
       skipping = false;
       continue;
     }
     if (skipping) continue;
     hit = ms;
-    while (ms <= 99998 && check((ms + 2) / 1000)) ms += 2;
+    while (ms <= horizon * 1000 - 2 && check((ms + 2) / 1000)) ms += 2;
     time = (hit + 2 * Math.floor((ms - hit) / 4)) / 1000;
     return notifyResult("双方波束同时相交 · " + time.toFixed(3) + " s");
   }
@@ -766,6 +1219,7 @@ function refresh() {
     : "未配置";
   $("observed").textContent = observedState(activeLog().rows, tx, time);
   $("signals").textContent = signalReport(tx, forward, own.current, own.last);
+  $("gain").textContent = gainReadout(tx, forward);
   $("diagnostics").textContent = tx
     ? [
         "闭合 " + forward.closing.toFixed(1) + " m/s",
@@ -852,16 +1306,81 @@ function refresh() {
     }
   }
   $("table").innerHTML = rows;
+  if ($("matrix").open) scanGrid(list);
 }
+$("matrix").ontoggle = () => {
+  dirty = true;
+};
+let lastGrid;
+function scanGrid(list) {
+  const grid = $("grid"),
+    n = list.length,
+    cells = [];
+  grid.style.gridTemplateColumns = "repeat(" + (n + 1) + ", 24px)";
+  for (let i = -1; i < n; i++)
+    for (let j = -1; j < n; j++) {
+      if (i < 0 || j < 0) {
+        const k = max(i, j);
+        cells.push(
+          k < 0
+            ? "<span></span>"
+            : '<span style="text-align:center;color:' +
+                colors[k] +
+                '">' +
+                letter(k) +
+                "</span>",
+        );
+      } else if (list[i].team === list[j].team) cells.push("<span></span>");
+      else {
+        const m = sample(list[i], list[j], method(), time);
+        const color =
+          m.state === "扫中"
+            ? "#6afada"
+            : m.state === "等待"
+              ? "#487393"
+              : "#1c2e39";
+        cells.push(
+          '<button data-from="' +
+            i +
+            '" data-to="' +
+            j +
+            '" title="' +
+            letter(i) +
+            " → " +
+            letter(j) +
+            " " +
+            m.state +
+            '" style="height:24px;padding:0;background:' +
+            color +
+            ";border-color:" +
+            (i === sel && j === obs ? "white" : "transparent") +
+            '"></button>',
+        );
+      }
+    }
+  const markup = cells.join("");
+  if (lastGrid !== markup) {
+    grid.innerHTML = markup;
+    lastGrid = markup;
+  }
+}
+$("grid").onclick = (e) => {
+  if (!e.target.hasAttribute("data-from")) return;
+  sel = +e.target.dataset.from;
+  obs = +e.target.dataset.to;
+  playing = false;
+  routing = false;
+  sync();
+};
 let last = 0;
 function frame(now) {
   if (playing) {
     time = min(
-      100,
+      horizon,
       time + min(0.1, (now - last) / 1000) * Number($("speed").value),
     );
     dirty = true;
-    if (time === 100) playing = false;
+    if (time === horizon) playing = false;
   }
   last = now;
   if (dirty) {
@@ -878,7 +1397,11 @@ for (const id of ["terrain", "surface", "clutter", "jam", "start", "duration"])
 $("trials").oninput = $("positives").oninput = measured;
 $("events").onclick = (e) => {
   const r = e.target.getBoundingClientRect();
-  time = clamp((100 * (e.clientX - r.left - 39)) / (r.width - 44), 0, 100);
+  time = clamp(
+    (horizon * (e.clientX - r.left - 39)) / (r.width - 44),
+    0,
+    horizon,
+  );
   playing = false;
   dirty = true;
 };

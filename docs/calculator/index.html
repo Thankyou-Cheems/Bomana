@@ -376,6 +376,23 @@
 
         <section class="tool-panel air-combat" id="airCombat" aria-labelledby="air-title">
           <header class="tool-panel-head"><p class="hangar-kicker">AIR-TO-AIR · ENCOUNTER LAB</p><h2 id="air-title"><span data-i18n="page.theMissileIsStillTrackingWhatNext">来弹还在跟，下一步怎么飞？</span></h2><p><span data-i18n="page.compareContinuedBeamingTurningColdAndChangingTheManeuver">比较持续 39、转冷与改变机动平面。输入当前来弹状态，查看它需要怎样修正交会。</span></p></header>
+          <div class="aam-deck">
+            <div class="aam-filter">
+              <label><span data-i18n="aam.carrier">按载机筛选 A</span><select id="aamCarrier"><option value="" data-i18n="aam.all">全部载机</option></select></label>
+              <label><span data-i18n="aam.guide">制导</span><select id="aamKind"><option value="">ALL</option><option value="radar_active">ARH</option><option value="radar_semi_active">SARH</option><option value="ir">IR</option><option value="saclos">SACLOS</option><option value="unknown">—</option></select></label>
+              <label><span data-i18n="aam.find">搜索弹型</span> <output id="aamCount"></output><input id="aamQuery" type="search" placeholder="PL-12 / R-77 / AIM-120"></label>
+            </div>
+            <div id="aamBody">
+              <div class="aam-pair"><label>A<select id="aamA"></select></label><label>B<select id="aamB"></select></label></div>
+              <div class="aam-columns">
+                <canvas id="aamPreview" aria-label="A / B · 3D"></canvas>
+                <div id="aamStats"></div>
+              </div>
+              <p data-i18n="aam.help">拖动旋转，双击复位。弹长和直径同尺度，翼面为示意。默认挂载与弹射变体分列。</p>
+              <details><summary data-i18n="aam.fit">A 的适配载机</summary><p id="aamFit"></p></details>
+            </div>
+            <p id="aamNote" role="status"></p>
+          </div>
           <p class="workflow-callout"><span data-i18n="workflow.airBoundary">游戏机动对照实验：速度保持不变，不含气动耗能和引信。结果不能当作实战脱靶距离、生存概率或不可逃逸区。</span></p><p id="airSource" class="tool-source" role="status"><span data-i18n="page.loadingRadarMissileParameters">正在载入雷达弹参数…</span></p>
           <p class="workflow-callout"><a href="/calculator/radar-lab.html">RADAR LAB · RCS 3D ↗</a></p>
           <div class="air-workspace">

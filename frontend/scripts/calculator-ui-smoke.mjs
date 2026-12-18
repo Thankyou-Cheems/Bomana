@@ -423,7 +423,13 @@ try {
 
   await tool("airCombat");
   // Air-to-air: actual encounter inputs, model boundaries, replay and ARH/SARH distinction.
-  assert.equal(await page.locator("#airWeapon option").count(), 10);
+  assert.equal(await page.locator("#airWeapon option").count(), 108);
+  await page.locator("#aamQuery").fill("PL10");
+  assert.equal(await page.locator("#aamA").inputValue(), "cn_pl10");
+  assert.equal(await page.locator("#airForm").isVisible(), false);
+  await page.locator("#aamQuery").fill("");
+  await page.locator("#aamA").selectOption("us_aim_120a");
+  assert.equal(await page.locator("#airWeapon").inputValue(), "us_aim_120a");
   assert.match(await text("#airResult"), /<5 m/);
   assert.equal(await page.locator("#airCompare button").count(), 3);
   assert.equal(await page.locator("#airPlot svg").count(), 1);

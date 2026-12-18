@@ -44,7 +44,7 @@ function eventsFor(a, b, method, env, seed) {
     variance = 0;
   const memory =
     tx.memory ?? tx.period * radarGlobals.radarDetectedTargetActivityTimeMult;
-  for (let n = Math.floor(start / stride); n * stride - start <= 100; n++) {
+  for (let n = Math.floor(start / stride); n * stride - start <= horizon; n++) {
     const begin = n * stride - start;
     let t = begin + stride / 2;
     const row = n % tx.bars;
@@ -58,7 +58,7 @@ function eventsFor(a, b, method, env, seed) {
       );
       t = begin + sweepFraction(row, f) * stride;
     }
-    if (t < 0 || t > 100) continue;
+    if (t < 0 || t > horizon) continue;
     const u = at(a, t),
       v = at(b, t),
       m = sample(u, v, method, t, env);
@@ -114,7 +114,7 @@ function trace(i, j, m) {
     duration: +$("duration").value,
   };
   const key = i + "-" + j;
-  const sig = JSON.stringify([units[i], units[j], env, method()]);
+  const sig = JSON.stringify([units[i], units[j], env, method(), horizon]);
   let entry = historyCache.get(key);
   if (entry?.sig !== sig) {
     entry = {
@@ -157,7 +157,7 @@ function drawEvents(forward, reverse) {
   c.scale(d, d);
   const w = graph.clientWidth,
     left = 39,
-    scale = (w - left - 5) / 100;
+    scale = (w - left - 5) / horizon;
   if (+$("jam").value) {
     c.fillStyle = "#fcaa6233";
     c.fillRect(
@@ -230,6 +230,7 @@ const fieldLogs = new Map();
 const blankLog = { rows: [], text: "" };
 function scenarioKey() {
   return JSON.stringify([
+    horizon,
     sel,
     obs,
     units[sel],
@@ -255,6 +256,8 @@ function populateCounts(rows) {
   const names = { N: "对照", C: "杂波", P: "多径", J: "干扰", X: "未分组" };
   const summary = [];
   if (trials.some((e) => e.group)) {
+    const clean = trials.filter((e) => e.group === "N");
+    const baseline = clean.filter((e) => e.type !== "M").length / clean.length;
     for (const [id, label] of Object.entries(names)) {
       const group = trials.filter((e) => (e.group || "X") === id);
       if (!group.length) continue;
@@ -266,7 +269,12 @@ function populateCounts(rows) {
           "/" +
           group.length +
           " · " +
-          interval95(k, group.length),
+          interval95(k, group.length) +
+          (clean.length && ["C", "P", "J"].includes(id)
+            ? " · 相对对照 " +
+              ((k / group.length - baseline) * 100).toFixed(1) +
+              " 个百分点"
+            : ""),
       );
     }
   }
@@ -281,7 +289,7 @@ function applyLog(text) {
       .match(
         /^(\d+(?:\.\d+)?)\s*[,，\s]\s*([HMLAVDUR])(?:\s*[,，\s]\s*([NCPJ]))?$/i,
       );
-    if (!match || +match[1] > 100 || +match[1] <= (rows.at(-1)?.t ?? -1)) {
+    if (!match || +match[1] > horizon || +match[1] <= (rows.at(-1)?.t ?? -1)) {
       $("logState").textContent =
         "第 " + (rows.length + 1) + " 行格式或时间有误，原记录未变。";
       return;

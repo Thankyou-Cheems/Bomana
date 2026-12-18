@@ -4,9 +4,10 @@ const D = Math.PI / 180,
 const radar = (u) => catalog[u.t].scans[u.mode] ?? null;
 const wrap = (v) => (((v % 360) + 540) % 360) - 180;
 const displayArea = (x) => x.toFixed(x < 1 ? 3 : 2);
-function mesh(t) {
+function airframeMesh({ length, span, shape }) {
+  const { sin, cos } = Math,
+    D = Math.PI / 180;
   const faces = [],
-    { length, span, shape } = catalog[t],
     w = length ? (span / length) * 0.5 : 0.5;
   function face(l, ...v) {
     faces.push([l, v]);
@@ -250,7 +251,7 @@ function mesh(t) {
         );
       }
     }
-  } else if (t === 3) {
+  } else if (shape === "heli") {
     hull(
       0,
       0,
@@ -271,7 +272,7 @@ function mesh(t) {
     box(0, 0.087, -0.45, 0.012, 0.068, 0.04, 70);
     box(0, 0.19, 0.03, 0.05, 0.024, 0.05, 33);
   } else {
-    if (t === 4) {
+    if (shape === "ground") {
       box(0, 0, 0, 0.21, 0.09, 0.4, 58);
       for (let i of [-1, 1]) box(0.208 * i, -0.04, 0, 0.048, 0.083, 0.43, 28);
       for (let i of [-1, 1]) box(0.076 * i, 0.2, 0.26, 0.012, 0.012, 0.24, 75);
@@ -290,7 +291,7 @@ function mesh(t) {
       );
       box(0, 0.067, 0.22, 0.041, 0.03, 0.05, 70);
     }
-    const s = t === 4 ? 1 : 0.38;
+    const s = shape === "ground" ? 1 : 0.38;
     box(0, 0.13 * s + 0.045, -0.04, 0.142 * s, 0.08 * s, 0.17 * s, 64);
     box(0, 0.29 * s + 0.045, -0.12, 0.016 * s, 0.12 * s, 0.016 * s, 50);
     box(0, 0.38 * s + 0.045, -0.12, 0.145 * s, 0.057 * s, 0.018 * s, 76);
@@ -299,7 +300,7 @@ function mesh(t) {
 }
 const meshes = [];
 function meshFor(i) {
-  return (meshes[i] ??= mesh(i));
+  return (meshes[i] ??= airframeMesh(catalog[i]));
 }
 function profile(t, N = 192, steps = 72) {
   const cv = document.createElement("canvas");
@@ -373,6 +374,13 @@ function reflection(tx, target, env) {
     hi === lo ? x : x + (y - x) * clamp((agl - lo) / (hi - lo), 0, 1);
   return { agl, echo, offset: 2 * agl * echo };
 }
+function axisGain(low, high, left, right, width, leak, scale = 1) {
+  const overlap = clamp(min(high, right) - max(low, left), 0, width);
+  return (overlap + (width - overlap) * leak) * scale;
+}
+function combinedGain(range, speed, angle) {
+  return angle * range * speed;
+}
 function velocityWindow(signal, closing, ground, elevation) {
   const raw = closing - (signal.beamRelative ? ground : 0);
   const speed = signal.absolute ? Math.abs(raw) : raw;
@@ -400,8 +408,11 @@ function sample(a, b, method = "client", seconds = 0, env = surfaceSettings()) {
   const reach = tx ? min(tx.cap, tx.km * (sigma / tx.ref) ** 0.25) : 0;
   const beam = sweep(a, seconds);
   const closing =
-    (a.v * cos(bearing * D) + b.v * cos(aspect * D)) * cos(elevation * D);
-  const ground = a.v * cos(bearing * D) * cos(elevation * D);
+    (a.v * cos(bearing * D) + b.v * cos(aspect * D)) * cos(elevation * D) +
+    ((a.climb || 0) - (b.climb || 0)) * sin(elevation * D);
+  const ground =
+    a.v * cos(bearing * D) * cos(elevation * D) +
+    (a.climb || 0) * sin(elevation * D);
   const window = tx ? velocityWindow(tx, closing, ground, elevation) : null;
   const speed = window?.speed;
   const shape = catalog[b.t].shape;
@@ -463,7 +474,7 @@ function observe(a, b, method, seconds) {
       const x = at(a, when),
         y = at(b, when);
       const f = clamp(
-        (wrap(atan2(y.x - x.x, y.z - x.z) / D - a.h) / tx.width + 1) / 2,
+        (wrap(atan2(y.x - x.x, y.z - x.z) / D - x.h) / tx.width + 1) / 2,
         0,
         1,
       );

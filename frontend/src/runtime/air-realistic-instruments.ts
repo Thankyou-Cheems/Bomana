@@ -1,3 +1,4 @@
+import { airframeMesh } from "./airframe.js";
 import type { EditionSnapshot } from "./runtime-types";
 import type { BasemapPainter } from "./basemap-painter";
 import { AirMapAutoRange, airMapAircraftAngle, airMapMarker, airMapOffset, airMapRings, airRealisticSituation } from "./air-realistic-model";
@@ -382,9 +383,49 @@ export class AirRealisticInstruments {
         ctx.strokeStyle = "#ffe16a"; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
       }
       ctx.save(); ctx.translate(cx, cy); ctx.rotate((this.#headingUp ? 0 : snapshot.flight.headingDeg) * Math.PI / 180);
-      ctx.fillStyle = "#eff9ff"; ctx.strokeStyle = "#062131"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(0, 3); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      drawOwnship(ctx, snapshot.flight.aircraft || "", landing?.attitude?.rollDeg ?? 0);
+      ctx.restore();
     } else { ctx.fillStyle = "#e6c38c"; ctx.fillText(situation.reason, cx, cy); }
     ctx.textAlign = "start";
   }
+}
+
+let ownship: { code: string; faces: ReturnType<typeof airframeMesh> } | undefined;
+function drawOwnship(ctx: CanvasRenderingContext2D, code: string, roll: number) {
+  if (ownship?.code !== code) {
+    const id = code.toLowerCase().replace(/[\s_-]/g, "");
+    const shape = /^f117/.test(id) ? "nighthawk" : /^f35/.test(id) ? "lightning"
+      : /^j35/.test(id) ? "falcon" : /^f15/.test(id) ? "eagle"
+      : /^(ef2000|rafale|jas39|j10)/.test(id) ? "canard"
+      : /^(mirage|mig21)/.test(id) ? "delta" : /^(su|mig29|f14|f18|fa18)/.test(id) ? "twin"
+      : /^(ah64|mi24|ka5)/.test(id) ? "heli" : "single";
+    ownship = { code, faces: airframeMesh({ shape, length: shape === "heli" ? 0 : 1, span: 0.76 }) };
+  }
+  const bank = Math.max(-50, Math.min(50, roll)) * Math.PI / 180;
+  const c = Math.cos(bank), s = Math.sin(bank);
+  const faces = ownship.faces.map(([light, points]) => {
+    let depth = 0;
+    const projected = points.map(([x, y, z]) => {
+      const up = y * c - x * s;
+      depth += up;
+      return [26 * (x * c + y * s), -26 * (z * .94 + up * .34)] as const;
+    });
+    return { light, projected, depth: depth / points.length };
+  }).sort((a, b) => a.depth - b.depth);
+  ctx.lineJoin = "round";
+  for (const outline of [true, false]) {
+    ctx.lineWidth = outline ? 3 : .6;
+    for (const face of faces) {
+      ctx.beginPath();
+      face.projected.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+      ctx.strokeStyle = outline ? "#041923" : "hsl(174 76% " + (39 + face.light * .61) + "%)";
+      if (!outline) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -2); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(-3, -13); ctx.lineTo(3, -13); ctx.fill();
 }

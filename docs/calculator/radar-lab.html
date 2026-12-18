@@ -645,9 +645,21 @@
         letter-spacing: 1px;
       }
     }
+    .ops,.coords {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+    .ops > *, .coords input, #machine, #state {width:100%;min-width:0;padding:7px 3px;font-size:12px}
+    .coords label {display:block;margin:0;color:#9cb2bd;font-size:11px}
+    .coords input {display:block;background:#091820;border:1px solid #324751;color:#cae7ef;margin-top:4px}
+    #teams,#routeInfo,#steps {color:#77ded0}
+    #steps,#edges button {white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;line-height:1.55}
+    #edges button {width:100%;margin-top:5px;font-size:12px}
+    #fleet {max-height:130px;overflow:auto}
+    #battle,#route.on {border-color:#73d7ca;color:#80eed9;background:#163534}
+    #sandbox p {line-height:1.5;margin:7px 0}
+    #sceneFile {display:none}
+    #machine {margin-bottom:6px}
   </style>
   <header>
-    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　05</small>
+    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　06</small>
     <div class="grow"></div>
     <em>免费 · 离线</em><small>WT 2.63.0.20</small
     ><button id="environment">环境</button><button id="library">RCS 图鉴</button
@@ -662,7 +674,7 @@
           <option>三机编队</option>
           <option selected>F-35A × 歼-35</option>
           <option>四机混合编队</option>
-          <option>低空多径与干扰</option></select
+          <option>低空多径与干扰</option><option>空历 · 自由沙盘</option></select
         ><button id="overlap" title="从当前时刻查找双向波束同时相交的画面">
           同时扫中</button
         ><button id="iso">斜视</button><button id="over">俯视</button>
@@ -702,7 +714,7 @@
           <option value="0.25">¼×</option>
           <option selected value="1">1×</option>
           <option value="4">4×</option>
-          <option value="10">10×</option>
+          <option value="10">10×</option><option value="30">30×</option>
         </select>
       </footer>
       <div class="small" style="padding: 4px 20px; color: #ebbe79">
@@ -713,10 +725,45 @@
     </section>
     <aside>
       <div class="row">
-        <h3 style="margin: 0" class="grow">场景平台</h3>
+        <h3 style="margin: 0" class="grow">作战编组</h3>
         <button id="remove">移除</button><button id="add">＋ 平台</button>
       </div>
       <div id="fleet"></div>
+      <details id="sandbox" open>
+        <summary>空历沙盘　<span id="teams"></span></summary>
+        <div class="ops">
+          <button id="battle">新建空历</button>
+          <select id="side" aria-label="阵营"><option value="0">蓝方</option><option value="1">红方</option></select>
+          <button id="wing">＋ 僚机</button>
+          <button id="route">绘制航线</button>
+          <button id="undoPoint">撤回航点</button>
+          <button id="clearRoute">清空航线</button>
+        </div>
+        <div class="coords">
+          <label>东 km<input type="number" id="east" min="-500" max="500" step=".1"></label>
+          <label>北 km<input type="number" id="north" min="-500" max="500" step=".1"></label>
+          <label>航点 m<input type="number" id="pointY" min="0" max="20000" step="100"></label>
+        </div>
+        <p id="routeInfo" class="small"></p>
+        <div class="ops">
+          <select id="span" aria-label="时长"><option value="100">100 秒</option><option value="600">10 分钟</option><option value="1200">20 分钟</option></select>
+          <button id="saveScene">导出场景</button><button id="loadScene">导入场景</button>
+          <input hidden type="file" accept=".json" id="sceneFile">
+        </div>
+        <p class="small" id="sceneNote">拖动模型布置起点。设置航点高度后，点绘制航线再点地图。场景文件可带分时坐标。</p>
+      </details>
+      <details id="matrix">
+        <summary>全场扫描 · 瞬时交叉表</summary>
+        <p class="small">行发射，列接收。亮青为扫中，灰蓝为等待，暗色为不可见。点击格子查看该对平台。</p>
+        <div style="overflow:auto;max-height:240px"><div id="grid" style="display:grid;gap:2px;width:max-content"></div></div>
+      </details>
+      <details id="states">
+        <summary>锁定状态机 · 配置推演</summary>
+        <p class="small">按客户端配置逐步选择事件。每个子系统可独立重演，事件由你输入。探测结果与指令触发条件仍需实测。</p>
+        <select id="machine" aria-label="子系统"></select>
+        <div class="row"><select id="state" aria-label="起始状态"></select><button id="restartFsm">复位</button></div>
+        <div id="edges"></div><p class="small" id="steps"></p>
+      </details>
       <details id="settings">
         <summary>环境与探测 · 双向重演</summary>
         <p id="limits" class="small"></p>
@@ -762,6 +809,7 @@
         <p class="small">
           有显式曲线时按平面离地高度修正回波位置。两种丢失率由你设定，杂波仅用于启用地杂波的下视信号，干扰窗口作用于双向。
         </p>
+        <p id="gain" class="small"></p>
         <p id="diagnostics" class="small"></p>
         <div
           id="signals"
@@ -905,6 +953,7 @@
       <hr />
       <div class="row">
         <h3 id="radar" style="margin: 0"></h3>
+        <a id="missiles" style="color:#72dcce" target="_blank" rel="noopener">空空弹 ↗</a>
         <select aria-label="收发配置" id="mode"></select>
       </div>
       <div class="small" id="ref"></div>
