@@ -297,7 +297,10 @@ function mesh(t) {
   }
   return faces;
 }
-const meshes = catalog.map((_, i) => mesh(i));
+const meshes = [];
+function meshFor(i) {
+  return (meshes[i] ??= mesh(i));
+}
 function profile(t, N = 192, steps = 72) {
   const cv = document.createElement("canvas");
   cv.width = cv.height = N;
@@ -305,7 +308,7 @@ function profile(t, N = 192, steps = 72) {
   return Array.from({ length: steps }, (_, i) => {
     let a = (i * 2 * Math.PI) / steps;
     ctx.clearRect(0, 0, N, N);
-    for (const [, ps] of meshes[t]) {
+    for (const [, ps] of meshFor(t)) {
       ctx.beginPath();
       for (let [x, y, z] of ps)
         ctx.lineTo(
@@ -341,13 +344,16 @@ function section(u, aspect, method, elevation = 0) {
   if (method === "client" && d.length) return bodyArea(d, aspect, elevation);
   return u.rcs * (method === "proxy" ? factor(u.t, aspect) : 1);
 }
+function sweepFraction(row, f) {
+  return !radarGlobals.radarScanPatternsBarsOneWay && row % 2 ? 1 - f : f;
+}
 function sweep(a, seconds) {
   const tx = radar(a);
   if (!tx || a.off) return null;
   const phase = (seconds / tx.period + a.phase) % 1,
     row = Math.floor(phase * tx.bars),
     fraction = phase * tx.bars - row;
-  const x = row % 2 ? 1 - fraction : fraction;
+  const x = sweepFraction(row, fraction);
   const elevation = clamp((row - (tx.bars - 1) / 2) * tx.step, ...tx.elevation);
   return { phase, row, elevation, az: (2 * x - 1) * tx.width };
 }
@@ -364,16 +370,25 @@ function sample(a, b, method = "client", seconds = 0) {
   const sigma = section(b, aspect, method, elevation);
   const reach = tx ? min(tx.cap, tx.km * (sigma / tx.ref) ** 0.25) : 0;
   const beam = sweep(a, seconds);
+  const closing =
+    (a.v * cos(bearing * D) + b.v * cos(aspect * D)) * cos(elevation * D);
+  const speed = tx?.absolute ? Math.abs(closing) : closing;
+  const shape = catalog[b.t].shape;
   let state = "等待";
   if (!tx) state = "未配置";
   else if (!beam) state = "静默";
   else if (d < 0.001) state = "垂直重叠";
   else if (
+    (shape === "ground" && tx.land === false) ||
+    (shape === "ship" && tx.sea === false) ||
+    (!catalog[b.t].ground && tx.air === false) ||
     (tx.key === "ATM" && catalog[b.t].ground) ||
     (["GTM", "MTI"].includes(tx.key) && !catalog[b.t].ground)
   )
     state = "模式外";
   else if (Math.abs(bearing) > tx.width) state = "方位外";
+  else if (tx.doppler && (speed < tx.doppler[0] || speed > tx.doppler[1]))
+    state = "速度外";
   else if (dist < tx.minRange) state = "近界内";
   else if (dist > min(tx.maxRange, reach)) state = "超距";
   else if (
@@ -389,7 +404,17 @@ function sample(a, b, method = "client", seconds = 0) {
     Math.abs(elevation - beam.elevation) <= tx.beam[1]
   )
     state = "扫中";
-  return { dist, bearing, aspect, elevation, sigma, reach, state, beam };
+  return {
+    closing,
+    dist,
+    bearing,
+    aspect,
+    elevation,
+    sigma,
+    reach,
+    state,
+    beam,
+  };
 }
 function observe(a, b, method, seconds) {
   const now = sample(at(a, seconds), at(b, seconds), method, seconds);
@@ -408,7 +433,9 @@ function observe(a, b, method, seconds) {
         0,
         1,
       );
-      when = (n + (n % 2 ? 1 - f : f)) * stride - a.phase * tx.period;
+      when =
+        (n + sweepFraction(((n % tx.bars) + tx.bars) % tx.bars, f)) * stride -
+        a.phase * tx.period;
     }
     if (when < 0 || when > seconds || seconds - when > tx.period) continue;
     if (sample(at(a, when), at(b, when), method, when).state === "扫中")

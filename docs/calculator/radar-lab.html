@@ -588,27 +588,68 @@
       }
     }
     header {
-      background: repeating-linear-gradient(115deg,transparent 0 12px,#aabdc307 12px 16px),
-        linear-gradient(100deg,#27373d,#0f1a21 72%);
+      background:
+        repeating-linear-gradient(
+          115deg,
+          transparent 0 12px,
+          #aabdc307 12px 16px
+        ),
+        linear-gradient(100deg, #27373d, #0f1a21 72%);
       box-shadow: inset 4px 0 #ffb748;
     }
-    header b:before { color: #ffb748; }
-    header small, h3 { font: 700 15px/1.25 var(--callsign); letter-spacing: .07em; }
-    h3 { border-left: 3px solid #ffb748; padding-left: 8px; }
-    button, select, #fleet button { border-radius: 3px; }
-    #play, #overlap:hover { background: #ffbd54; color: #172126; border-color: #ffcb78; font-weight: 700; }
-    #play:hover { background: #ffd58e; }
-    #overlap { border-color: #b28c52; color: #ffcb78; }
-    :focus-visible { outline: 2px solid #ffcb78; outline-offset: 2px; }
-    em, output, strong, .hud, input[type="number"] { font-family: var(--instrument); }
+    header b:before {
+      color: #ffb748;
+    }
+    header small,
+    h3 {
+      font: 700 15px/1.25 var(--callsign);
+      letter-spacing: 0.07em;
+    }
+    h3 {
+      border-left: 3px solid #ffb748;
+      padding-left: 8px;
+    }
+    button,
+    select,
+    #fleet button {
+      border-radius: 3px;
+    }
+    #play,
+    #overlap:hover {
+      background: #ffbd54;
+      color: #172126;
+      border-color: #ffcb78;
+      font-weight: 700;
+    }
+    #play:hover {
+      background: #ffd58e;
+    }
+    #overlap {
+      border-color: #b28c52;
+      color: #ffcb78;
+    }
+    :focus-visible {
+      outline: 2px solid #ffcb78;
+      outline-offset: 2px;
+    }
+    em,
+    output,
+    strong,
+    .hud,
+    input[type="number"] {
+      font-family: var(--instrument);
+    }
     @media (max-width: 680px) {
-      header b { font-size: 19px; letter-spacing: 1px; }
+      header b {
+        font-size: 19px;
+        letter-spacing: 1px;
+      }
     }
   </style>
   <header>
-    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　03</small>
+    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　04</small>
     <div class="grow"></div>
-    <em>免费 · 离线</em><small>WT 2.63.0.15</small
+    <em>免费 · 离线</em><small>WT 2.63.0.20</small
     ><button id="environment">环境</button><button id="library">RCS 图鉴</button
     ><button id="reset">重置</button>
   </header>
@@ -665,7 +706,8 @@
         </select>
       </footer>
       <div class="small" style="padding: 4px 20px; color: #ebbe79">
-        模拟检出 / 照射 · 高点检出，短点漏检，橙色为干扰段。扫中不等于锁定。
+        通过 / 照射 ·
+        高点通过估算条件，短点未通过，橙色为人工干扰段。实测标记在第一行上沿。
       </div>
       <div id="table"></div>
     </section>
@@ -679,8 +721,7 @@
         <summary>环境与探测 · 双向重演</summary>
         <p id="limits" class="small"></p>
         <div class="row">
-          <label><input id="surface" type="checkbox" checked />多径</label
-          ><label><input id="lock" type="checkbox" checked />模拟锁定</label>
+          <label><input id="surface" type="checkbox" checked />多径</label>
         </div>
         <label
           >地面海拔<input
@@ -691,14 +732,14 @@
             id="terrain" /><output></output
         ></label>
         <label
-          >地杂波<input
+          >杂波丢失率<input
             type="range"
             min="0"
             max="100"
             id="clutter" /><output></output
         ></label>
         <label
-          >干扰强度<input
+          >干扰丢失率<input
             type="range"
             min="0"
             max="100"
@@ -719,9 +760,32 @@
             id="duration" /><output></output
         ></label>
         <p class="small">
-          按平坦地面估算离地高度，低于地面按零处理。地杂波仅作用于启用该项的下视模式。干扰作用于双方。改动后按新场景从头重算。
+          多径按平面离地高度标记，未标定衰减。两种丢失率由你设定，杂波仅用于启用地杂波的下视信号，干扰窗口作用于双向。
         </p>
-        <h4>游戏实测 · 手动统计</h4>
+        <p id="diagnostics" class="small"></p>
+        <h4 id="direction">实测记录</h4>
+        <p class="small">
+          仅记录独立照射，H 检出，M 漏检，L
+          检出且锁定。每行填秒数和事件，时间递增。记录按方向和场景分开，刷新后清空。
+        </p>
+        <textarea
+          id="logRows"
+          rows="3"
+          placeholder="秒数,事件"
+          aria-label="游戏观测记录"
+          style="
+            width: 100%;
+            background: #0a141c;
+            color: inherit;
+            font: 13px var(--instrument);
+            border: 1px solid var(--line);
+          "
+        ></textarea>
+        <div class="row">
+          <button id="applyLog">载入时间轴</button><small id="logState"></small>
+        </div>
+        <p id="observed" class="small"></p>
+        <h4>检出统计 · 可单独填写</h4>
         <div class="row">
           <input
             id="trials"
@@ -741,6 +805,20 @@
           同一条件下每次独立照射计一次。数据只在本页统计，不参与模拟。
         </p>
       </details>
+      <input
+        type="search"
+        id="findModel"
+        placeholder="查机型、陆基、舰载或雷达编号"
+        aria-label="查找平台"
+        style="
+          background: #0b161e;
+          color: inherit;
+          width: 100%;
+          padding: 8px;
+          border: 1px solid var(--line);
+          margin-bottom: 6px;
+        "
+      />
       <div class="row">
         <select id="model" aria-label="平台型号"></select
         ><button id="turn">转向 90°</button>
@@ -821,10 +899,10 @@
         </p>
         <p>
           默认优先 TWS
-          多目标搜索，无对应配置则采用可用搜索模式。参考距离按截面积比的四次根缩放。扫描模拟按配置周期、行数和水平往复线性插值，width
-          暂按半宽，半灵敏度角用于近似波束边界。一次波束中心交越算一次照射。默认按距离余量给出
-          50% 至 100%
-          的假设检出率，再按多径、地杂波及干扰衰减。固定随机序列用于回放。两次有效回波确认航迹，可跟踪的模式显示模拟锁定，漏检后外推，超时失跟。未按真实对局标定，未模拟完整单目标跟踪波形。
+          多目标搜索。参考距离取截面积比的四次根缩放。扫描按客户端单向行标志、周期和行数推演，width
+          暂按半宽。以波束中心交越计数，速度窗按视线闭合速度估算。主瓣凹口宽度和散射曲线只供对照。
+          通过条件不代表游戏检出。未用任意概率曲线或连续两次命中自动判锁。锁定需在捕获状态下检出目标，捕获扫描结束仍未检出则返回搜索。仅有实测
+          L 事件才标记锁定。
         </p>
       </details>
     </aside>

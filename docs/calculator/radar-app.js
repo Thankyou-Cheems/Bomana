@@ -71,8 +71,7 @@ function reset() {
   if (i === 5) units[0].mode = 1;
   $("terrain").value = 0;
   $("surface").checked = true;
-  $("lock").checked = true;
-  $("clutter").value = 45;
+  $("clutter").value = 0;
   $("jam").value = i === 5 ? 95 : 0;
   $("start").value = 15;
   $("duration").value = 12;
@@ -117,6 +116,14 @@ function sync() {
       i === sel ? [] : [new Option(name(i), i, false, i === obs)],
     ),
   );
+  if (
+    $("findModel").value ||
+    !$("model").options.length ||
+    !$("model").querySelector(`option[value="${u.t}"]`)
+  ) {
+    $("findModel").value = "";
+    listPlatforms();
+  }
   $("model").value = u.t;
   $("add").disabled = units.length === 6;
   $("remove").disabled = units.length <= 2;
@@ -183,7 +190,22 @@ function sync() {
   dirty = true;
 }
 const method = () => $("method").value;
-$("model").replaceChildren(...catalog.map((t, i) => new Option(t.name, i)));
+const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
+function listPlatforms() {
+  const q = normalize($("findModel").value);
+  const choices = [];
+  for (const [i, t] of catalog.entries()) {
+    const label = t.name + (t.scans.length ? "" : " · 仅目标");
+    if (
+      i === units[sel].t ||
+      !q ||
+      normalize([label, t.code, t.radar, t.sensor].join(" ")).includes(q)
+    )
+      choices.push(new Option(label, i, false, i === units[sel].t));
+  }
+  $("model").replaceChildren(...choices);
+}
+$("findModel").oninput = listPlatforms;
 $("phase").oninput = (e) => change({ phase: +e.target.value / 100 });
 $("emit").onclick = () => change({ off: !units[sel].off });
 $("fleet").onclick = (e) => {
@@ -360,7 +382,7 @@ function unitDraw(u, i) {
     color = colors[i],
     h = u.h * D,
     sz = min(units.length > 2 ? 96 : 152, W * 0.2, H * 0.32);
-  let polys = meshes[u.t]
+  let polys = meshFor(u.t)
     .map(([l, ps]) => {
       let pts = ps.map(([x, y, z]) =>
         project(x * cos(h) + z * sin(h), y, z * cos(h) - x * sin(h), sz),
@@ -713,6 +735,7 @@ function refresh() {
   let list = units.map((u) => at(u)),
     v = observe(units[obs], units[sel], method(), time),
     forward = observe(units[sel], units[obs], method(), time);
+  syncObservation();
   const own = trace(sel, obs, forward),
     other = trace(obs, sel, v);
   $("compare").innerHTML =
@@ -721,13 +744,42 @@ function refresh() {
   const tx = radar(units[sel]);
   $("limits").textContent = tx
     ? "多径 " +
-      (tx.multipath ? tx.multipath[2] + " m" : "未配置") +
+      (tx.multipath
+        ? tx.multipath[2] + " m"
+        : "继承候选 " + radarGlobals.radarAntipodEffect[2] + " m") +
       " · 地杂波 " +
       (tx.clutter ? "开启" : "关闭") +
       " · " +
-      (tx.memory ? "TWS 保留 " + tx.memory + " s" : "模拟保留 1.5 周期") +
-      (tx.track ? "" : " · 仅搜索")
+      (tx.memory
+        ? "TWS 保留 " + tx.memory + " s"
+        : "回显估计 " +
+          (
+            tx.period * radarGlobals.radarDetectedTargetActivityTimeMult
+          ).toFixed(2) +
+          " s") +
+      (tx.track
+        ? (tx.acquire ? " · 捕获扫描 " + tx.acquire + " s" : "") +
+          (tx.coast ? " · 跟踪外推 " + tx.coast + " s" : "")
+        : " · 未接入锁定")
     : "未配置";
+  $("observed").textContent = observedState(activeLog().rows, tx, time);
+  $("diagnostics").textContent = tx
+    ? [
+        "闭合 " + forward.closing.toFixed(1) + " m/s",
+        tx.doppler
+          ? (tx.absolute ? "绝对值窗 " : "速度窗 ") +
+            tx.doppler.join(" … ") +
+            " m/s"
+          : "",
+        tx.notch ? "主瓣凹口宽 " + tx.notch + " m/s" : "",
+        own.current?.scatter != null
+          ? "散射表插值 " + own.current.scatter.toFixed(1) + " dB"
+          : "",
+        own.current?.echo ? "多径曲线值 " + own.current.echo.toFixed(2) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   for (const id of ["terrain", "clutter", "jam", "start", "duration"])
     $(id).nextElementSibling.textContent =
       $(id).value +
@@ -816,15 +868,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 new ResizeObserver(() => (dirty = true)).observe(canvas);
-for (const id of [
-  "terrain",
-  "surface",
-  "clutter",
-  "jam",
-  "start",
-  "duration",
-  "lock",
-])
+for (const id of ["terrain", "surface", "clutter", "jam", "start", "duration"])
   $(id).oninput = () => {
     dirty = true;
   };
@@ -839,10 +883,26 @@ $("environment").onclick = () => {
   $("settings").open = true;
   $("settings").scrollIntoView({ block: "nearest" });
 };
+let previousKey;
+function syncObservation() {
+  const key = scenarioKey();
+  if (previousKey === key) return;
+  previousKey = key;
+  const log = activeLog();
+  $("logRows").value = log.text;
+  $("logState").textContent = "";
+  $("direction").textContent =
+    "实测记录 · " + letter(sel) + " → " + letter(obs);
+  $("trials").value = log.rows.length || "";
+  $("positives").value = log.rows.length
+    ? log.rows.filter((r) => r.type !== "M").length
+    : "";
+  measured();
+}
+$("applyLog").onclick = () => applyLog($("logRows").value);
 reset();
 requestAnimationFrame(frame);
 const librarySize = catalog.length;
-const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
 function listJets() {
   const q = normalize($("query").value);
   let count = 0;
@@ -857,7 +917,8 @@ function listJets() {
     if (catalog.slice(0, librarySize).some((v) => v.code === d.code))
       title.className = "available";
     const id = document.createElement("small");
-    id.textContent = d.code;
+    const mounted = catalog.find((v) => v.code === d.code)?.radar;
+    id.textContent = d.code + (mounted ? " · " + mounted : "");
     title.append(id);
     row.append(title);
     for (const a of [0, 90, 180]) {
@@ -894,11 +955,8 @@ $("results").onclick = (e) => {
   if (t < 0) {
     t = catalog.length;
     catalog.push({ ...d, shape: "generic", scans: [], ground: false });
-    meshes.push(mesh(t));
-    $("model").add(new Option(d.name + " · 仅目标", t));
   }
   $("method").value = "client";
-  $("model").value = t;
-  $("model").onchange({ target: $("model") });
+  $("model").onchange({ target: { value: t } });
   $("records").close();
 };

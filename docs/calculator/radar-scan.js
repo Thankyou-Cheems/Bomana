@@ -1,7 +1,7 @@
 const historyCache = new Map();
 function response(tx, target, m, env, t) {
   const agl = max(0, target.y * 1000 - env.floor);
-  const path = tx.multipath;
+  const path = tx.multipath ?? radarGlobals.radarAntipodEffect;
   const echo =
     env.surface && path && !catalog[target.t].ground
       ? clamp(
@@ -17,15 +17,21 @@ function response(tx, target, m, env, t) {
     env.interference && t >= env.start && t < env.start + env.duration
       ? env.interference
       : 0;
-  const visible = m.state === "扫中";
-  const margin = clamp(1 - m.dist / max(0.001, m.reach), 0, 1);
-  const probability = visible
-    ? clamp(0.5 + 0.5 * margin, 0, 1) *
-      (1 - 0.55 * echo) *
-      (1 - clutter) *
-      (1 - pulse)
-    : 0;
-  return { echo, clutter, pulse, probability, agl };
+  const eligible = m.state === "扫中";
+  const scatter =
+    tx.clutter && m.elevation < 0 && tx.scatter?.length
+      ? scatterAt(tx.scatter, -m.elevation)
+      : null;
+  return { echo, clutter, pulse, eligible, scatter, agl };
+}
+function scatterAt(points, angle) {
+  let [x, y] = points[0];
+  for (const [u, v] of points.slice(1)) {
+    if (angle <= u) return y + (v - y) * clamp((angle - x) / (u - x), 0, 1);
+    x = u;
+    y = v;
+  }
+  return y;
 }
 function trial(index, seed) {
   let x = (Math.imul(index + 1024, 0x9e3779b1) ^ seed) >>> 0;
@@ -40,11 +46,10 @@ function eventsFor(a, b, method, env, seed) {
   const stride = tx.period / tx.bars;
   const start = a.phase * tx.period;
   let lastHit = -Infinity,
-    confirmed = false,
-    locked = false,
     hits = 0,
     attempts = 0;
-  const memory = tx.memory ?? tx.period * 1.5;
+  const memory =
+    tx.memory ?? tx.period * radarGlobals.radarDetectedTargetActivityTimeMult;
   for (let n = Math.floor(start / stride); n * stride - start <= 100; n++) {
     const begin = n * stride - start;
     let t = begin + stride / 2;
@@ -57,7 +62,7 @@ function eventsFor(a, b, method, env, seed) {
         0,
         1,
       );
-      t = begin + (row % 2 ? 1 - f : f) * stride;
+      t = begin + sweepFraction(row, f) * stride;
     }
     if (t < 0 || t > 100) continue;
     const u = at(a, t),
@@ -72,14 +77,11 @@ function eventsFor(a, b, method, env, seed) {
     if (Math.abs(m.elevation - m.beam.elevation) > tx.beam[1]) continue;
     if (["模式外", "垂直重叠", "方位外"].includes(m.state)) continue;
     const conditions = response(tx, v, m, env, t);
-    const hit = trial(n, seed) < conditions.probability;
-    if (t - lastHit > memory) {
-      confirmed = false;
-      locked = false;
-    }
+    const hit =
+      conditions.eligible &&
+      trial(n, seed) >= conditions.pulse &&
+      trial(n, seed ^ 0xa293) >= conditions.clutter;
     if (hit) {
-      confirmed = t - lastHit <= memory;
-      locked = tx.track && env.lock && confirmed;
       lastHit = t;
       hits++;
     }
@@ -90,8 +92,7 @@ function eventsFor(a, b, method, env, seed) {
       hits,
       attempts,
       lastHit,
-      locked,
-      confirmed,
+      reason: m.state,
       until: lastHit + memory,
       ...conditions,
     });
@@ -109,7 +110,6 @@ function trace(i, j, m) {
     interference: +$("jam").value / 100,
     start: +$("start").value,
     duration: +$("duration").value,
-    lock: $("lock").checked,
   };
   const key = i + "-" + j;
   const sig = JSON.stringify([units[i], units[j], env, method()]);
@@ -126,33 +126,24 @@ function trace(i, j, m) {
   const recent = last && time <= last.until;
   const status = !recent
     ? last?.hits
-      ? "失跟"
+      ? "已超时"
       : "搜索"
     : !last.hit
-      ? "外推"
-      : last.locked
-        ? "模拟锁定"
-        : last.confirmed
-          ? "跟踪"
-          : "初获";
+      ? "保留推演"
+      : tx.memory
+        ? "TWS 候选"
+        : "通过";
   const c = response(tx, units[j], m, env, time);
   const effects =
     [
-      c.echo ? "多径 " + Math.round(c.echo * 100) + "%" : "",
-      c.clutter ? "地杂波" : "",
+      c.echo ? "多径区" : "",
+      tx.clutter && m.elevation < 0 ? "地杂波" : "",
       c.pulse ? "干扰" : "",
     ]
       .filter(Boolean)
-      .join(" · ") || "无附加损失";
-  const summary = last
-    ? last.hits +
-      "/" +
-      last.attempts +
-      " · " +
-      Math.round((100 * last.hits) / last.attempts) +
-      "%"
-    : "未采样";
-  return { status, summary, effects, history, last };
+      .join(" · ") || (m.state === "速度外" ? "速度外" : "无标记");
+  const summary = last ? last.hits + "/" + last.attempts : "未采样";
+  return { status, summary, effects, history, last, current: c };
 }
 function drawEvents(forward, reverse) {
   const graph = $("events"),
@@ -190,6 +181,11 @@ function drawEvents(forward, reverse) {
     }
     c.globalAlpha = 1;
   }
+  for (const e of activeLog().rows) {
+    c.fillStyle =
+      e.type === "L" ? "#ffcd6b" : e.type === "M" ? "#f68574" : "#c9fff5";
+    c.fillRect(left + scale * e.t, 0, 3, 5);
+  }
   c.fillStyle = "#ffffff";
   c.fillRect(left + scale * time, 0, 1.5, 44);
 }
@@ -220,4 +216,65 @@ function measured() {
     pct(mid - err) +
     " – " +
     pct(mid + err);
+}
+
+const fieldLogs = new Map();
+const blankLog = { rows: [], text: "" };
+function scenarioKey() {
+  return JSON.stringify([
+    sel,
+    obs,
+    units[sel],
+    units[obs],
+    method(),
+    ...["terrain", "clutter", "jam", "start", "duration"].map(
+      (id) => $(id).value,
+    ),
+    $("surface").checked,
+  ]);
+}
+function activeLog() {
+  return fieldLogs.get(scenarioKey()) ?? blankLog;
+}
+function applyLog(text) {
+  const rows = [];
+  for (const line of text.trim().split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const match = line.trim().match(/^(\d+(?:\.\d+)?)\s*[,，\s]\s*([HML])$/i);
+    if (!match || +match[1] > 100 || +match[1] <= (rows.at(-1)?.t ?? -1)) {
+      $("logState").textContent =
+        "第 " + (rows.length + 1) + " 行格式或时间有误，原记录未变。";
+      return;
+    }
+    rows.push({ t: +match[1], type: match[2].toUpperCase() });
+  }
+  if (rows.length) fieldLogs.set(scenarioKey(), { rows, text });
+  else fieldLogs.delete(scenarioKey());
+  $("trials").value = rows.length || "";
+  $("positives").value = rows.length
+    ? rows.filter((r) => r.type !== "M").length
+    : "";
+  measured();
+  $("logState").textContent = rows.length
+    ? "已载入 " + rows.length + " 次观测"
+    : "已清空";
+  dirty = true;
+}
+function observedState(rows, tx, t) {
+  const i = rows.findLastIndex((e) => e.t <= t);
+  if (i < 0 || !tx) return "暂无观测";
+  const e = rows[i];
+  const last = rows.slice(0, i + 1).findLast((r) => r.type !== "M");
+  const held = last?.type === "L" ? tx.coast : tx.memory;
+  let status = e.type === "L" ? "锁定" : e.type === "H" ? "检出" : "漏检";
+  if (last && held != null && t - last.t > held) status += " · 已过配置时限";
+  else if (e.type === "M" && last && held != null) status += " · 外推窗口";
+  const first = rows.find((r) => r.type === "L" && r.t <= t);
+  return (
+    "最近观测 " +
+    e.t +
+    " s · " +
+    status +
+    (first ? " · 首次锁定 " + first.t + " s" : "")
+  );
 }
