@@ -34,6 +34,17 @@ export function buildPublicAssets() {
     }
   }
   mkdirSync(generatedRoot, { recursive: true });
+  // Extract the shared calculator geometry at build time. Flight instruments
+  // must work offline without loading a second catalogue or any radar code.
+  const models = readFileSync(resolve(repositoryRoot, "docs/calculator/radar-model.js"), "utf8");
+  const hangar = JSON.parse(models.match(/^const hangarProfiles = (\{.*\});$/m)[1]);
+  const profiles = {};
+  for (const [name, [length, span, type, engines]] of Object.entries(hangar)) {
+    const id = name.toLowerCase().replace(/[\s_-]/g, "");
+    if (profiles[id]?.[2] === "heli") continue;
+    profiles[id] = [length, span, type, engines];
+  }
+  writeFileSync(resolve(generatedRoot, "airframe-profiles.json"), JSON.stringify(profiles), "utf8");
   writeFileSync(
     resolve(generatedRoot, "bomana-logo.svg"),
     readFileSync(resolve(repositoryRoot, "bomana", "assets", "web", "favicon.svg")),

@@ -18,6 +18,7 @@ export interface HeadingGuidance {
   readonly color: string;
   readonly text: string;
   readonly ratio: number;
+  readonly correction?: HeadingCorrection;
 }
 
 export function headingGuidance(snapshot: EditionSnapshot): HeadingGuidance {
@@ -31,6 +32,7 @@ export function headingGuidance(snapshot: EditionSnapshot): HeadingGuidance {
   const toleranceDeg = headingCdiTolerance(target?.distanceKm ?? 20);
   return { target, window: null, relativeDeg, toleranceDeg, bandRanges: [],
     color: Math.abs(relativeDeg) <= toleranceDeg ? "#f8d66f" : "#ff8e86",
+    correction: target ? headingCorrection(relativeDeg, target.distanceKm) : undefined,
     text: target ? headingGuidanceText(relativeDeg, target.distanceKm) : snapshot.connected ? "选择目标" : "等待 8111",
     ratio: projectHeadingGuidanceRatio(relativeDeg, toleranceDeg) };
 }
@@ -163,14 +165,27 @@ export function headingTargetCenterRatio(guidance: HeadingGuidance, displayCente
   return projectHeadingGuidanceRatio(centre, guidance.toleranceDeg);
 }
 
-export function headingGuidanceText(relativeDeg: number, distanceKm: number): string {
+export type CorrectionCategory = "aligned" | "precision" | "adjust" | "turn";
+export interface HeadingCorrection {
+  readonly action: string;
+  readonly angle: string;
+  readonly label: string;
+}
+
+export function headingCorrection(relativeDeg: number, distanceKm: number, category?: CorrectionCategory): HeadingCorrection {
   const absolute = Math.abs(relativeDeg);
+  category ??= absolute < .05 ? "aligned" : absolute < .3 ? "precision"
+    : absolute <= headingCdiTolerance(distanceKm) ? "adjust" : "turn";
   const distance = distanceKm > 0 ? ` · ${distanceKm.toFixed(1)}km` : "";
-  if (absolute < 0.05) return `已对准${distance}`;
+  if (category === "aligned") return { action: "已对准", angle: "", label: "已对准" + distance };
   const direction = relativeDeg < 0 ? "左" : "右";
-  const angle = absolute < 1 ? `${absolute.toFixed(2)}°` : `${absolute.toFixed(1)}°`;
-  if (absolute < 0.3) return `精确·${direction}${angle}${distance}`;
-  return `${direction}${absolute <= headingCdiTolerance(distanceKm) ? "修" : "转"}${angle}${distance}`;
+  const angle = `${absolute.toFixed(absolute < 1 ? 2 : 1)}°`;
+  const action = category === "precision" ? `精确·${direction}` : direction + (category === "adjust" ? "修" : "转");
+  return { action, angle, label: action + angle + distance };
+}
+
+export function headingGuidanceText(relativeDeg: number, distanceKm: number): string {
+  return headingCorrection(relativeDeg, distanceKm).label;
 }
 
 function compactTargetLabel(target: HeadingTapeTargetInput): string {

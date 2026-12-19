@@ -681,6 +681,8 @@
     "frontend/src/runtime/offline-root.ts",
     "frontend/src/runtime/overspeed-scale.test.ts",
     "frontend/src/runtime/overspeed-scale.ts",
+    "frontend/src/runtime/ownship.test.ts",
+    "frontend/src/runtime/ownship.ts",
     "frontend/src/runtime/page-session.test.ts",
     "frontend/src/runtime/page-session.ts",
     "frontend/src/runtime/persistent-asset-store.test.ts",

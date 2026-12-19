@@ -5,10 +5,10 @@ export class TargetCenterMotion {
   #display = 0;
   #lastAt = Number.NaN;
 
-  observe(id: string, relativeDeg: number): void {
+  observe(id: string, relativeDeg: number, instant = false): void {
     if (!Number.isFinite(relativeDeg)) return;
     this.#raw = relativeDeg;
-    if (id !== this.#id) {
+    if (instant || id !== this.#id) {
       this.#id = id;
       this.#display = relativeDeg;
       this.#lastAt = Number.NaN;

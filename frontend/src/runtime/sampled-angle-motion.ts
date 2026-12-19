@@ -80,3 +80,44 @@ export function sampledAtPerformanceTime(
 
 function normalizeSigned(value: number): number { return ((value + 180) % 360 + 360) % 360 - 180; }
 function clamp(value: number, minimum: number, maximum: number): number { return Math.min(maximum, Math.max(minimum, value)); }
+
+/** Interpolate the compass card and its bearings on the same clock, without
+ * extrapolating a turn past the last observed bearing if polling stops. */
+export class TapeAngle {
+  #from = 0;
+  #to = 0;
+  #at = 0;
+  #span = 0;
+  #sample = Number.NaN;
+  #display = 0;
+
+  get value() { return this.#display; }
+  get stationary() { return this.#span === 0; }
+
+  observe(value: number, sampleMs: number, now: number, instant: boolean) {
+    if (!Number.isFinite(value)) return;
+    const delta = normalizeSigned(value - this.#to);
+    const interval = sampleMs - this.#sample;
+    if (!instant && interval === 0 && delta === 0) return;
+    const previous = this.step(now);
+    this.#sample = sampleMs;
+    this.#at = now;
+    this.#to = value;
+    this.#from = value - normalizeSigned(value - previous);
+    this.#span = !instant && Number.isFinite(interval) && interval > 0 && interval <= 500
+      && Math.abs(delta) < 90 && Math.abs(this.#from - value) > .0001
+      ? clamp(interval, 32, 200) : 0;
+    this.#display = this.#span ? this.#from : value;
+  }
+
+  step(now: number) {
+    if (!this.#span) return this.#display;
+    if (now >= this.#at + this.#span) {
+      this.#span = 0;
+      this.#display = this.#to;
+    } else {
+      this.#display = this.#from + (this.#to - this.#from) * Math.max(0, (now - this.#at) / this.#span);
+    }
+    return this.#display;
+  }
+}

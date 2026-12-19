@@ -1,1 +1,1 @@
-export function airframeMesh(profile: { length: number; span: number; shape: string }): [number, [number, number, number][]][];
+export function airframeMesh(profile: { length: number; span: number; shape: string; engines?: number }): [number, [number, number, number][]][];

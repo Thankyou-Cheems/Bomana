@@ -164,6 +164,15 @@ body:is([data-edition="Standard"], [data-edition="Enhanced"]):not([data-mobile-p
     & .brand-copy small { font-size: 10px; }
     & .readout { grid-template-columns: minmax(44px, auto) minmax(0,1fr) auto; gap: 4px; padding: 7px; }
     & .web-flight-instruments { min-height: 134px; }
+    & .brand-stack #connection-badge:has(#sound-ready:not([hidden])) {
+      padding-block: 5px;
+      gap: 4px 8px;
+      & #timer-sync-status { grid-area: 2 / 1 / 3 / 3; }
+      & #sound-ready { grid-area: 2 / 3; width: auto; min-block-size: 28px; min-height: 28px; }
+    }
+    & #navigation-panel .navigation-metrics { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    & #navigation-panel .navigation-metrics b { font: 700 13px/1.4 var(--mono); }
+    & #navigation-panel .navigation-metrics #navigation-bearing { font-size: 12px; letter-spacing: -.02em; }
   }
 }
 @media (max-width: 1099px), (max-height: 599px), (orientation: portrait) {

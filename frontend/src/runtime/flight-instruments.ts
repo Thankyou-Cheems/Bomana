@@ -1,7 +1,7 @@
 import type { EditionSnapshot } from "./runtime-types";
 import { landingPresentation } from "./landing-presentation";
 import { PictureInPictureHeadingRenderer, type HeadingAirfieldModulePainter, type LandingFramePainter } from "./pip-heading-renderer";
-import { headingGuidance, type HeadingTapeTargetInput } from "./heading-tape";
+import { headingGuidance, type HeadingGuidance, type HeadingTapeTargetInput } from "./heading-tape";
 import { SpeedStripRenderer } from "./speed-strip-renderer";
 import { roundedHeadingDeg } from "./sampled-angle-motion";
 import { FlightStatusBadgeRenderer, type FlightStatusPresentation } from "./flight-status-badges";
@@ -39,7 +39,12 @@ export class FlightInstruments {
   readonly #aircraftName: HTMLElement;
   readonly #limit: HTMLElement;
   readonly #timer: HTMLElement;
-  readonly #degrees: HTMLElement;
+  readonly #altitude: HTMLElement;
+  readonly #climb: HTMLElement;
+  readonly #course: HTMLElement;
+  readonly #turn: HTMLElement;
+  readonly #error: HTMLElement;
+  readonly #range: HTMLElement;
   readonly #target: HTMLElement;
 
   constructor(host: HTMLElement, options: { guidance?: typeof headingGuidance; drawAirfieldModule?: HeadingAirfieldModulePainter;
@@ -60,7 +65,21 @@ export class FlightInstruments {
           <span class="pip-status-badge" id="pip-connection" role="status">待连接</span>
         </div>
       </header>
-      <section class="pip-heading"><canvas id="pip-heading-canvas" aria-label="航向带"></canvas><div class="pip-heading-value"><span>HDG</span><strong id="pip-heading-value">000</strong></div></section>
+      <section class="pip-heading">
+        <canvas id="pip-heading-canvas" aria-label="航向带"></canvas>
+        <span class="nav-waiting">等待飞行数据</span>
+        <div class="pip-heading-value"><span>HDG</span><strong id="pip-heading-value">---</strong></div>
+        <div class="nav-wing nav-own" title="机型与姿态示意。缺少姿态读数时按水平显示。高度为海拔。">
+          <span id="nav-altitude"></span>
+          <canvas id="nav-attitude" aria-hidden="true"></canvas>
+          <span id="nav-climb"></span>
+        </div>
+        <div class="nav-wing nav-course" aria-hidden="true">
+          <span id="nav-bearing"></span>
+          <div class="nav-steer"><strong id="nav-turn"></strong><strong id="nav-error"></strong></div>
+          <span id="nav-range"></span>
+        </div>
+      </section>
       <footer class="pip-footer">
         <section class="speed-strip level-safe pip-speed" id="pip-speed-strip" aria-label="超速提示">
           <div class="speed-strip-head"><span class="speed-state" id="pip-speed-state" hidden></span><strong class="speed-value" id="pip-speed-value">IAS —</strong></div>
@@ -70,17 +89,23 @@ export class FlightInstruments {
       </footer>`;
     host.replaceChildren(this.root);
     // Keep one shared layout and uniform text scaling, but let its flexible
-    // rows span the host instead of letterboxing a fixed 720 × 182 panel.
+    // rows span the host. Small displays use a tighter grid before shrinking text.
     const fit = () => {
       const width = host.clientWidth, height = host.clientHeight;
       if (!width || !height) return;
       const style = host.ownerDocument.defaultView!.getComputedStyle(host);
-      const scale = Math.min(width / Number(style.getPropertyValue("--instrument-width")), height / Number(style.getPropertyValue("--instrument-height")));
+      const designScale = Math.min(width / Number(style.getPropertyValue("--instrument-width")), height / Number(style.getPropertyValue("--instrument-height")));
+      const scale = Math.max(designScale, Math.min(1, width / 460, height / 150));
+      this.root.classList.toggle("is-compact", width / scale < 640);
+      this.root.classList.toggle("is-tall", height > width * .49);
       this.root.style.width = `${width / scale}px`;
       this.root.style.height = `${height / scale}px`;
       this.root.style.transform = `translate(-50%, -50%) scale(${scale})`;
     };
-    this.#resize = new document.defaultView!.ResizeObserver(fit);
+    this.#resize = new document.defaultView!.ResizeObserver(() => {
+      fit();
+      this.#heading.resize();
+    });
     this.#resize.observe(host);
     this.#fit = fit;
     // Keep both resize paths on the window that owns the instruments.
@@ -92,7 +117,12 @@ export class FlightInstruments {
     this.#aircraftName = part("#pip-aircraft");
     this.#limit = part("#pip-limit-status");
     this.#timer = part("#pip-timer");
-    this.#degrees = part("#pip-heading-value");
+    this.#altitude = part("#nav-altitude");
+    this.#climb = part("#nav-climb");
+    this.#course = part("#nav-bearing");
+    this.#turn = part("#nav-turn");
+    this.#error = part("#nav-error");
+    this.#range = part("#nav-range");
     this.#target = part("#pip-target");
     if (options.onCycleTarget) {
       const cycle = document.createElement("button");
@@ -105,7 +135,9 @@ export class FlightInstruments {
       part(".pip-actions").append(cycle);
     }
     if (options.trailingAction) part(".pip-actions").append(options.trailingAction);
-    this.#heading = new PictureInPictureHeadingRenderer({ view: document.defaultView!, canvas: part<HTMLCanvasElement>("canvas"),
+    this.#heading = new PictureInPictureHeadingRenderer({ view: document.defaultView!, canvas: part<HTMLCanvasElement>("#pip-heading-canvas"),
+      readout: part("#pip-heading-value"), attitude: part<HTMLCanvasElement>("#nav-attitude"),
+      onGuidance: (snapshot, guidance) => this.#updateNavigation(snapshot, guidance),
       guidance: options.guidance, drawAirfieldModule: options.drawAirfieldModule, drawLandingBackground: options.drawLandingBackground });
     this.#speed = new SpeedStripRenderer({ root: part("#pip-speed-strip"), state: part("#pip-speed-state"), value: part("#pip-speed-value"), mach: part("#pip-speed-mach"), track: part("#pip-speed-track"), fill: part("#pip-speed-fill"), markers: [part("#pip-speed-caution"), part("#pip-speed-warning"), part("#pip-speed-limit")] });
     this.#badges = new FlightStatusBadgeRenderer({ flight: part("#pip-flight-phase-badge"), gear: part("#pip-gear-status-badge") });
@@ -127,8 +159,6 @@ export class FlightInstruments {
     const hideLimit = !snapshot.connected || snapshot.flight.overspeed.matched;
     if (this.#limit.hidden !== hideLimit) this.#limit.hidden = hideLimit;
     if (this.#timer.textContent !== status.timerText) this.#timer.textContent = status.timerText;
-    const degrees = roundedHeadingDeg(snapshot.flight.headingDeg).toString().padStart(3, "0");
-    if (this.#degrees.textContent !== degrees) this.#degrees.textContent = degrees;
     const label = landingPresentation(snapshot.landing).compact || status.targetText || "";
     if (this.#target.textContent !== label) {
       this.#target.textContent = label;
@@ -139,6 +169,27 @@ export class FlightInstruments {
     this.#heading.update(snapshot, extraTargets);
     this.#speed.update(snapshot);
     this.#badges.update(flightStatus);
+  }
+
+  #updateNavigation(snapshot: EditionSnapshot, guidance: HeadingGuidance): void {
+    const write = (element: HTMLElement, text: string) => {
+      if (element.textContent !== text) element.textContent = text;
+    };
+    const { flight, connected } = snapshot;
+    const { target, correction } = guidance;
+    const rate = Math.round(flight.verticalSpeedMps);
+    const label = target ? correction?.action ?? "" : connected ? "选择目标" : "航向修正";
+    const bearing = target && Number.isFinite(target.bearingDeg) ? roundedHeadingDeg(target.bearingDeg).toString().padStart(3, "0") + "°" : "---";
+    write(this.#altitude, connected ? `ALT ${Math.round(flight.altitudeM)} m` : "ALT  —");
+    write(this.#climb, connected ? `${rate > 0 ? "↑ " : rate < 0 ? "↓ " : ""}${Math.abs(rate)} m/s` : "— m/s");
+    write(this.#course, "BRG " + bearing);
+    write(this.#range, target ? `${target.distanceKm.toFixed(1)} km` : "— km");
+    write(this.#turn, label);
+    write(this.#error, target ? correction?.angle ?? "" : "");
+    this.root.classList.toggle("no-flight", !connected);
+    this.root.classList.toggle("no-heading", !connected && !snapshot.mapObjectsFresh);
+    this.root.classList.toggle("no-course", !target);
+    this.root.classList.toggle("is-aligned", !!target && !correction?.angle);
   }
 
   close(): void { this.#resize.disconnect(); this.root.ownerDocument.defaultView!.removeEventListener("resize", this.#fit); this.#heading.close(); }
