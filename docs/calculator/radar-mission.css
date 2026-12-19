@@ -1,0 +1,1176 @@
+[hidden] {
+  display: none !important;
+}
+body {
+  --amber: #ffbe5b;
+  --mist: #acbecc;
+  --ocean: #0c161e;
+  --sun: #ff946e;
+  --grid: #243440;
+  color-scheme: dark;
+}
+#labModes {
+  display: flex;
+  gap: 4px;
+  height: 100%;
+  align-items: center;
+}
+#labModes button {
+  height: 100%;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  padding: 3px 16px 0;
+  color: #afc1cd;
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+#labModes button[aria-pressed="true"] {
+  border-color: var(--amber);
+  color: #ffca77;
+  background: linear-gradient(0deg, #ffbe5b14, transparent);
+}
+#labModes button:hover {
+  color: #fff;
+}
+#homeLab,
+.field-notes a {
+  color: #b8e6df;
+  text-decoration: none;
+}
+#homeLab:hover,
+.field-notes a:hover {
+  text-decoration: underline;
+}
+body:not([data-mode="sandbox"]) :is(#reset, #environment, #library),
+body[data-mode="sandbox"] #homeLab,
+body.offline #homeLab,
+body.offline #copyMoment {
+  display: none;
+}
+#brief {
+  padding: 20px 5vw;
+  color: var(--mist);
+}
+#mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(356px, 28.8vw, 440px);
+  height: calc(100dvh - 65px);
+  min-height: 676px;
+  background: #09111a;
+}
+#mission button,
+#mission select,
+#airPicker button {
+  font:
+    500 13px/1.4 system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+  padding: 6px 10px;
+  letter-spacing: 0.015em;
+}
+#mission :is(button, select):disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+#mission button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.flight-deck,
+.flight-rail {
+  min-width: 0;
+  min-height: 0;
+}
+.flight-deck {
+  display: flex;
+  flex-direction: column;
+}
+#theater {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 382px;
+  background: radial-gradient(
+    ellipse at 55% 37%,
+    #213f4e 0%,
+    #112432 44%,
+    #0a141f 92%
+  );
+}
+#theater::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 76px #02080f9e;
+  pointer-events: none;
+  z-index: -1;
+}
+#airspace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#airspace:active {
+  cursor: grabbing;
+}
+.scene-head,
+.flight-status {
+  position: absolute;
+  left: 23px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.scene-head {
+  top: 19px;
+}
+#sector {
+  font: 600 12px/1.4 var(--instrument);
+  color: var(--ice);
+  letter-spacing: 0.105em;
+}
+#sector::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  margin-right: 8px;
+  box-shadow: 0 0 9px #6de3d573;
+  vertical-align: 1px;
+}
+#chapter {
+  margin: 4px 0;
+  font:
+    700 clamp(20px, 1.93vw, 32px) / 1.35 system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+  text-shadow: 0 2px 16px #02080f;
+  letter-spacing: 0.04em;
+}
+.tools {
+  pointer-events: auto;
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+#mission .tools button,
+#mission #camera button {
+  background: #0d1f29dd;
+  color: #bed0da;
+  border-color: #415561;
+}
+#mission .tools button:is(.on, :hover),
+#mission #camera button:hover {
+  color: var(--ice);
+  border-color: #53ab9c;
+  background: #123032;
+}
+.flight-status {
+  bottom: 12px;
+  color: #89a7b9;
+  font: 500 11px var(--instrument);
+  gap: 4px;
+  align-items: center;
+}
+#ruler {
+  border-bottom: 1px solid #6b92a1;
+  white-space: nowrap;
+  text-align: center;
+  padding-bottom: 2px;
+  position: relative;
+}
+#ruler::before,
+#ruler::after {
+  content: "";
+  width: 1px;
+  height: 5px;
+  position: absolute;
+  bottom: 0;
+  background: #6b92a1;
+}
+#ruler::before {
+  left: 0;
+}
+#ruler::after {
+  right: 0;
+}
+#camera {
+  position: absolute;
+  right: 16px;
+  top: 48%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 4px;
+}
+#mission #camera button {
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  font: 600 17px var(--instrument);
+}
+#maneuver {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88%;
+  padding: 8px 15px;
+  color: #cde1eb;
+  background: #07131ee0;
+  border: 1px solid #45616f;
+  border-left: 3px solid var(--amber);
+  font-size: 13px;
+  pointer-events: none;
+  border-radius: 2px;
+  line-height: 1.6;
+  box-shadow: 0 5px 24px #00101c55;
+}
+#maneuver:empty {
+  display: none;
+}
+#telemetry {
+  padding: 13px 23px 14px;
+  background: linear-gradient(120deg, #0f1c26, #0b151f);
+  border-top: 1px solid #304550;
+}
+.telemetry-head,
+#legendAir,
+#transport,
+.eyeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#legendAir {
+  flex: 1;
+  justify-content: center;
+  overflow: hidden;
+}
+#legendAir span {
+  font: 600 12px var(--instrument);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#legendAir span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 3px;
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+  margin-right: 6px;
+}
+#currentMetric {
+  font: 500 12px var(--instrument);
+  white-space: nowrap;
+  color: #d2e0e9;
+}
+#mission select {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  background: #13212c;
+  border-color: #304451;
+  color: #d5e2ea;
+  flex: initial;
+}
+#mission #quantity {
+  font-size: 12px;
+  padding: 5px 6px;
+}
+#strip {
+  height: 90px;
+  position: relative;
+  margin: 7px 0 10px;
+}
+#profileChart,
+#scrub {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+}
+#scrub {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+#strip:focus-within {
+  outline: 1px solid var(--amber);
+}
+#transport {
+  gap: 6px;
+}
+#mission #transport button,
+#mission #transport select {
+  min-height: 34px;
+}
+#mission #roll,
+#mission .cta {
+  color: #192124;
+  background: var(--amber);
+  border-color: #ffc970;
+  font-weight: 700;
+}
+#mission #roll:hover,
+#mission .cta:hover {
+  background: #ffd38d;
+}
+#mission #roll {
+  min-width: 82px;
+}
+#playhead {
+  font: 600 14px var(--instrument);
+  padding: 0 6px;
+  margin-right: auto;
+  white-space: nowrap;
+}
+#mission #rate {
+  flex: none;
+  min-width: 58px;
+}
+.flight-rail {
+  background: var(--ocean);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid #2b414e;
+  scrollbar-color: #38515c transparent;
+  scrollbar-width: thin;
+}
+.flight-rail > div {
+  padding: 17px clamp(14px, 1.35vw, 25px) 26px;
+}
+.eyeline {
+  margin: 18px 0 10px;
+  gap: 9px;
+  min-height: 25px;
+}
+.eyeline:first-child {
+  margin-top: 0;
+}
+.eyeline strong {
+  font:
+    700 15px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  margin-right: auto;
+}
+.eyeline strong::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 13px;
+  vertical-align: -1px;
+  background: var(--amber);
+  margin-right: 8px;
+}
+.eyeline span {
+  font: 600 12px var(--instrument);
+  color: var(--mist);
+}
+#mission .eyeline button,
+#mission .eyeline select {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+#chapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#mission #chapters button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  min-width: 0;
+  background: #101f2b;
+  padding: 8px;
+  border: 1px solid #293f4e;
+  white-space: nowrap;
+}
+#chapters span {
+  font: 500 12px var(--instrument);
+  color: #8da5b4;
+}
+#mission #chapters .active,
+#mission #chapters button:hover {
+  border-color: #efa6588f;
+  background: #352c22;
+  color: #ffd17b;
+}
+#mission #chapters .active span {
+  color: #ffbd65;
+}
+#watchers,
+.readouts,
+#pairSettings {
+  display: grid;
+  gap: 6px;
+}
+.pilot {
+  background: #101e29;
+  padding: 9px 10px 8px;
+  border-left: 2px solid var(--side);
+  position: relative;
+  min-width: 0;
+}
+.pilot .id-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pilot .id-line span {
+  white-space: nowrap;
+  flex: none;
+  font: 600 13px var(--instrument);
+  color: var(--side);
+}
+#mission .pilot select.watch,
+#mission .chooseAir {
+  width: 0;
+  flex: 1;
+  padding: 2px 3px;
+  color: #eaf1f6;
+  border: 0;
+  background: transparent;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mission .pilot select option {
+  background: #101e29;
+  color: white;
+}
+#mission .chooseAir:hover,
+#mission .pilot select:hover {
+  color: var(--side);
+}
+#mission .chooseAir::after {
+  content: "⌄";
+  float: right;
+  color: #9abcce;
+}
+.pilot .instruments {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #b1cad9;
+  font: 500 12px/1.35 var(--instrument);
+}
+.readouts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+}
+.readouts div {
+  color: #8faabd;
+  font-size: 11px;
+  letter-spacing: 0.025em;
+}
+.readouts span {
+  display: block;
+  font: 600 clamp(12px, 1vw, 15px) / 1.8 var(--instrument);
+  color: #e0eaf2;
+  white-space: nowrap;
+}
+#mission .cta {
+  width: 100%;
+  font-size: 14px;
+  padding: 9px;
+}
+#mission #combatFeed button,
+#mission #simFeed button,
+.case-head,
+#mission #caseTable button {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  grid-template-columns: 49px 1fr auto;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid #223541;
+  border-radius: 0;
+  padding: 9px 3px;
+  font-size: 12px;
+  background: transparent;
+}
+#mission :is(#combatFeed, #caseTable, #simFeed) button:is(.active, :hover) {
+  background: #1b313b;
+  color: white;
+}
+#mission #combatFeed button.active {
+  box-shadow: inset 2px 0 var(--amber);
+}
+#combatFeed,
+#simFeed {
+  position: relative;
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #395769 transparent;
+}
+#combatFeed time,
+#simFeed time,
+.event-name {
+  font: 500 11px var(--instrument);
+  color: #9fbbcd;
+}
+#combatFeed small {
+  color: #91acbf;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+#mission .warn,
+#combatFeed .active time,
+#simFeed .active time {
+  color: var(--amber);
+}
+.field-notes,
+.field-notes p {
+  line-height: 1.75;
+  color: #93aaba;
+  font-size: 12px;
+}
+.field-notes {
+  border-top: 1px solid var(--grid);
+  margin-top: 15px;
+  padding: 12px 0 0;
+}
+.field-notes summary {
+  color: #b8cbd6;
+  cursor: pointer;
+}
+.kit {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 5px;
+  margin-top: 6px;
+}
+#mission .kit select {
+  font-size: 12px;
+  padding: 5px;
+}
+#caseTable {
+  margin: 7px 0 11px;
+}
+#mission #caseTable button,
+.case-head {
+  grid-template-columns: minmax(78px, 1.1fr) 1fr 1fr;
+  text-align: center;
+  font: 500 12px var(--instrument);
+  padding: 7px 3px;
+}
+.case-head {
+  color: var(--mist);
+  border-bottom: 1px solid #28414e;
+}
+.case-head span,
+#caseTable button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#caseTable span:first-child {
+  text-align: left;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  padding-left: 4px;
+}
+#caseTable .active span:first-child {
+  color: var(--amber);
+}
+#currentCase,
+#duelReport {
+  font-size: 12px;
+  color: #bed1dc;
+  line-height: 1.65;
+}
+#mission #currentCase button {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: left;
+  line-height: 1.65;
+}
+#duelReport {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+}
+#duelReport div {
+  padding: 6px 9px;
+  background: #12222f;
+  border-left: 2px solid var(--side);
+}
+#duelReport span {
+  color: var(--side);
+}
+#airPicker,
+#flights,
+#squad {
+  width: min(510px, 93vw);
+  max-height: 84dvh;
+  padding: 18px;
+  color: #d4e5ee;
+  background: #0f1e29;
+  border: 1px solid #375264;
+  border-radius: 5px;
+}
+#airPicker::backdrop,
+#flights::backdrop,
+#squad::backdrop {
+  background: #030c15c9;
+}
+#airQuery {
+  width: 100%;
+  border-radius: 3px;
+  background: #091620;
+  color: white;
+  border: 1px solid #3d5969;
+  padding: 12px;
+}
+#airOptions {
+  overflow-y: auto;
+  max-height: 53dvh;
+  margin-top: 8px;
+}
+#airOptions button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  border-bottom: 1px solid #263946;
+}
+#airOptions button:hover {
+  background: #1a3641;
+}
+#airOptions small {
+  margin-left: auto;
+  text-align: right;
+  font: 12px var(--instrument);
+}
+#airOptions canvas {
+  width: 62px;
+  height: 41px;
+  flex: none;
+}
+@media (min-width: 921px) and (max-width: 1120px) {
+  #mission {
+    grid-template-columns: minmax(0, 1fr) 343px;
+  }
+  .scene-head {
+    left: 14px;
+    right: 10px;
+  }
+  #mission .tools button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  #mission #copyMoment {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #mission #transport {
+    gap: 4px;
+  }
+  #mission #transport button {
+    padding: 6px;
+  }
+  #telemetry {
+    padding: 10px 12px;
+  }
+  #playhead {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+}
+@media (max-width: 920px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  #labModes {
+    height: 40px;
+  }
+  #labModes button {
+    padding: 3px 10px 0;
+    font-size: 13px;
+  }
+  #mission {
+    height: auto;
+    min-height: 0;
+    display: block;
+  }
+  #theater {
+    min-height: 0;
+    flex: none;
+    height: clamp(354px, 55dvh, 560px);
+  }
+  .flight-rail {
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid #2f404a;
+  }
+  .flight-rail > div {
+    max-width: 720px;
+    margin: auto;
+  }
+  #mission :is(#watchers, #pairSettings) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #chapters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #telemetry {
+    padding: 10px 15px;
+  }
+  #mission .pilot .instruments {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 680px) {
+  header {
+    gap: 6px;
+    padding: 6px 10px 0;
+  }
+  header > span,
+  header em {
+    display: none;
+  }
+  header b {
+    font-size: 22px;
+  }
+  #labModes {
+    order: 8;
+    width: 100%;
+    height: 38px;
+  }
+  #labModes button {
+    flex: 1;
+  }
+  #mission .scene-head {
+    left: 13px;
+    right: 12px;
+    top: 12px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #sector {
+    font-size: 10px;
+    letter-spacing: 0.055em;
+  }
+  #chapter {
+    font-size: 18px;
+    margin: 2px 0;
+  }
+  #mission .tools button {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  #mission #camera {
+    right: 8px;
+    top: 52%;
+  }
+  #mission #camera button {
+    width: 28px;
+    height: 28px;
+  }
+  #maneuver {
+    font-size: 11px;
+    padding: 6px 9px;
+    max-width: 94%;
+    bottom: 28px;
+  }
+  .flight-status {
+    font-size: 10px;
+    left: 12px;
+    right: 11px;
+    bottom: 8px;
+  }
+  #mission #quantity {
+    max-width: 120px;
+    padding: 4px 3px;
+    font-size: 11px;
+  }
+  #mission #transport {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #mission #transport button,
+  #mission #transport select {
+    font-size: 12px;
+    padding: 5px 7px;
+    min-height: 31px;
+  }
+  #mission #roll {
+    min-width: 62px;
+  }
+  #currentMetric {
+    display: none;
+  }
+  #playhead {
+    font-size: 12px;
+    padding: 0;
+  }
+  #strip {
+    height: 60px;
+    margin: 6px 0 8px;
+  }
+  #legendAir {
+    gap: 7px;
+    justify-content: flex-end;
+  }
+  #legendAir span {
+    font-size: 11px;
+  }
+  #mission :is(#watchers, #pairSettings) {
+    grid-template-columns: 1fr;
+  }
+  #mission .flight-rail > div {
+    padding: 14px;
+  }
+  #chapters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #mission #chapters button {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .eyeline {
+    margin: 14px 0 8px;
+  }
+}
+@media (max-width: 500px) {
+  #mission #transport {
+    gap: 4px;
+  }
+  #mission #copyMoment {
+    position: absolute;
+    top: 5px;
+    right: 9px;
+    min-height: 26px;
+  }
+  body:not(.offline):not([data-mode="sandbox"]) #homeLab {
+    margin-right: 84px;
+    font-size: 12px;
+  }
+  #telemetry {
+    padding: 9px 10px;
+  }
+  #mission #transport #rate {
+    min-width: 46px;
+    padding: 5px 2px;
+  }
+}
+@media (max-width: 370px) {
+  #mission #backFive,
+  #mission #nextFive {
+    display: none;
+  }
+  #mission #chapters button {
+    padding: 6px 5px;
+  }
+  #sector {
+    font-size: 9px;
+  }
+  #mission #chapter {
+    font-size: 17px;
+  }
+}
+#loadout {
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 11px;
+  color: #a1bace;
+  border-bottom: 1px solid #293d49;
+  padding: 10px 0;
+  gap: 4px;
+}
+#mission #loadout button {
+  grid-column: 1/-1;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: var(--ice);
+  text-align: left;
+  font-size: 12px;
+}
+#loadout span {
+  display: block;
+  font: 500 12px var(--instrument);
+  color: #e2edf4;
+  margin-top: 4px;
+}
+#mission .instruments button {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+.now-scan {
+  color: #b6cfdd;
+  font:
+    500 12px/1.5 system-ui,
+    sans-serif;
+  margin-top: 6px;
+}
+.now-scan:before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  vertical-align: 2px;
+  background: var(--side);
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.action-event {
+  color: #b4ddda;
+}
+#simFeed button span {
+  grid-column: 2/-1;
+}
+@media (max-width: 920px) {
+  .flight-rail > div {
+    padding-bottom: 50px;
+  }
+}
+#traffic {
+  margin: 0 0 12px;
+  background: #0f1d28;
+  padding: 7px 10px;
+  color: #b6cdd9;
+  font-size: 12px;
+}
+#traffic summary {
+  cursor: pointer;
+}
+#contacts {
+  margin-top: 7px;
+  display: grid;
+  gap: 3px;
+}
+#mission #contacts button {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px;
+  gap: 4px;
+  font: 500 12px var(--instrument);
+}
+#flights,
+#squad {
+  width: min(650px, 96vw);
+}
+.jump-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.jump-by input,
+.jump-by select {
+  min-width: 0;
+  margin: 0;
+  background: #101922;
+  border: 1px solid #415661;
+  color: white;
+  font-size: 13px;
+  padding: 8px;
+}
+.jump-by input {
+  flex: 1;
+}
+.jump-by label {
+  margin: 0;
+}
+#flightList {
+  max-height: 49dvh;
+  overflow: auto;
+}
+.flight-grid {
+  display: grid;
+  grid-template-columns: 2.3fr 1fr 1fr 0.7fr 0.6fr;
+  text-align: right;
+  width: 100%;
+  padding: 10px 8px;
+  gap: 4px;
+  font: 500 13px var(--instrument);
+  border: none;
+  border-bottom: 1px solid #2c404f;
+  background: transparent;
+}
+.flight-grid span:first-child {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#flightHead {
+  color: #aac6d3;
+  background: #152b39;
+}
+#flightList button:hover {
+  background: #1a353b;
+}
+@media (max-width: 500px) {
+  #flights {
+    padding: 11px;
+  }
+  .jump-by input {
+    flex-basis: 100%;
+  }
+  #flightList {
+    max-height: 43dvh;
+  }
+  .flight-grid {
+    font-size: 11px;
+    padding: 10px 2px;
+    grid-template-columns: minmax(94px, 2fr) 1fr 0.87fr 0.55fr 0.55fr;
+  }
+  #flights p {
+    line-height: 1.5;
+  }
+}
+#jumpModes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1.1fr 1fr;
+}
+#mission #compareAll {
+  color: var(--ice);
+  border-color: #458981;
+  background: #142c30;
+  font-size: 14px;
+  font-weight: 700;
+}
+#mission #compareAll:hover {
+  background: #194343;
+}
+.swap-model {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.swap-model select {
+  flex: none;
+  width: auto;
+  padding: 6px;
+}
+#chooseSwap {
+  color: var(--ice);
+  padding: 6px;
+}
+#summaryAll {
+  padding: 11px 9px;
+  background: #17313b;
+  color: #e5f9ff;
+  font-size: 14px;
+  margin-top: 14px;
+}
+.squad-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2.4fr 1fr 1fr 1fr;
+  gap: 5px;
+  text-align: right;
+  font: 500 13px var(--instrument);
+  padding: 9px;
+  border: none;
+  border-bottom: 1px solid #263d49;
+  background: transparent;
+}
+.squad-row span:first-child {
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.squad-row span:nth-child(2) {
+  color: var(--mist);
+}
+.squad-row span:nth-child(3) {
+  color: var(--ice);
+}
+.squad-row span:last-child {
+  color: var(--sun);
+}
+.squad-row:disabled {
+  opacity: 0.6;
+}
+#squadRows {
+  max-height: 46dvh;
+  overflow: auto;
+}
+#squad .small {
+  line-height: 1.65;
+}
+@media (max-width: 500px) {
+  #squad {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .squad-row {
+    font-size: 11px;
+    padding: 9px 2px;
+  }
+  #summaryAll {
+    font-size: 12px;
+  }
+  #squad .swap-model > * {
+    font-size: 12px;
+  }
+}
+#mission .limit-note,
+#swapSpeed button {
+  margin: 4px 0 0;
+  display: block;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: #a5ccda;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#swapSpeed {
+  padding: 0 9px 7px;
+  background: #17313b;
+}
+#mission .limit-note.exceeded,
+#swapSpeed button.exceeded {
+  color: var(--amber);
+}
+#mission .limit-note:hover,
+#swapSpeed button:hover {
+  text-decoration: underline;
+}
+#flights.turns .flight-grid {
+  grid-template-columns: minmax(94px, 2fr) 0.92fr 1fr 1.15fr;
+}
+#flights.turns .flight-grid span:nth-child(2) {
+  color: var(--amber);
+}

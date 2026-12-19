@@ -42,7 +42,14 @@ const sceneOptions = [
 ];
 function setSpan(n) {
   horizon = n;
-  $("span").value = n;
+  const options = $("span");
+  options.querySelector("[data-clip]")?.remove();
+  if (![100, 600, 1200].includes(n)) {
+    const option = new Option(Number(n.toFixed(3)) + " 秒 · 复盘", n);
+    option.dataset.clip = "";
+    options.add(option);
+  }
+  options.value = n;
   $("time").max = n;
   $("start").max = n - 1;
   time = min(time, n);
@@ -126,13 +133,19 @@ function loadScene(doc) {
   const within = (n, low, high) => Number.isFinite(n) && n >= low && n <= high;
   if (
     doc.version !== 1 ||
-    ![100, 600, 1200].includes(doc.horizon) ||
+    !within(doc.horizon, 1, 1200) ||
     !Array.isArray(doc.units) ||
     !within(doc.units.length, 2, capacity)
   )
     throw Error("场景版本、时长或数量不对");
   const xyz = (p) =>
-    within(p.x, -500, 500) && within(p.z, -500, 500) && within(p.y, 0, 20);
+    within(p.x, -500, 500) &&
+    within(p.z, -500, 500) &&
+    within(p.y, 0, 20) &&
+    (p.motion == null ||
+      (Array.isArray(p.motion) &&
+        p.motion.length === 6 &&
+        p.motion.every((n) => within(n, -500, 500))));
   const additions = [];
   const next = doc.units.map((u, i) => {
     let t = catalog.findIndex((d) => d.code === u.code);
@@ -176,8 +189,15 @@ function loadScene(doc) {
       mode: u.mode,
       team: u.team,
       off: !!u.off,
+      motion: u.motion,
       weapon: typeof u.weapon === "string" ? u.weapon : undefined,
-      route: route.map(({ x, y, z, sec }) => ({ x, y, z, sec })),
+      route: route.map(({ x, y, z, sec, motion }) => ({
+        x,
+        y,
+        z,
+        sec,
+        motion,
+      })),
     };
   });
   catalog.push(...additions);
@@ -424,6 +444,26 @@ function at(u, dt = time) {
     const f = (dt - start) / span,
       dx = q.x - p.x,
       dz = q.z - p.z;
+    if (p.motion && q.motion && f >= 0 && f <= 1) {
+      const motion = p.motion.map((v, i) => {
+        const diff = q.motion[i] - v;
+        return v + (i === 3 || i === 5 ? wrap(diff) : diff) * f;
+      });
+      const [vx, climb, vz, h, pitch, bank] = motion;
+      return {
+        ...u,
+        x: p.x + dx * f,
+        y: p.y + (q.y - p.y) * f,
+        z: p.z + dz * f,
+        h: (h + 360) % 360,
+        pitch: pitch * D,
+        bank: wrap(bank) * D,
+        course: atan2(vx, vz) / D,
+        v: hypot(vx, vz),
+        climb,
+        motion,
+      };
+    }
     return {
       ...u,
       x: p.x + f * dx,
@@ -830,32 +870,37 @@ function arc(u, r, from, to, y = 0) {
   });
 }
 const placed = [];
-function unitDraw(u, i) {
-  let [X, Y] = hits[i],
-    color = colors[i],
-    h = u.h * D,
-    sz = min(
-      units.length > 6
-        ? i === sel || i === obs
-          ? 52
-          : 30
-        : units.length > 2
-          ? 96
-          : 152,
-      W * 0.2,
-      H * 0.32,
-    );
-  let polys = meshFor(u.t)
+function drawPlane(
+  ctx,
+  geometry,
+  project,
+  X,
+  Y,
+  sz,
+  side,
+  h,
+  pitch = 0,
+  bank = 0,
+) {
+  let polys = geometry
     .map(([l, ps]) => {
-      let pts = ps.map(([x, y, z]) =>
-        project(x * cos(h) + z * sin(h), y, z * cos(h) - x * sin(h), sz),
-      );
+      let pts = ps.map(([x, y, z]) => {
+        const altitude = y * cos(bank) - x * sin(bank);
+        const right = x * cos(bank) + y * sin(bank);
+        const forward = z * cos(pitch) - altitude * sin(pitch);
+        return project(
+          right * cos(h) + forward * sin(h),
+          altitude * cos(pitch) + z * sin(pitch),
+          forward * cos(h) - right * sin(h),
+          sz,
+        );
+      });
       return [l, pts, pts.reduce((a, p) => a + p[2], 0) / pts.length];
     })
     .sort((a, b) => a[2] - b[2]);
   ctx.save();
   ctx.translate(X, Y);
-  let hue = u.team ? 16 : 174;
+  let hue = side ? 16 : 174;
   for (let [l, p] of polys) {
     const [u, v, w] = p;
     const dx = v[0] - u[0],
@@ -878,10 +923,27 @@ function unitDraw(u, i) {
       "% " +
       clamp(l + glow * 24 - 11, 10, 91) +
       "%)";
-    path(p, paint, true);
-    path([...p, p[0]], "rgba(21,42,59,.28)", false, 0.52);
+    path(p, paint, true, 1, ctx);
+    path([...p, p[0]], "rgba(21,42,59,.28)", false, 0.52, ctx);
   }
   ctx.restore();
+}
+function unitDraw(u, i) {
+  let [X, Y] = hits[i],
+    color = colors[i],
+    h = u.h * D,
+    sz = min(
+      units.length > 6
+        ? i === sel || i === obs
+          ? 52
+          : 30
+        : units.length > 2
+          ? 96
+          : 152,
+      W * 0.2,
+      H * 0.32,
+    );
+  drawPlane(ctx, meshFor(u.t), project, X, Y, sz, u.team, h, u.pitch, u.bank);
   let off = sz * 0.53;
   if (i === sel) {
     for (let a of [-1, 1])
@@ -1436,7 +1498,7 @@ function frame(now) {
     if (time === horizon) playing = false;
   }
   last = now;
-  if (dirty) {
+  if (dirty && canvas.clientWidth) {
     refresh();
     dirty = false;
   }
@@ -1489,7 +1551,7 @@ $("nextShot").onclick = () => {
     jumpShot((events.find((e) => e.t > time + 0.00001) ?? events[0]).t);
 };
 for (const id of shotInputs) $(id).oninput = clearReplay;
-loadCombat();
+const combatReady = loadCombat();
 requestAnimationFrame(frame);
 const librarySize = catalog.length;
 function listJets() {

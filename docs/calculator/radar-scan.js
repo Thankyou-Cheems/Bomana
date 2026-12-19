@@ -25,12 +25,17 @@ function seekerEntry(
 }
 const flightStep = 0.05;
 const pointM = (u) => [u.x * 1000, u.y * 1000, u.z * 1000];
-const speedM = (u) => [u.v * sin(u.h * D), u.climb || 0, u.v * cos(u.h * D)];
+const speedM = (u) => {
+  const angle = (u.course ?? u.h) * D;
+  return [u.v * sin(angle), u.climb || 0, u.v * cos(angle)];
+};
 const difference = (a, b) => a.map((x, k) => x - b[k]);
 const advance = (p, v, t) => p.map((x, k) => x + v[k] * t);
-function simulateSortie(i, j, round, history, plan, model) {
-  const a = units[i],
-    b = units[j],
+function simulateSortie(i, j, round, history, plan, model, scene) {
+  const pair = scene?.pair ?? units,
+    end = scene?.duration ?? horizon,
+    a = pair[i],
+    b = pair[j],
     tx = radar(a),
     cfg = round.seeker ?? {};
   const manual = !round.seeker;
@@ -48,9 +53,9 @@ function simulateSortie(i, j, round, history, plan, model) {
     record(0, a.off ? "雷达静默" : "当前模式未接入跟踪");
     return result;
   }
-  const env = surfaceSettings();
+  const env = scene?.env ?? surfaceSettings();
   const within = (u, v, capturing = false) => {
-    const m = sample(u, v, method(), 0, env);
+    const m = sample(u, v, scene?.method ?? method(), 0, env);
     if (optical) {
       const angle =
         Math.acos(clamp(cos(m.bearing * D) * cos(m.elevation * D), -1, 1)) / D;
@@ -86,7 +91,7 @@ function simulateSortie(i, j, round, history, plan, model) {
     manual ? "仅自由飞行 · 未输入指令" : optical ? "红外搜索" : "雷达搜索",
   );
   let start = 0;
-  for (let n = 0; n * flightStep <= horizon; n++) {
+  for (let n = 0; n * flightStep <= end; n++) {
     const t = n * flightStep;
     if (manual) {
       if (t < plan.earliest) continue;
@@ -135,7 +140,7 @@ function simulateSortie(i, j, round, history, plan, model) {
     break;
   }
   if (result.launch == null) {
-    record(horizon, "窗口结束 · 未发射");
+    record(end, "窗口结束 · 未发射");
     return result;
   }
   let p = pointM(at(a, start));
@@ -147,7 +152,12 @@ function simulateSortie(i, j, round, history, plan, model) {
   }
   const launch = at(a, start);
   const carrier = speedM(launch);
-  const nose = [sin(launch.h * D), 0, cos(launch.h * D)];
+  const theta = launch.pitch || 0;
+  const nose = [
+    sin(launch.h * D) * cos(theta),
+    sin(theta),
+    cos(launch.h * D) * cos(theta),
+  ];
   let velocity = advance(carrier, nose, round.flight.start);
   let traveled = 0,
     engine = "",
@@ -169,7 +179,7 @@ function simulateSortie(i, j, round, history, plan, model) {
     approached = false;
   const threshold = cos(cfg.acquire * D) ** 2;
   const fuse = round.flight.fuse;
-  for (let n = 0; start + n * flightStep <= horizon; n++) {
+  for (let n = 0; start + n * flightStep <= end; n++) {
     const age = n * flightStep,
       t = start + age;
     const target = at(b, t),
@@ -357,7 +367,7 @@ function simulateSortie(i, j, round, history, plan, model) {
       );
       break;
     }
-    const dt = min(flightStep, horizon - t, round.life - age);
+    const dt = min(flightStep, end - t, round.life - age);
     if (dt < 1e-8) break;
     const guided = frames.at(-1).guide;
     if (guided !== steering) {
@@ -418,11 +428,11 @@ function simulateSortie(i, j, round, history, plan, model) {
     p = nextFrame.p;
   }
   if (
-    frames.at(-1)?.t + flightStep > horizon &&
+    frames.at(-1)?.t + flightStep > end &&
     !result.proximity &&
-    events.at(-1)?.t < horizon
+    events.at(-1)?.t < end
   )
-    record(horizon, "到达时间轴末端");
+    record(end, "到达时间轴末端");
   return result;
 }
 let combatKit,
@@ -759,15 +769,15 @@ function surfaceSettings() {
 }
 function response(tx, target, m, env, t) {
   const { agl, echo, offset } = m.path ?? reflection(tx, target, env);
-  const clutter = tx.clutter && m.elevation < 0 ? env.clutter : 0;
+  const clutter = tx.clutter && (m.slope ?? m.elevation) < 0 ? env.clutter : 0;
   const pulse =
     env.interference && t >= env.start && t < env.start + env.duration
       ? env.interference
       : 0;
   const eligible = m.state === "扫中";
   const scatter =
-    tx.clutter && m.elevation < 0 && tx.scatter?.length
-      ? scatterAt(tx.scatter, -m.elevation)
+    tx.clutter && (m.slope ?? m.elevation) < 0 && tx.scatter?.length
+      ? scatterAt(tx.scatter, -(m.slope ?? m.elevation))
       : null;
   return { echo, offset, clutter, pulse, eligible, scatter, agl };
 }
@@ -786,7 +796,7 @@ function trial(index, seed) {
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
-function eventsFor(a, b, method, env, seed) {
+function eventsFor(a, b, method, env, seed, duration = horizon) {
   const tx = radar(a),
     events = [];
   if (!tx || a.off) return events;
@@ -799,21 +809,31 @@ function eventsFor(a, b, method, env, seed) {
     variance = 0;
   const memory =
     tx.memory ?? tx.period * radarGlobals.radarDetectedTargetActivityTimeMult;
-  for (let n = Math.floor(start / stride); n * stride - start <= horizon; n++) {
+  for (
+    let n = Math.floor(start / stride);
+    n * stride - start <= duration;
+    n++
+  ) {
     const begin = n * stride - start;
     let t = begin + stride / 2;
     const row = n % tx.bars;
     for (let k = 0; k < 4; k++) {
-      const u = at(a, t),
-        v = at(b, t);
+      const atTime = a.motion || b.motion ? clamp(t, 0, duration) : t;
+      const u = at(a, atTime),
+        v = at(b, atTime);
       const f = clamp(
-        (wrap(atan2(v.x - u.x, v.z - u.z) / D - u.h) / tx.width + 1) / 2,
+        ((u.pitch
+          ? sample(u, v, method, atTime, env).bearing
+          : wrap(atan2(v.x - u.x, v.z - u.z) / D - u.h)) /
+          tx.width +
+          1) /
+          2,
         0,
         1,
       );
       t = begin + sweepFraction(row, f) * stride;
     }
-    if (t < 0 || t > horizon) continue;
+    if (t < 0 || t > duration) continue;
     const u = at(a, t),
       v = at(b, t),
       m = sample(u, v, method, t, env);
@@ -895,7 +915,7 @@ function trace(i, j, m) {
     [
       c.echo ? "多径区" : "",
       m.window?.main || m.window?.zero ? "凹口内" : "",
-      tx.clutter && m.elevation < 0 ? "地杂波" : "",
+      tx.clutter && (m.slope ?? m.elevation) < 0 ? "地杂波" : "",
       c.pulse ? "干扰" : "",
     ]
       .filter(Boolean)
@@ -1125,7 +1145,7 @@ function signalReport(tx, m, c, last) {
     ["跟踪起始", tx.stt],
   ]) {
     if (!sig) continue;
-    const v = velocityWindow(sig, m.closing, m.ground, m.elevation);
+    const v = velocityWindow(sig, m.closing, m.ground, m.slope ?? m.elevation);
     const tags = [name + " / " + sig.signal];
     if (sig.period && sig !== tx)
       tags.push((sig.period * 1000).toFixed(1) + " ms");

@@ -5,6 +5,8 @@
   "aam.follow": "The encounter below uses the radar configuration of A.",
   "aam.help": "Drag to rotate, double-click to reset. Length and diameter share one scale. Fins are illustrative. Stock and ejection variants are separate.",
   "aam.fit": "Aircraft carrying A",
+  "aam.duel": "Compare A and B on recorded flight paths ↗",
+  "aam.fly": "Compare this aircraft on replay tracks ↗",
   "aam.find": "Find A",
   "aam.carriers": "Aircraft",
   "aam.link": "INS / Link",

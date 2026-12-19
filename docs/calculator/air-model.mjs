@@ -127,7 +127,7 @@ export function axialFactor(mach) {
   return f(m / f(f(f(f(f(0.356) * m) + f(2.237)) * m) - f(1.4)));
 }
 
-function flightAir(altitude) {
+export function flightAir(altitude) {
   const h = Math.min(18300, altitude);
   const rho =
     (1.225 *

@@ -316,6 +316,12 @@ function missileGallery(data){
     ];
     el("aamStats").replaceChildren(...specs.flatMap(([title,read])=>[text("span",title),...pair.map(row=>text("b",read(row)))]));
     el("aamFit").textContent=pair[0].aircraft.map(id=>id.replaceAll("_"," ").toUpperCase()).join(" · ")||"—";
+    const duel=new URL("/calculator/radar-lab.html",location.href);
+    duel.searchParams.set("view","match");
+    duel.searchParams.set("pair","aam");
+    if(carrierBox.value)duel.searchParams.set("plane0",carrierBox.value);
+    pair.forEach((round,i)=>duel.searchParams.set("weapon"+i,round.id));
+    el("aamDuel").href=duel.href;
     const supported=data.weapons.some(w=>w.id===pair[0].id);
     el("airCombat").classList.toggle("inventory-only",!supported);
     el("aamNote").textContent=t(supported?"aam.follow":"aam.only");

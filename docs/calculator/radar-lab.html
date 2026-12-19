@@ -670,14 +670,181 @@
     #shotHud div {padding:1px 8px}
     @media(max-width:600px){#shotHud{font-size:10px;bottom:27px;left:4px}}
   </style>
+  <link rel="stylesheet" href="radar-mission.css" />
   <header>
-    <b>BOMANA</b><span>雷达实验室</span><small>RADAR LAB　/　08</small>
+    <b>BOMANA</b><span>雷达实验室</span>
+    <div id="labModes" aria-label="工作区">
+      <button data-tab="replay">实战复盘</button>
+      <button data-tab="match">机型对照</button>
+      <button data-tab="sandbox">自由沙盘</button>
+    </div>
     <div class="grow"></div>
-    <em>免费 · 离线</em><small>WT 2.63.0.20 · 空空弹 .21</small
-    ><button id="environment">环境</button><button id="library">RCS 图鉴</button
-    ><button id="reset">重置</button>
+    <em>免费开放</em>
+    <button id="environment">环境</button>
+    <button id="library">RCS 图鉴</button>
+    <button id="reset">重置</button>
+    <a id="homeLab" href="./" title="返回在线计算器">计算器 ↗</a>
   </header>
-  <main>
+  <div id="brief" hidden role="status">正在读取丹麦空历回放…</div>
+  <div id="mission" hidden>
+    <div class="flight-deck">
+      <div id="theater">
+        <canvas id="airspace" aria-label="可旋转的三维航迹图，拖动旋转、滚轮缩放，点选飞机跟随"></canvas>
+        <div class="scene-head">
+          <div>
+            <div id="sector"></div>
+            <h1 id="chapter"></h1>
+          </div>
+          <div class="tools">
+            <button id="director" title="按战况自动切换主视角及对手">自动跟拍</button>
+            <button id="wide">全场</button>
+            <button id="sweeps" hidden>波束</button>
+            <button id="flat">俯视</button>
+          </div>
+        </div>
+        <div id="maneuver"></div>
+        <div id="camera">
+          <button id="plus" aria-label="拉近镜头">＋</button>
+          <button id="minus" aria-label="拉远镜头">−</button>
+          <button id="center" title="镜头复位" aria-label="镜头复位">◎</button>
+        </div>
+        <div class="flight-status"><span id="available"></span><span id="ruler"></span></div>
+      </div>
+      <div id="telemetry">
+        <div class="telemetry-head">
+          <select id="quantity" aria-label="对照曲线">
+            <option value="height">海拔 / m</option>
+            <option value="speed">三维速度 / km/h</option>
+            <option value="pitch">机头俯仰 / °</option>
+            <option value="bank">滚转角 / °</option>
+            <option value="climb">升降率 / m/s</option>
+            <option value="energy">能量高度 / m</option>
+            <option value="turn">5 秒转向 / °</option>
+            <option value="ias">估算表速 / km/h</option>
+            <option value="mach">马赫数</option>
+            <option value="limit">速度占限 / %</option>
+            <option value="distance">相距 / km</option>
+          </select>
+          <div id="legendAir"></div>
+          <span id="currentMetric"></span>
+        </div>
+        <div id="strip">
+          <canvas id="profileChart" aria-label="两机飞行参数随时间变化"></canvas>
+          <input id="scrub" type="range" min="0" max="1" step="0.001" aria-label="跳转到回放时刻"/>
+        </div>
+        <div id="transport">
+          <button id="roll">▶ 播放</button>
+          <button id="restart" aria-label="从头播放" title="从头播放">↺</button>
+          <button id="backFive" aria-label="后退 5 秒">−5s</button>
+          <button id="nextFive" aria-label="前进 5 秒">+5s</button>
+          <output id="playhead"></output>
+          <select id="rate" aria-label="播放倍速">
+            <option value=".25">¼×</option><option value="1">1×</option>
+            <option value="2">2×</option><option value="4" selected>4×</option>
+            <option value="8">8×</option><option value="16">16×</option>
+          </select>
+          <button id="copyMoment" title="复制当前视角和时刻的链接">分享时刻</button>
+        </div>
+      </div>
+    </div>
+    <div class="flight-rail">
+      <div id="replayRail">
+        <div class="eyeline"><strong>丹麦空历</strong><span>16 vs 16</span><span>2025.05</span><button id="roster">32 架战况</button></div>
+        <div id="chapters"></div>
+        <div class="eyeline"><strong>跟随视角</strong><button id="nearest">最近对手</button></div>
+        <div id="watchers"></div>
+        <div class="readouts" id="flightStats"></div>
+        <details id="traffic">
+          <summary id="pressure">附近飞机</summary>
+          <div id="contacts"></div>
+        </details>
+        <div id="jumpModes">
+          <button class="cta" id="branch">片段换机 ↗</button>
+          <button id="compareAll">整场换机</button>
+        </div>
+        <div id="loadout"></div>
+        <div class="eyeline">
+          <strong>战报与操作</strong>
+          <select id="eventScope" aria-label="筛选战报">
+            <option value="all">全场</option>
+            <option value="owner">录制者与发射</option>
+            <option value="trigger">只看挂载变化</option>
+            <option value="watched">所选双机</option>
+          </select>
+        </div>
+        <div id="combatFeed"></div>
+        <details class="field-notes">
+          <summary>回放来源与读数</summary>
+          <p>来自<a href="https://forum.warthunder.com/t/what-is-this-aim-7p-behaviour/237054/30" target="_blank" rel="noopener noreferrer">玩家公开的丹麦空战历史回放</a>，旧版客户端格式 101286。只摘录 32 个玩家席位的匿名数据，不含 AI 和玩家身份。时间为回放内时钟，记录截至 07:26。</p>
+          <p>战报按回放消息标出归属和弹种，缺失弹种保留为空。航迹缺口不连线，损失后停止绘制。姿态和三维速度从客户端状态包解码，速度量程按航迹校验取 500 m/s。能量高度 = 海拔 + 三维速度² / (2g)。5 秒转向为连续航迹上前后两个速度向量的夹角。速度占限取估算表速与马赫数占各自上限的较高值，变后掠翼取最宽松的已知翼位。飞机模型放大，地图使用相对坐标。</p>
+          <p>A26 的挂点按回放自定义挂载和 2.45.1.96 排序还原。空空弹、抛副油箱与对抗措施按触发消息计数，机炮按库存差值记在区间末端。对照飞机不代表本次发射目标。回放未提供可靠的锁定对象、发射对应关系或服务端判伤。换机对照会保留航迹并另算扫描和交战。</p>
+        </details>
+      </div>
+      <div id="matchRail" hidden>
+        <div class="eyeline"><strong>换机对照</strong><button id="reversePair">互换座位</button></div>
+        <div id="pairSettings"></div>
+        <div class="eyeline"><strong>实战片段</strong><select id="resultKey" aria-label="对照指标">
+          <option value="launch">首次发射 / s</option>
+          <option value="first">首次扫中 / s</option>
+          <option value="exposure">扫描相位 / 8 组</option>
+          <option value="result">交会结果</option>
+          <option value="limit">速度占限峰值</option>
+        </select></div>
+        <div id="caseTable"></div>
+        <div class="eyeline"><strong>双向推演</strong><button id="importPair">送入沙盘 ↗</button></div>
+        <div id="currentCase"></div>
+        <div id="duelReport"></div>
+        <div id="simFeed"></div>
+        <details class="field-notes">
+          <summary>对照条件与局限</summary>
+          <p>取自丹麦实战的连续航迹。保留原速度和机动，替换机体、雷达与挂载。不同机型未必能飞出相同的航迹。沿用记录的机头朝向和俯仰，雷达扫描面按横滚稳定处理，不模拟飞行员手动调节天线。</p>
+          <p>雷达采用 2.63.0.20 数据，弹药采用 2.63.0.21 数据。每侧最多一发，未添加人工干扰，海平面多径开启。默认初相位为 0 和 ¼ 周期。相位对照仅统计 8 个等间隔起始相位中有多少组曾扫中，不表示实测概率。</p>
+          <p>按 2.63.0.20 飞行模型的表速与马赫数上限对照，取两项占比较高者。表速由三维速度和标准大气密度估算。变后掠翼按各翼位分别估算并显示最宽松结果。超过 100% 提示航迹与机型不匹配，未判定解体，也未验证推力和过载。</p>
+          <p>计时从片段开始。近炸只代表进入模拟触发窗口，未判伤。点击战报回到原局。回放仅能核对 A26 的挂载触发时刻，锁定和操纵输入未知。</p>
+        </details>
+      </div>
+    </div>
+  </div>
+  <dialog id="squad">
+    <div class="eyeline"><strong id="squadHeading">整场换机</strong><button id="closeSquad">关闭</button></div>
+    <div class="swap-model">
+      <span id="original"></span><span>换成</span>
+      <button id="chooseSwap"></button>
+      <select id="swapRadar" aria-label="替换机型雷达"></select>
+    </div>
+    <div id="summaryAll"></div>
+    <div id="swapSpeed"></div>
+    <div class="squad-row"><span>对手 / 模拟首扫</span><span>原机</span><span>换机后</span><span>对手回扫</span></div>
+    <div id="squadRows"></div>
+    <p class="small">保留本局姿态、速度和航迹。速度占限按全程飞行记录估算，变后掠翼取最宽松的已知翼位。跳过起飞滑跑，机速超过 50 m/s 且高于本方跑道 10 m 后，按双方都有记录的时段推演。扫描相位随整局时钟推进。时间为首次模拟扫中，空白表示未扫中。点击一行可回看片段，未扫中时定位到双方最近时刻。连续航迹不足 5 秒时仅回看原局。</p>
+  </dialog>
+  <dialog id="flights">
+    <div class="eyeline"><strong>丹麦 · 32 架战况</strong><button id="closeFlights">关闭</button></div>
+    <div class="jump-by">
+      <label>点选飞机，跳至
+        <select id="flightMoment">
+          <option value="first">首次进入 10 km</option>
+          <option value="busy">周围对手最多</option>
+          <option value="turn">5 秒最大转向</option>
+          <option value="peak">最高海拔</option>
+          <option value="fast">最大速度</option>
+          <option value="last">最后战报前</option>
+        </select>
+      </label>
+      <input type="search" id="flightQuery" placeholder="搜索机型或席位" aria-label="搜索本局机型或席位" />
+    </div>
+    <div id="flightHead" class="flight-grid">
+      <span>席位 / 机型</span><span>高度 m</span><span>km/h</span><span>对手</span><span>击坠</span>
+    </div>
+    <div id="flightList"></div>
+    <p class="small" id="flightHelp">数值为本局有记录时段内的峰值与结算击坠。对手数每秒统计 10 km 球内的玩家飞机，不代表雷达检出或锁定。未进入范围时跳至最近一次接近。</p>
+  </dialog>
+  <dialog id="airPicker">
+    <div class="eyeline"><strong id="chooseName"></strong><button id="closePicker">关闭</button></div>
+    <input id="airQuery" type="search" aria-label="筛选对照机型" placeholder="搜索机型，如 F-14、歼-35 或 MiG-23" />
+    <div id="airOptions"></div>
+  </dialog>
+  <main id="sandbox">
     <section>
       <nav>
         <select id="preset" aria-label="场景">
@@ -687,7 +854,7 @@
           <option selected>F-35A × 歼-35</option>
           <option>四机混合编队</option>
           <option>低空多径与干扰</option><option>空历 · 自由沙盘</option></select
-        ><button id="overlap" title="从当前时刻查找双向波束同时相交的画面">
+        ><button id="resumeScene" hidden>恢复原沙盘</button><button id="overlap" title="从当前时刻查找双向波束同时相交的画面">
           同时扫中</button
         ><button id="iso">斜视</button><button id="over">俯视</button>
         <div id="zoom">
@@ -1042,4 +1209,7 @@
   <script src="radar-model.js"></script>
   <script src="radar-scan.js"></script>
   <script src="radar-app.js"></script>
+  <script src="radar-match.js"></script>
+  <script src="radar-theater.js"></script>
+  <script src="radar-story.js"></script>
 </html>

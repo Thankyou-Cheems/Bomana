@@ -41,7 +41,7 @@
             </div><div class="tool-nav-group"><strong class="tool-nav-category" data-i18n="page.sortiePreparation">出击准备</strong>
             <a href="#airportStatus"><span data-i18n="page.airfieldStatus">机场状态</span></a><a href="#returnFuel"><span data-i18n="page.returnFuelPlan">返航规划</span></a><a href="#usefulActions"><span data-i18n="page.cycleRewards">周期收益</span></a>
             </div><div class="tool-nav-group"><strong class="tool-nav-category" data-i18n="page.mechanicsResearch">机制研究</strong>
-            <a href="#explosiveConversion"><span data-i18n="page.explosiveEquivalence">装药换算</span></a><a href="/calculator/radar-lab.html">RCS · 3D</a><a href="#airCombat"><span data-i18n="page.airToAirMissiles">空空弹测算</span></a><a href="#airfieldDefense"><span data-i18n="page.airfieldDefenses">机场防空</span></a><a href="#fieldGuide"><span data-i18n="page.simQuickReference">全真速查</span></a>
+            <a href="#explosiveConversion"><span data-i18n="page.explosiveEquivalence">装药换算</span></a><a href="/calculator/radar-lab.html">空历复盘 · RCS</a><a href="#airCombat"><span data-i18n="page.airToAirMissiles">空空弹测算</span></a><a href="#airfieldDefense"><span data-i18n="page.airfieldDefenses">机场防空</span></a><a href="#fieldGuide"><span data-i18n="page.simQuickReference">全真速查</span></a>
             </div></nav>
           </aside>
         </div>
@@ -391,11 +391,12 @@
               </div>
               <p data-i18n="aam.help">拖动旋转，双击复位。弹长和直径同尺度，翼面为示意。默认挂载与弹射变体分列。</p>
               <details><summary data-i18n="aam.fit">A 的适配载机</summary><p id="aamFit"></p></details>
+              <p class="workflow-callout"><a id="aamDuel" href="/calculator/radar-lab.html?view=match" data-i18n="aam.duel">带着 A、B 两枚弹进入实战对照 ↗</a></p>
             </div>
             <p id="aamNote" role="status"></p>
           </div>
           <p class="workflow-callout"><span data-i18n="workflow.airBoundary">游戏机动对照实验：速度保持不变，不含气动耗能和引信。结果不能当作实战脱靶距离、生存概率或不可逃逸区。</span></p><p id="airSource" class="tool-source" role="status"><span data-i18n="page.loadingRadarMissileParameters">正在载入雷达弹参数…</span></p>
-          <p class="workflow-callout"><a href="/calculator/radar-lab.html">RADAR LAB · RCS 3D ↗</a></p>
+          <p class="workflow-callout"><a href="/calculator/radar-lab.html">丹麦空历复盘 · 换机对照 ↗</a></p>
           <div class="air-workspace">
             <form id="airForm" class="air-controls">
               <label class="hangar-field"><span><span data-i18n="page.incomingMissile">来袭弹型</span></span><select id="airWeapon" disabled><option data-i18n="page.loading">载入中…</option></select></label>
@@ -464,6 +465,7 @@
       <p id="airframeSpec"></p>
       <canvas id="airframeStage"></canvas>
       <p data-i18n="aam.airframe">示意模型 · 拖动旋转，双击复位</p>
+      <a hidden id="airframeMatch" href="/calculator/radar-lab.html?view=match" data-i18n="aam.fly">用这架飞机对照实战航迹 ↗</a>
     </dialog>
     <script type="module" src="/calculator/app.js"></script>
   </body>

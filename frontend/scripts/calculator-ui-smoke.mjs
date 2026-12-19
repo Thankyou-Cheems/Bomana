@@ -105,6 +105,10 @@ try {
   radar.on("pageerror", error => navigationErrors.push(error.message));
   await radar.goto(page.url());
   await radar.locator('#toolDirectoryLinks a[href="/calculator/radar-lab.html"]').click();
+  await radar.locator("#branch:enabled").click();
+  await radar.locator("#caseTable button.active").waitFor();
+  await radar.locator("#importPair").click();
+  await radar.locator("#resumeScene").click();
   await radar.locator("#overlap").click();
   assert.deepEqual(navigationErrors, []);
   await radar.close();

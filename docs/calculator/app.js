@@ -952,6 +952,9 @@ function showPreview(item) {
       document.querySelector("#airframeTitle").textContent=item.long||item.name;
       document.querySelector("#airframeSpec").textContent=[item.countryName,"L "+model.length+" m",
         model.shape==="heli"?"":"↔ "+(model.swept?model.swept+" – ":"")+model.span+" m"].filter(Boolean).join("   /   ");
+      const replay=document.querySelector("#airframeMatch");
+      replay.hidden=!model.canCompare;
+      if(model.canCompare)replay.href="/calculator/radar-lab.html?view=match&plane0="+encodeURIComponent(item.id);
       airframeDialog.showModal();resetAirframe();
     };
   });

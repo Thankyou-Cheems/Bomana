@@ -56,6 +56,8 @@
 }
 @media(max-width: 700px) {
   :host(:not([compact])) .brand strong { font-size: 17px; }
+  :host(:not([compact])) .main-nav { grid-template-columns: repeat(5, auto); }
+  :host(:not([compact])) .main-nav a { font-size: clamp(11px, 3.4vw, 12px); }
 }
 
 :host([compact][data-web-menu]) header {
