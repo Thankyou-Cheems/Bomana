@@ -1103,8 +1103,10 @@ body.calculator-page {
 #airframeDialog::backdrop {background:#00121fbb}
 #airframeDialog button {float:right;color:inherit;border:1px solid #40667a;background:#132f41;font-size:21px;width:36px;height:36px;cursor:pointer}
 #airframeDialog p {margin:10px 0;color:#82d8d0;font:13px var(--instrument)}
-#airframeMatch:not([hidden]) {display:inline-flex;align-items:center;min-height:38px;padding:7px 14px;background:#ffbf60;color:#14222c;font-weight:700;text-decoration:none;border-radius:4px}
+:is(#airframeLearn,#airframeMatch):not([hidden]) {display:inline-flex;margin:4px 4px 0 0;align-items:center;min-height:38px;padding:7px 14px;background:#ffbf60;color:#14222c;font-weight:700;text-decoration:none;border-radius:4px}
 #airframeMatch:hover {background:#ffda93}
+#airframeLearn:not([hidden]) {background:#76e2d0}
+#airframeLearn:hover {background:#9bf6df}
 #airframeStage {display:block;width:100%;height:min(55vh,430px);cursor:grab;touch-action:none;background:repeating-linear-gradient(90deg,#34546840 0 1px,transparent 1px 34px),repeating-linear-gradient(0deg,#34546840 0 1px,transparent 1px 34px),radial-gradient(#1f4555,#081a26)}
 @media(max-width:760px){#airframeView:not([hidden])+ .hangar-search {flex:1 1 125px}}
 .aam-deck {padding:14px;background:#10232d;color:#dcf0f2;border-top:3px solid #57c3b4;margin:15px 0}

@@ -1,0 +1,1059 @@
+#replayOpen,
+#learnMoment {
+  color: var(--ice);
+  font-weight: 650;
+  background: #133237;
+  border: 1px solid #32605e;
+}
+#replayOpen:hover,
+#learnMoment:hover {
+  border-color: var(--ice);
+}
+#clearReplay {
+  color: #ffe0a1;
+  border-color: #957241;
+  background: #30291d;
+}
+#replayDialog {
+  width: min(510px, 94vw);
+  color: #d9e6ed;
+  padding: 24px;
+  background: #101e2a;
+  border: 1px solid #3c5362;
+  border-radius: 8px;
+}
+#replayDialog::backdrop {
+  background: #050b11cd;
+  backdrop-filter: blur(5px);
+}
+#replayDialog p {
+  line-height: 1.7;
+  color: #b7c9d7;
+}
+#replayDialog code {
+  color: var(--amber);
+}
+#replayDialog .privacy {
+  color: var(--ice);
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+#replayDialog .import-help {
+  margin: 0;
+  color: var(--mist);
+  font-size: 12px;
+}
+#getOffline,
+.offline-mark {
+  display: block;
+  margin: 16px 0;
+  color: var(--ice);
+  font-size: 13px;
+}
+#replayDialog summary {
+  cursor: pointer;
+  color: #bcd5df;
+}
+#pickReplay {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  padding: 28px 10px;
+  justify-items: center;
+  color: var(--ice);
+  border: 1px dashed #4d9a95;
+  background: #132c36;
+}
+#pickReplay strong {
+  font-size: 16px;
+}
+#pickReplay span {
+  color: var(--mist);
+  font-size: 12px;
+}
+#pickReplay:hover {
+  background: #173f44;
+}
+#importProgress {
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+#radarLink {
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  background: #112632;
+  border: 1px solid #254552;
+  border-left: 2px solid var(--ice);
+  padding: 9px 9px 9px 12px;
+}
+#radarLinkTitle {
+  font-size: 13px;
+  color: #d6f6ef;
+}
+#radarLink button {
+  flex: none;
+}
+#recordedPair,
+#localStatus {
+  margin-top: 3px;
+  line-height: 1.55;
+  color: var(--mist);
+  font-size: 12px;
+}
+#localStatus {
+  margin: -3px 0 9px;
+  color: var(--ice);
+}
+#radarMoments {
+  display: flex;
+  gap: 5px;
+}
+#radarMoments select {
+  min-width: 0;
+  flex: 1;
+}
+#radarClass {
+  margin: 0 auto;
+  max-width: 1600px;
+  padding: 18px clamp(14px, 3vw, 52px) 40px;
+}
+#radarClass :is(button, select) {
+  font-size: 13px;
+  min-width: 0;
+  line-height: 1.4;
+}
+#radarClass :is(button, select):disabled {
+  cursor: default;
+}
+#radarClass :is(button, select):focus-visible,
+#replayDialog button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+#radarClass h1,
+#radarClass h2 {
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.035em;
+  margin: 0;
+  line-height: 1.3;
+}
+#radarClass h1 {
+  font-size: clamp(21px, 2vw, 27px);
+}
+#radarClass h2 {
+  font-size: 18px;
+}
+.lesson-top,
+#lessonPresets,
+#lessonTransport,
+#lessonTimeline,
+.scope-header,
+.mode-rack,
+.scope-guide,
+#controlsRack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lesson-top {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.tape-label {
+  font: 700 12px/1.35 var(--callsign);
+  color: var(--amber);
+  letter-spacing: 0.11em;
+  margin-bottom: 4px;
+}
+#lessonPresets {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#lessonPresets button {
+  color: #b3c6d5;
+  background: #101d29;
+  border-color: #263c4e;
+  font-weight: 600;
+}
+#lessonPresets button:hover,
+#lessonPresets button[aria-pressed="true"] {
+  color: #ffd389;
+  background: #32291c;
+  border-color: #ba8641;
+}
+#controlsRack {
+  padding: 12px 16px;
+  gap: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(105deg, #1b303c, #101e29);
+  margin-bottom: 14px;
+}
+.lesson-condition {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 35px);
+  flex: 1;
+}
+.lesson-condition label {
+  display: grid;
+  min-height: unset;
+  margin: 0;
+  grid-template-columns: auto auto;
+  gap: 3px;
+  color: var(--mist);
+  font-size: 12px;
+}
+.lesson-condition output {
+  color: #def3f5;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lesson-condition input {
+  grid-column: span 2;
+  display: block;
+  margin: 1px 0;
+  width: 100%;
+  height: 15px;
+  cursor: pointer;
+}
+#lessonTimeline {
+  flex: 1;
+  gap: 14px;
+}
+#lessonTime {
+  min-width: 60px;
+  flex: 1;
+}
+#lessonClock {
+  font: 600 16px var(--instrument);
+  color: var(--amber);
+}
+#lessonTransport {
+  gap: 6px;
+}
+#lessonTransport label {
+  font-size: 12px;
+  color: var(--mist);
+  margin-left: 6px;
+  gap: 5px;
+}
+#lessonTransport :is(button, select) {
+  padding: 7px 9px;
+}
+#lessonPlay {
+  background: #68e1cf;
+  color: #092626;
+  border-color: #68e1cf;
+  font-weight: 700;
+  min-width: 68px !important;
+}
+#lessonPlay:hover {
+  background: #95f3e6;
+}
+.lesson-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+#radarClass .scope-card {
+  padding: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #101f2b;
+  border: 1px solid #263c4a;
+  border-top: 2px solid var(--tone);
+  border-radius: 3px;
+}
+.scope-header {
+  min-height: 74px;
+  padding: 10px 15px 7px;
+  justify-content: space-between;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--tone) 9%, #101f2b),
+    #101f2b 80%
+  );
+}
+#radarClass .plane-selector {
+  display: flex;
+  align-items: center;
+  border-color: transparent;
+  text-align: left;
+  background: transparent;
+  gap: 13px;
+  padding: 1px 6px 2px 1px;
+  max-width: 78%;
+}
+#radarClass .plane-selector:hover {
+  border-color: var(--tone);
+  color: #fff;
+  background: #ffffff07;
+}
+.plane-selector canvas {
+  width: 78px;
+  height: 52px;
+  flex: none;
+}
+.plane-selector span {
+  min-width: 0;
+  text-align: left;
+}
+.plane-selector span strong {
+  text-align: left;
+}
+.plane-selector i {
+  font-size: 20px;
+  font-style: normal;
+  color: var(--tone);
+}
+.plane-selector strong,
+.plane-selector small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plane-selector strong {
+  font: 700 clamp(17px, 1.6vw, 22px)/1.22 var(--callsign);
+  letter-spacing: 0.025em;
+}
+.plane-selector small {
+  color: var(--tone);
+  font: 600 13px var(--callsign);
+  letter-spacing: 0.06em;
+}
+.scope-state {
+  font-weight: 650;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--amber);
+}
+.scope-state:before {
+  content: "";
+  display: inline-block;
+  vertical-align: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: currentColor;
+}
+.scope-state[data-kind="in"] {
+  color: var(--ice);
+}
+.mode-rack {
+  justify-content: space-between;
+  padding: 7px 14px 11px;
+  gap: 8px;
+  min-height: 50px;
+}
+.switches {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#radarClass .switches button {
+  padding: 5px 9px;
+  border-color: #33495a;
+  background: #132735;
+  color: #bcd0dd;
+  font: 650 14px/1.25 var(--callsign);
+  letter-spacing: 0.025em;
+}
+#radarClass .switches button:hover,
+#radarClass .switches button[aria-pressed="true"] {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, #08151f);
+  border-color: var(--tone);
+}
+#radarClass .pattern {
+  color: #deecf5;
+  font: 500 12px/1.25 var(--instrument);
+  padding: 6px 5px;
+  flex: none;
+}
+#radarClass:not(.live) .scope {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.scope {
+  display: block;
+  width: 100%;
+  height: clamp(245px, 32dvh, 340px);
+  border-block: 1px solid #213544;
+}
+.scope-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.35fr;
+  gap: 10px;
+  padding: 12px 15px 10px;
+}
+.scope-values > div {
+  color: #93acbd;
+  font-size: 12px;
+}
+.scope-values strong {
+  display: block;
+  text-align: left;
+  color: #f0f8fb;
+  margin-top: 4px;
+  font: 600 15px/1.25 var(--instrument);
+}
+.scope-guide,
+.trace {
+  color: #c0cfd9;
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 6px 15px;
+  min-height: 46px;
+}
+.scope-explain {
+  color: #a7c0d1;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 0 15px 9px;
+  min-height: 32px;
+  text-wrap: pretty;
+}
+.trace {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+#radarClass .trace button {
+  color: #ffdfaa;
+  font-size: 12px;
+  flex: none;
+  background: #211f1c;
+  border-color: #a47840;
+  padding: 5px 7px;
+}
+#radarClass .trace button[aria-pressed="true"] {
+  color: #ffe4ae;
+  background: #48371d;
+}
+#radarClass .scope-card .scope-header strong {
+  text-align: left;
+}
+#lessonTimeline select {
+  width: auto;
+}
+#lessonPlay {
+  white-space: nowrap;
+}
+.lesson-condition input[type="range"] {
+  padding: 0;
+}
+.scope-guide {
+  border-top: 1px solid #223743;
+  justify-content: space-between;
+}
+#radarClass .boresight {
+  flex: none;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.trace {
+  background: #30291a;
+  color: #ffda8a;
+  min-height: 0;
+}
+.mode-info {
+  color: var(--mist);
+  font-size: 12px;
+  margin: 0 15px 9px;
+}
+.mode-info summary,
+.lesson-guide summary {
+  cursor: pointer;
+  line-height: 1.65;
+}
+.mode-info summary:hover,
+.lesson-guide summary:hover {
+  color: #fff;
+}
+.mode-info p {
+  line-height: 1.6;
+  margin: 4px 0;
+}
+#lessonFinding {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #464437;
+  border-left: 3px solid var(--amber);
+  background: linear-gradient(110deg, #28271f, #121d24);
+  padding: 13px 18px;
+  margin: 14px 0;
+}
+#lessonFinding div {
+  flex: none;
+  max-width: 40%;
+}
+#lessonFinding .tape-label {
+  display: block;
+}
+#lessonFinding strong {
+  font-size: 16px;
+  line-height: 1.4;
+  color: #ffdfa2;
+}
+#lessonFinding p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.65;
+  color: #d4dfe5;
+  font-size: 13px;
+}
+#lessonFinding button {
+  flex: none;
+  border-color: #ad7e40;
+  background: #362c1d;
+  color: #ffda90;
+}
+#lessonFinding button:hover {
+  border-color: var(--amber);
+}
+.lesson-keys {
+  display: grid;
+  grid-template-columns: 0.92fr repeat(3, 1fr);
+  gap: 24px;
+  padding: 12px 2px;
+}
+.lesson-keys p,
+.lesson-foot,
+.lesson-guide {
+  color: var(--mist);
+  line-height: 1.65;
+  font-size: 13px;
+  margin: 5px 0;
+}
+.lesson-keys strong {
+  color: #a9e4dc;
+}
+.lesson-guide {
+  padding: 11px 0;
+  border-block: 1px solid var(--line);
+}
+.lesson-guide summary {
+  font-weight: 600;
+  color: #d6e5ee;
+}
+#lessonTerms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  padding: 12px 0;
+}
+#lessonTerms strong {
+  display: inline-block;
+  color: var(--ice);
+  min-width: 58px;
+  font-family: var(--instrument);
+}
+.lesson-foot {
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1200px) {
+  header {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  header em {
+    display: none;
+  }
+  #labModes button {
+    padding-inline: 10px;
+  }
+  #radarClass {
+    padding: 14px 16px;
+  }
+  #controlsRack {
+    gap: 14px;
+  }
+  .scope-values strong {
+    font-size: 13px;
+  }
+  #radarClass .switches button {
+    padding: 5px 7px;
+  }
+  .switches {
+    gap: 4px;
+  }
+  #radarClass .scope-header {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1040px) {
+  header > span {
+    display: none;
+  }
+  #controlsRack {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+  .lesson-condition {
+    min-width: 100%;
+  }
+  .lesson-top {
+    flex-wrap: wrap;
+  }
+  .mode-rack {
+    flex-wrap: wrap;
+  }
+  #radarClass .plane-selector {
+    gap: 8px;
+  }
+  .plane-selector canvas {
+    width: 58px;
+    height: 40px;
+  }
+  .lesson-keys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 950px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  header > button {
+    white-space: nowrap;
+  }
+  header b {
+    font-size: 20px;
+  }
+  #labModes button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 825px) {
+  #labModes {
+    order: 8;
+    width: 100%;
+    height: 38px;
+  }
+  #labModes button {
+    flex: 1;
+  }
+  #lessonFinding {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #lessonFinding div {
+    max-width: 100%;
+  }
+  #lessonFinding p {
+    flex: 1 0 100%;
+  }
+  .scope-values {
+    gap: 5px;
+    padding-inline: 10px;
+  }
+  .scope-values strong {
+    font-size: 12px;
+  }
+  .scope-state {
+    font-size: 12px;
+  }
+  .mode-rack {
+    padding-inline: 10px;
+  }
+  .scope-explain {
+    min-height: 0;
+    padding-inline: 10px;
+  }
+  .scope-header {
+    min-height: 60px;
+  }
+}
+@media (max-width: 710px) {
+  #radarClass {
+    padding: 12px 10px 40px;
+  }
+  .lesson-compare,
+  .lesson-keys,
+  #lessonTerms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lessonTimeline {
+    flex-wrap: wrap;
+    min-width: 100%;
+    gap: 6px;
+  }
+  #lessonTime {
+    order: 5;
+    min-width: 100%;
+  }
+  #lessonClock {
+    flex: 1;
+    text-align: center;
+  }
+  #radarClass #lessonDirection,
+  #radarClass #returnMoment {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .lesson-keys {
+    gap: 8px;
+  }
+  #lessonTransport {
+    width: 100%;
+    gap: 5px;
+  }
+  #lessonTransport label {
+    margin-left: auto;
+  }
+  #lessonTransport :is(button, select) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .lesson-condition {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 18px;
+  }
+  #lessonPresets {
+    flex: 1 0 100%;
+    gap: 5px;
+  }
+  #lessonPresets button {
+    font-size: 12px;
+    flex: auto;
+    padding: 6px 3px;
+    white-space: nowrap;
+  }
+  #radarClass .plane-selector strong {
+    font-size: 18px;
+  }
+  #radarClass .plane-selector {
+    max-width: 72%;
+  }
+  .lesson-top {
+    margin-bottom: 9px;
+  }
+  #controlsRack {
+    margin-bottom: 10px;
+  }
+  #lessonFinding {
+    padding: 10px 12px;
+  }
+  .scope-guide,
+  .trace {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  #labModes button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  #replayOpen,
+  #clearReplay {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+@media (max-width: 430px) {
+  body:has(#clearReplay:not([hidden])) #homeLab {
+    display: none;
+  }
+  header {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  header b {
+    font-size: 19px;
+  }
+  #radarClass .mode-rack {
+    padding-top: 2px;
+  }
+  #radarClass .pattern {
+    font-size: 11px;
+  }
+  #radarClass .switches button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  #lessonPlay {
+    min-width: 0 !important;
+  }
+  #replayDialog {
+    padding: 16px;
+  }
+  #labModes {
+    gap: 1px;
+  }
+}
+#radarLog {
+  margin: -4px 0 12px;
+  padding: 6px 12px 11px;
+  background: #0e1c27;
+  border: 1px solid #233845;
+  font-size: 12px;
+  color: #a8c3d1;
+  font-variant-numeric: tabular-nums;
+}
+.log-head,
+.log-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.log-head {
+  margin-bottom: 7px;
+  flex-wrap: wrap;
+}
+.log-key {
+  gap: 5px;
+}
+.log-head strong {
+  color: #f3e4ca;
+}
+#logPrev {
+  margin-left: auto;
+}
+#radarClass .log-head button {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+#logLanes {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 4px;
+  align-items: center;
+  font-family: var(--instrument);
+}
+.log-lane {
+  position: relative;
+  isolation: isolate;
+  background: repeating-linear-gradient(115deg, #0a151c 0 4px, #122431 4px 5px);
+  height: 19px;
+  text-align: center;
+}
+.log-lane:after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: var(--time);
+  width: 2px;
+  pointer-events: none;
+  background: white;
+  box-shadow: 0 0 5px #06141b;
+}
+.log-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-left: 6px;
+  background: var(--mark);
+}
+#radarLog .mode {
+  --mark: #33536d;
+}
+#radarLog .off {
+  --mark: #24313c;
+}
+#radarLog .contact {
+  --mark: #21766d;
+}
+#radarLog .selected {
+  --mark: #88551d;
+}
+#radarClass .log-lane button {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  min-width: 1px;
+  min-height: 0;
+  height: 100%;
+  padding: 0 0.15em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  font: 600 11px/1 var(--instrument);
+  background: var(--mark);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 1px 0 #0c151f;
+  color: #eff7fe;
+}
+#radarClass .log-lane button:hover {
+  filter: brightness(1.4);
+}
+#radarClass .log-lane .off {
+  color: #bbc6d4;
+}
+@media (max-width: 710px) {
+  #radarLog {
+    padding: 8px;
+    margin-top: 0;
+  }
+  .log-head {
+    gap: 4px;
+  }
+  .log-key {
+    order: 4;
+    width: 100%;
+    font-size: 11px;
+    gap: 3px;
+  }
+  #logRange {
+    display: none;
+  }
+  .log-lane {
+    height: 23px;
+  }
+}
+#filterRack,
+#filterRack label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#filterRack {
+  justify-content: space-between;
+  color: #c5deed;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+#filterMode {
+  font: 600 13px var(--instrument);
+  width: auto;
+  padding: 7px;
+}
+#airOptions button > span {
+  min-width: 0;
+}
+#airOptions em {
+  display: block;
+  font: 600 11px/1.45 var(--instrument);
+  color: var(--ice);
+  margin-top: 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+body[data-mode="learn"] #airOptions button {
+  height: 62px;
+}
+body[data-mode="learn"] #airOptions button > span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+body[data-mode="learn"] #airOptions small {
+  min-width: 72px;
+  max-width: 30%;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+}
+@media (max-width: 490px) {
+  body[data-mode="learn"] #airPicker {
+    padding: 14px 10px;
+  }
+  body[data-mode="learn"] #airOptions button {
+    gap: 6px;
+    padding: 4px;
+  }
+  body[data-mode="learn"] #airOptions canvas {
+    width: 52px;
+    height: 36px;
+  }
+  #filterRack,
+  #filterRack label {
+    font-size: 12px;
+  }
+  #airOptions small {
+    font-size: 11px;
+  }
+}
+#lessonFinding #lessonDemo {
+  border-color: #4e6976;
+  background: #172c36;
+  color: #bfe2e8;
+}
+#lessonFinding #lessonDemo:hover {
+  border-color: var(--ice);
+}
+#lessonFinding {
+  margin: 0 0 12px;
+}
+.lesson-keys {
+  margin-top: 12px;
+}
+@media (max-width: 1040px) {
+  #lessonFinding {
+    gap: 8px;
+    padding: 10px;
+  }
+}
+@media (max-width: 710px) {
+  #lessonFinding p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  #lessonFinding strong {
+    font-size: 14px;
+  }
+  #lessonFinding .tape-label {
+    display: none;
+  }
+  #radarClass #lessonFinding button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}
+#firstSeen:not(:empty),
+#firstSeen div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#firstSeen:not(:empty) {
+  margin: 9px 0 0;
+  gap: 7px 32px;
+}
+#radarClass #firstSeen button {
+  font: 600 12px var(--instrument);
+  color: #edf8ff;
+  padding: 3px 6px;
+}
+#radarClass .log-lane button {
+  padding-inline: 3px;
+  container: logBlock / inline-size;
+}
+.live .trace {
+  min-height: 44px;
+}
+@media (max-width: 710px) {
+  #firstSeen,
+  #radarClass #firstSeen button {
+    font-size: 11px;
+  }
+  #firstSeen div {
+    gap: 4px;
+  }
+  #radarClass #firstSeen button {
+    padding: 4px;
+  }
+}
+@container logBlock (width < 30px) {
+  .log-lane button span {
+    visibility: hidden;
+  }
+}

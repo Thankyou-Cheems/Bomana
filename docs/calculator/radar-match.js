@@ -21,7 +21,10 @@ const AirBattle = (() => {
     return { range, closing, height: (a.y - b.y) * 1000 };
   }
   function decodeSegment([ms, x, y, z, body]) {
-    const raw = Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0));
+    const raw =
+      typeof body === "string"
+        ? Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0))
+        : body;
     const data = new DataView(raw.buffer);
     const start = ms / 1000;
     const rows = [];
@@ -80,6 +83,85 @@ const AirBattle = (() => {
     }
     return { events, bursts, supply };
   }
+  function replayModel(code) {
+    const t = catalog.findIndex((p) => p.code === code);
+    if (t >= 0) return t;
+    // A seat can belong to a prop or a jet outside the radar library.
+    const jet = jets.find((p) => p.code === code);
+    const profile = hangarProfiles[code];
+    if (!profile && !jet) {
+      const unknown = catalog.findIndex((p) => p.unknown);
+      return unknown >= 0
+        ? unknown
+        : catalog.push({
+            name: "机型未识别",
+            code: "_unidentified",
+            unknown: true,
+            shape: "generic",
+            scans: [],
+            ground: false,
+          }) - 1;
+    }
+    const [length, span, type, engines] = profile || [];
+    return (
+      catalog.push({
+        name: code.replaceAll("_", " ").toUpperCase(),
+        code,
+        length,
+        span,
+        engines,
+        multipliers: [1, 1.2, 1],
+        ...jet,
+        shape: type === "prop" ? "prop" : "generic",
+        scans: [],
+        ground: false,
+      }) - 1
+    );
+  }
+  function recorded(flight, t) {
+    const frames = flight.radar;
+    if (!frames?.length || t > flight.death) return null;
+    const segment = segmentAt(flight, t);
+    if (!segment) return null;
+    let l = 0,
+      r = frames.length;
+    while (l < r) {
+      const i = (l + r) >>> 1;
+      if (frames[i][0] <= t * 1000 + 1e-5) l = i + 1;
+      else r = i;
+    }
+    if (!l) return null;
+    const [ms, sensors, targets] = frames[l - 1];
+    if (ms < segment.start * 1000 - 1e-5 || t - ms / 1000 > 0.8) return null;
+    const sensor = sensors.find(
+      (s) => s[0] === (radarSlots[catalog[flight.t].code] ?? 0),
+    );
+    if (!sensor) return null;
+    const [, word, az, el, contacts] = sensor;
+    const frame = { t: ms / 1000, word, contacts: contacts || [], targets };
+    if (flight.layout === 101431 && word >= 0 && word !== 16383) {
+      // Layout 101431 stores a world-space direction. Project it into the
+      // same pitch-stabilized display as the hypothetical search sweep.
+      const p = state(flight, frame.t);
+      if (p) {
+        const axis = (az + 90) * D,
+          slope = el * D;
+        const aim = sightLine(
+          p,
+          {
+            x: p.x + sin(axis) * cos(slope),
+            y: p.y + sin(slope),
+            z: p.z + cos(axis) * cos(slope),
+          },
+          terrain,
+          null,
+        );
+        frame.az = aim.bearing;
+        frame.el = aim.elevation ?? el;
+      }
+    }
+    return frame;
+  }
   function unpack(data) {
     const flights = new Map(),
       events = data.events.map(([ms, source, target, weapon]) => ({
@@ -90,10 +172,11 @@ const AirBattle = (() => {
       }));
     for (const [key, d] of Object.entries(data.flights)) {
       const id = Number(key),
-        t = catalog.findIndex((p) => p.code === d.code);
+        t = data.local
+          ? replayModel(d.code)
+          : catalog.findIndex((p) => p.code === d.code);
       if (t < 0) throw Error("未找到机型 " + d.code);
-      const team = d.team - 1,
-        death = events.find((e) => e.target === id)?.t ?? Infinity;
+      const team = d.team - 1;
       const segments = d.segments.map((raw) => {
         const { start, end, rows } = decodeSegment(raw);
         const { x, y, z, motion } = rows[0];
@@ -105,15 +188,26 @@ const AirBattle = (() => {
             team,
             id,
             motion,
+            rcs: catalog[t].unknown ? 0 : 3,
             route: rows.slice(1),
           },
         };
       });
+      const losses = events.filter((e) => e.target === id);
+      let death = losses.at(-1)?.t ?? Infinity;
+      if (data.local)
+        for (const e of losses) {
+          const seg = segments.find((s) => s.start <= e.t && s.end >= e.t);
+          if (seg) seg.end = e.t;
+        }
+      if (segments.at(-1).start > death) death = Infinity;
       const runway = team === 0 ? 0.091 : 0.064;
       let airborne = Infinity;
       for (const seg of segments) {
         const lift = [seg.u, ...seg.u.route].find(
-          (p) => p.y >= runway + 0.01 && hypot(...p.motion.slice(0, 3)) > 50,
+          (p) =>
+            (data.local || p.y >= runway + 0.01) &&
+            hypot(...p.motion.slice(0, 3)) > 50,
         );
         if (lift) {
           airborne = seg.start + (lift.sec ?? 0);
@@ -127,8 +221,12 @@ const AirBattle = (() => {
         death,
         airborne,
         kills: d.kills,
+        radar: d.radar ?? [],
+        layout: data.layout,
         segments,
-        tag: (team ? "B" : "A") + String(id - 113).padStart(2, "0"),
+        tag:
+          (team ? "B" : "A") +
+          String(data.local ? id : id - 113).padStart(2, "0"),
       });
     }
     for (const event of events) {
@@ -141,7 +239,11 @@ const AirBattle = (() => {
     return {
       flights,
       events,
-      actions: loadActions(data.actions),
+      local: data.local,
+      layout: data.layout,
+      actions: data.actions
+        ? loadActions(data.actions)
+        : { bursts: [], events: [] },
       owner: data.owner,
       samples: data.samples,
       start: min(...all.map((f) => f.segments[0].start)),
@@ -199,6 +301,7 @@ const AirBattle = (() => {
     const phase = (initial + (clip.shifts?.[team] ?? 0) / 8) % 1;
     return {
       ...unit(settings.t, p.x, p.z, p.h, p.y, p.v),
+      rcs: catalog[settings.t].unknown ? 0 : 3,
       motion: p.motion,
       route,
       team,
@@ -223,10 +326,16 @@ const AirBattle = (() => {
   function defaults(t, weapon) {
     const d = catalog[t],
       rounds = alternatives(t);
-    const mode = max(
-      0,
-      d.scans.findIndex((s) => s.track && s.air !== false),
+    const cycle = radarModes[d.sensor]?.menu;
+    const preference = cycle?.find(
+      (m) => m.label === "TWS" && d.scans[m.index]?.track,
     );
+    const mode =
+      preference?.index ??
+      max(
+        0,
+        d.scans.findIndex((s) => s.track && s.air !== false),
+      );
     const r =
       rounds.find((r) => r.id === weapon) ??
       rounds.find((r) => r.kind === "ir" || d.scans[mode]?.track);
@@ -484,6 +593,123 @@ const AirBattle = (() => {
     }
     return rows.sort((a, b) => a.when - b.when);
   }
+  function localChapters(db) {
+    const flights = [...db.flights.values()];
+    const choices = [];
+    const owner = db.owner;
+    for (const a of flights) {
+      if (a.team !== 0) continue;
+      for (const b of flights) {
+        if (b.team !== 1) continue;
+        const flip =
+          b.id === owner ||
+          (owner !== a.id && !a.radar.length && b.radar.length);
+        const [left, right] = flip ? [b, a] : [a, b];
+        const slot = radarSlots[catalog[left.t].code] ?? 0;
+        const tracks = left.radar.filter(([, sensors]) =>
+          sensors.some((s) => s[0] === slot && s[4]?.includes(right.id)),
+        );
+        for (const overlap of overlaps(a, b)) {
+          const { start, end } = overlap;
+          if (end - start < 5) continue;
+          const pass = closestPass(overlap);
+          const loss = db.events.find(
+            (e) =>
+              e.t >= start &&
+              e.t <= end + 0.8 &&
+              ((e.source === a.id && e.target === b.id) ||
+                (e.source === b.id && e.target === a.id)),
+          );
+          const record = tracks.find(
+            ([ms]) => ms >= start * 1000 && ms <= end * 1000,
+          );
+          const score =
+            (left.id === owner ? 16 : 0) +
+            (loss ? 4 : 0) +
+            (record ? 2 : 0) +
+            (pass.near <= 10 ? 1 : 0);
+          const offer = (t, reason, priority, seat) => {
+            const clip = windowFor(left, right, t);
+            if (!clip) return;
+            const title = reason + " " + seat.tag;
+            choices.push({
+              rank: score + priority,
+              t,
+              reason,
+              clip: { ...clip, title, phaseFrom: db.start },
+              near: pass.near,
+            });
+          };
+          if (record) {
+            offer(record[0] / 1000, "接触", 3, right);
+            const selected = tracks.find(
+              ([ms, , ids]) =>
+                ms >= start * 1000 &&
+                ms <= end * 1000 &&
+                ids.includes(right.id),
+            );
+            if (selected) offer(selected[0] / 1000, "指定", 1, right);
+          }
+          if (loss)
+            offer(
+              clamp(loss.t - 6, start, end),
+              "损失前",
+              2,
+              db.flights.get(loss.target),
+            );
+          if (pass.near <= 10 || (!record && !loss))
+            offer(pass.when, pass.near <= 10 ? "交会" : "最近", 0, right);
+        }
+      }
+    }
+    choices.sort((a, b) => b.rank - a.rank || a.near - b.near);
+    const selected = [];
+    for (const diverse of [true, false]) {
+      for (const c of choices) {
+        if (selected.length === 6) break;
+        if (
+          selected.some(
+            (x) =>
+              Math.abs(x.t - c.t) < 6 || (diverse && x.reason === c.reason),
+          )
+        )
+          continue;
+        selected.push(c);
+      }
+    }
+    const start = selected[0];
+    if (!start) {
+      const a = db.flights.get(owner) ?? flights[0];
+      const b = flights.find((f) => f.team !== a.team);
+      const row = [db.start, "航迹起点", "连续交会不足 5 秒", a.id, b.id];
+      return {
+        chapters: [row],
+        cuts: [[row[0], a.id, b.id]],
+        library: [],
+        initial: row,
+      };
+    }
+    const rows = selected.sort((a, b) => a.t - b.t);
+    const chapters = rows.map(({ t, clip, reason }) => [
+      t,
+      clip.title,
+      db.flights.get(clip.a).tag +
+        " · " +
+        db.flights.get(clip.b).tag +
+        "  /  " +
+        reason,
+      clip.a,
+      clip.b,
+    ]);
+    const initial = chapters[rows.indexOf(start)];
+    const library = rows.map(({ clip }) => clip);
+    return {
+      chapters,
+      cuts: chapters.map(([t, , , a, b]) => [t, a, b]),
+      library,
+      initial,
+    };
+  }
   function reverse(clip) {
     return { ...clip, a: clip.b, b: clip.a };
   }
@@ -667,6 +893,8 @@ const AirBattle = (() => {
     peakSpeed,
     arc,
     unpack,
+    localChapters,
+    recorded,
     summarize,
     wholeMatch,
     encounters,

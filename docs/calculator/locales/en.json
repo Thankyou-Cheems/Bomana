@@ -1,4 +1,8 @@
 {
+  "radar.lab": "Replays · Radar lab",
+  "radar.import": "Open a local replay ↗",
+  "radar.compare": "Compare radar modes ↗",
+  "radar.lesson": "Explore this aircraft’s radar modes ↗",
   "aam.airframe": "Illustrative airframe · Drag to rotate, double-click to reset",
   "aam.noMatch": "No matches. Adjust your filters.",
   "aam.only": "Configuration and aircraft only. The encounter requires radar guidance.",

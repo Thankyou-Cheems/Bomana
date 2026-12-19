@@ -1,4 +1,8 @@
 {
+  "radar.lab": "回放 · 雷达课堂",
+  "radar.import": "导入本机回放 ↗",
+  "radar.compare": "雷达模式对照 ↗",
+  "radar.lesson": "查看这架飞机的雷达模式 ↗",
   "aam.airframe": "示意模型 · 拖动旋转，双击复位",
   "aam.noMatch": "没有匹配项，请调整条件。",
   "aam.only": "此弹仅展示配置和适配载机，交会实验只支持雷达制导。",

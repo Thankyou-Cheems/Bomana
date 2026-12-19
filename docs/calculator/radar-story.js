@@ -1,16 +1,9 @@
 (() => {
   const { clock, palette, speed, short } = Theater;
-  const {
-    state,
-    segmentAt,
-    windowFor,
-    library,
-    alternatives,
-    defaults,
-    movement,
-  } = AirBattle;
+  const { state, segmentAt, windowFor, alternatives, defaults, movement } =
+    AirBattle;
   const query = new URLSearchParams(location.search);
-  const chapters = [
+  const denmarkChapters = [
     [34.748, "起飞编队", "两队从机场起飞", 139, 137],
     [156, "首次交汇", "F-14A 高空接敌", 137, 135],
     [218, "连续击坠", "F/A-18C 俯冲切入", 139, 121],
@@ -18,8 +11,8 @@
     [355, "近距混战", "低空追逐与盘旋", 130, 138],
     [402, "最后交锋", "友军误击与最后交锋", 118, 139],
   ];
-  const cuts = [
-    ...chapters.map(([t, , , a, b]) => [t, a, b]),
+  const denmarkCuts = [
+    ...denmarkChapters.map(([t, , , a, b]) => [t, a, b]),
     [212, 116, 136],
     [215, 114, 132],
     [246, 139, 128],
@@ -39,9 +32,11 @@
         hangarProfiles[d.code]?.[2] !== "heli" &&
         (d.scans.length || d.length),
     );
+  let chapters = denmarkChapters,
+    cuts = denmarkCuts,
+    library = AirBattle.library;
   let db,
     mode,
-    request,
     current = 234,
     watched = [],
     auto = true,
@@ -110,7 +105,7 @@
   const end = () => (replay() ? db.end : runs[which].duration);
   const second = () => (replay() ? current : elapsed);
   const refresh = () => {
-    if (needFrame || mode === "sandbox" || !db || !mode) return;
+    if (needFrame || !inMission() || !db) return;
     needFrame = true;
     requestAnimationFrame(tick);
   };
@@ -119,7 +114,7 @@
     if (replay()) {
       current = t;
       if (auto) {
-        if (ending !== t >= 425.598) {
+        if (!db.local && ending !== t >= 425.598) {
           ending = t >= 425.598;
           Theater.overview(ending);
         }
@@ -143,7 +138,7 @@
   }
   function tick(ms) {
     needFrame = false;
-    if (!mode || mode === "sandbox" || !db) return;
+    if (!inMission() || !db) return;
     if (animating) {
       const t =
         second() + clamp((ms - last) / 1000, 0, 0.2) * Number($("rate").value);
@@ -173,6 +168,7 @@
   }
   function setWatch(a, b) {
     watched = [a, b];
+    traceRadar();
     stopAt = null;
     for (let i = 0; i < 2; i++) {
       const f = get(watched[i]);
@@ -439,7 +435,7 @@
   }
   function inventory() {
     const target = $("loadout"),
-      show = watched.includes(db.owner);
+      show = !db.local && watched.includes(db.owner);
     target.hidden = !show;
     if (!show) return;
     const remaining = { ...db.actions.supply };
@@ -494,7 +490,11 @@
         Theater.reset();
         setWatch(
           e.source ?? e.target,
-          e.source ? e.target : e.target === db.owner ? 137 : db.owner,
+          e.source
+            ? e.target
+            : [...db.flights.values()].find(
+                (f) => f.team !== get(e.target).team,
+              ).id,
         );
         jump(e.t);
       });
@@ -554,9 +554,11 @@
       .filter(Boolean);
     const idx = chapters.findLastIndex(([t]) => t <= current);
     const chapter = chapters[max(0, idx)];
-    $("sector").textContent = "AIR RB  /  丹麦  ·  玩家回放";
+    $("sector").textContent = db.local
+      ? "LOCAL  /  匿名回放  ·  " + db.flights.size + " 架"
+      : "AIR RB  /  丹麦  ·  玩家回放";
     $("chapter").textContent =
-      auto && current >= 425.598
+      auto && !db.local && current >= 425.598
         ? "终局  /  6 : 0"
         : auto
           ? chapter[2]
@@ -642,6 +644,17 @@
       : ["—", "—", "—"];
     stats.forEach((v, i) => ($("stat" + i).textContent = v));
     $("nearest").disabled = !poses[0];
+    const [a, b] = selected;
+    const rec = RadarClass.observed(a, b, current);
+    $("radarLinkTitle").textContent = rec
+      ? "实录 · " + rec.label
+      : "看懂这次扫描";
+    $("recordedPair").textContent = rec
+      ? rec.detail
+      : both
+        ? "同一目标，换模式或换雷达看覆盖差异"
+        : "请跳到两机都有航迹的时刻";
+    $("learnMoment").disabled = !both;
     nearby(field, poses[0]);
     const clip = windowFor(...selected, current);
     $("branch").disabled = !clip;
@@ -653,7 +666,7 @@
           ? "等待双方起飞"
           : "双机航迹不足";
     $("maneuver").textContent =
-      auto && current >= 425.598
+      auto && !db.local && current >= 425.598
         ? "回放尾声　A 队剩余 6 架，B 队全部损失"
         : action && (!latest || latest.t < action.t)
           ? (action.from === action.t
@@ -674,7 +687,7 @@
                 Math.abs(Math.round(match.height)) +
                 " m";
     Theater.chart({
-      key: "r" + watched.join(","),
+      key: "r" + stamp + "/" + watched.join(","),
       start: db.start,
       end: db.end,
       now: current,
@@ -684,6 +697,7 @@
         segment: (t) => segmentAt(f, t),
       })),
       markers: [
+        ...radarChanges.map((e) => ({ t: e.t, color: "#9da9ff" })),
         ...db.events
           .filter(
             (e) => watched.includes(e.source) || watched.includes(e.target),
@@ -841,7 +855,11 @@
     const challenger = catalog.findIndex((d) => d.code === "f_35a");
     const t = replacement?.t ?? challenger;
     configureSwap(
-      t === get(id).t ? (challenger === t ? get(db.owner).t : challenger) : t,
+      t === get(id).t
+        ? challenger === t
+          ? get(db.owner ?? watched[1]).t
+          : challenger
+        : t,
     );
     $("squad").showModal();
   }
@@ -893,19 +911,48 @@
     $("chooseName").textContent =
       side === 2 ? "整场换机" : (side ? "B" : "A") + " 方 · 选择机型";
     $("airQuery").value = "";
+    $("filterMode").value = "";
+    $("filterRack").hidden = mode !== "learn";
+    $("airQuery").placeholder =
+      mode === "learn"
+        ? "机型、雷达或模式，如 F-14、APG-66、PD HDN"
+        : "搜索机型或雷达，如 F-14、歼-35、APG-66";
     $("airPicker").showModal();
     listAircraft();
     $("airQuery").focus();
   }
   function listAircraft() {
-    const term = normalize($("airQuery").value);
-    const filtered = available.filter(({ d }) =>
-      normalize([d.name, d.code, d.radar].join(" ")).includes(term),
+    const raw = $("airQuery").value;
+    const term = normalize(raw);
+    const tokens = raw.split(/\s+/).map(normalize);
+    const learning = mode === "learn";
+    const wanted = $("filterMode").value;
+    const filtered = (learning ? RadarClass.aircraft : available).filter(
+      ({ d }) => {
+        const modes = learning ? RadarClass.modeNames(d) : [];
+        if (wanted && !modes.includes(wanted)) return false;
+        const keys = normalize(
+          [d.name, d.code, d.radar, d.sensor, ...modes].join(" "),
+        );
+        return (
+          keys.includes(term) || tokens.every((part) => keys.includes(part))
+        );
+      },
     );
+    if (learning)
+      $("filterCount").textContent =
+        filtered.length +
+        " 架 · " +
+        new Set(filtered.map((x) => x.d.sensor)).size +
+        " 款雷达";
     const content = document.createDocumentFragment();
     for (const { d, t } of filtered) {
       const b = button("", () => {
         $("airPicker").close();
+        if (mode === "learn") {
+          RadarClass.changePlane(pickerSide, t, wanted);
+          return;
+        }
         if (pickerSide === 2) {
           configureSwap(t);
           return;
@@ -915,7 +962,9 @@
         recalculate();
       });
       const icon = node("canvas");
-      b.append(icon, node("span", d.name), node("small", d.radar || d.code));
+      const name = node("span", d.name);
+      if (learning) name.append(node("em", RadarClass.modeNames(d).join("　")));
+      b.append(icon, name, node("small", d.radar || d.code));
       b.dataset.t = t;
       content.append(b);
     }
@@ -1457,13 +1506,14 @@
         cutLength: "0",
       },
     });
+    localSandbox = !!db.local;
     show("sandbox");
     if (combatKit && pair.some((p) => p.weapon)) executeShots();
     playing = false;
     time = elapsed;
     dirty = true;
     $("sceneNote").textContent =
-      "来自丹麦复盘的双机航迹。编辑航点可改变机动，时长外沿末段航向外推。";
+      "来自当前复盘的双机航迹。编辑航点可改变机动，时长外沿末段航向外推。";
   }
   function importMissiles() {
     if (!combatKit || query.get("pair") !== "aam") return false;
@@ -1523,10 +1573,216 @@
       return item;
     });
   }
+
+  let localSandbox = false,
+    radarChanges = [],
+    sampleReplay;
+  const getDemo = () =>
+    Promise.all([
+      window.localDenmark ??
+        fetch("./radar-denmark.json").then((r) => r.json()),
+      combatReady,
+    ])
+      .then(([data]) => (sampleReplay = data))
+      .catch(() => null);
+  let demo = getDemo();
+  const inMission = () => mode === "replay" || mode === "match";
+  function adopt(data) {
+    const next = data ? AirBattle.unpack(data) : null;
+    const local = !!data?.local;
+    const index = local ? AirBattle.localChapters(next) : null;
+    if (localSandbox) $("resumeScene").click();
+    if (db?.local || local) RadarClass.clear();
+    studyGeneration++;
+    summaries = passes = study = base = replacement = undefined;
+    group = "";
+    runs = [];
+    watched = [];
+    radarChanges = [];
+    feed = [];
+    simEvents = [];
+    stamp++;
+    $("airQuery").value = "";
+    $("flightQuery").value = "";
+    $("eventScope").value = "all";
+    $("crossSeat").replaceChildren(new Option("全部席位", ""));
+    $("crossShape").value = "";
+    $("crossScore").replaceChildren();
+    for (const id of [
+      "crossStatus",
+      "crossRows",
+      "flightList",
+      "squadRows",
+      "caseTable",
+      "simFeed",
+      "duelReport",
+      "currentCase",
+      "phaseGrid",
+      "pairSettings",
+      "loadout",
+      "contacts",
+      "radarMoments",
+      "swapSpeed",
+      "summaryAll",
+      "squadHeading",
+      "original",
+      "chooseSwap",
+      "swapRadar",
+      "airOptions",
+      "pairOnTracks",
+      "phaseSummary",
+      "watchers",
+      "chapters",
+      "combatFeed",
+      "sector",
+      "chapter",
+      "legendAir",
+      "radarLinkTitle",
+      "recordedPair",
+      "mySource",
+      "myFlight",
+      "localStatus",
+      "flightStats",
+      "matchDate",
+      "sideCount",
+      "rosterTitle",
+      "available",
+      "maneuver",
+      "playhead",
+      "currentMetric",
+      "pressure",
+      "ruler",
+    ])
+      $(id).replaceChildren();
+    $("clearReplay").hidden = !local;
+    updateMissileLink();
+    $("replayOpen").textContent = local ? "更换回放" : "导入回放";
+    db = next;
+    library = index?.library ?? AirBattle.library;
+    chapters = index?.chapters ?? denmarkChapters;
+    cuts = index?.cuts ?? denmarkCuts;
+    which = local ? Math.max(0, chapters.indexOf(index.initial)) : 1;
+    current = local ? index.initial[0] : 234;
+    auto = true;
+    if (!data) {
+      settings = null;
+      $("profileChart").width = $("airspace").width = 0;
+      return;
+    }
+    const players = [...db.flights.values()];
+    const left = players.filter((f) => !f.team).length;
+    const count = players.length;
+    $("sideCount").textContent = left + " vs " + (count - left);
+    $("matchName").textContent = local
+      ? data.split
+        ? "服务器分片"
+        : "本机回放"
+      : "丹麦空历";
+    $("matchDate").textContent = local ? "WRPL " + data.layout : "2025.05";
+    $("roster").textContent = count + " 架战况";
+    $("rosterTitle").textContent =
+      (local ? "本局" : "丹麦") + " · " + count + " 架战况";
+    $("copyMoment").hidden = local;
+    $("crossShare").hidden = local;
+    $("localStatus").hidden = !local;
+    $("mySource").hidden = !local;
+    $("eventScope").querySelector('[value="owner"]').hidden =
+      local && !db.owner;
+    $("eventScope").querySelector('[value="owner"]').textContent = local
+      ? "录制者"
+      : "录制者与发射";
+    $("eventScope").querySelector('[value="trigger"]').hidden = local;
+    $("labModes").querySelector('[data-tab="match"]').disabled =
+      !library.length;
+    $("replayCross").disabled = !library.length;
+    for (const el of document.querySelectorAll(".demo-notes"))
+      el.hidden = local;
+    $("mySource").textContent = local
+      ? "本机解析 WRPL " +
+        data.layout +
+        "，已读取 " +
+        data.decoded +
+        " / " +
+        data.frameCount +
+        " 个飞行同步包。只显示有连续记录的席位。扫描接触、指定目标和跟踪是不同记录，缺包时不补写。没有记录的操作不会从示例战局移入。"
+      : "";
+    $("localStatus").textContent = local
+      ? "仅本机 · " +
+        data.samples.toLocaleString("zh-CN") +
+        " 条状态 · " +
+        data.events.length +
+        " 条损失" +
+        (db.owner ? " · 我方 " + get(db.owner).tag : "") +
+        (players.some((f) => catalog[f.t].unknown)
+          ? "。未匹配机型仅有航迹，请换成已收录机型对照。"
+          : "") +
+        (data.decoded !== data.frameCount ? "。部分同步包无法读取。" : "")
+      : "";
+    setupReplay();
+    if (local) {
+      const [, , , a, b] = index.initial;
+      setWatch(a, b);
+      settings = [a, b].map(sourceChoice);
+    } else {
+      restore();
+      if (auto) setWatch(139, 121);
+    }
+    $("myFlight").hidden = !local || !db.owner;
+    $("myFlight").textContent =
+      local && db.owner ? "跟随 " + get(db.owner).tag : "";
+    Theater.reset();
+  }
+  function traceRadar() {
+    radarChanges = [];
+    const list = $("radarMoments");
+    list.replaceChildren();
+    list.hidden = true;
+    const [a, b] = watched.map(get);
+    radarChanges = RadarClass.records(a, b, db.start, db.end);
+    if (!radarChanges.length) return;
+    list.hidden = false;
+    const menu = node("select");
+    menu.setAttribute("aria-label", "跳到雷达记录变化");
+    menu.append(new Option("雷达变化 · " + radarChanges.length + " 次", ""));
+    for (const e of radarChanges)
+      menu.append(new Option(clock(e.t) + " · " + e.title, e.t));
+    menu.onchange = () => {
+      if (menu.value !== "") {
+        auto = false;
+        jump(+menu.value);
+      }
+    };
+    const move = (dir) => {
+      const event =
+        dir > 0
+          ? (radarChanges.find((e) => e.t > current + 0.001) ?? radarChanges[0])
+          : (radarChanges.findLast((e) => e.t < current - 0.001) ??
+            radarChanges.at(-1));
+      auto = false;
+      jump(event.t);
+      menu.value = event.t;
+    };
+    list.append(
+      menu,
+      button("上次", () => move(-1)),
+      button("下次", () => move(1)),
+    );
+  }
+  function watchLesson() {
+    const [a, b] = watched.map(get);
+    const left = segmentAt(a, current),
+      right = segmentAt(b, current);
+    if (!left || !right) return;
+    const start = max(left.start, right.start, current - 60);
+    const end = min(left.end, right.end, current + 60, a.death, b.death);
+    RadarClass.attach({ a, b, start, end, t: current });
+    show("learn");
+  }
+
   async function show(tab) {
     const initial = !db;
     if (mode === "match" || mode === "replay") rates[mode] = $("rate").value;
-    if (tab !== "sandbox") $("rate").value = rates[tab];
+    if (tab in rates) $("rate").value = rates[tab];
     ending = false;
     mode = tab;
     animating = false;
@@ -1538,33 +1794,30 @@
     for (const b of $("labModes").children)
       b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
     $("sandbox").hidden = tab !== "sandbox";
-    $("mission").hidden = tab === "sandbox" || !db;
-    $("brief").hidden = tab === "sandbox" || !!db;
+    $("mission").hidden = !inMission() || !db;
+    $("brief").hidden = !inMission() || !!db;
+    RadarClass.visible(tab === "learn");
     if (innerWidth <= 920) window.scrollTo(0, 0);
-    if (tab === "sandbox") return;
+    if (!inMission()) return;
     if (!db) {
       try {
-        request ??= Promise.all([
-          window.localDenmark ??
-            fetch("./radar-denmark.json").then((r) => r.json()),
-          combatReady,
-        ]);
-        const [data] = await request;
-        if (mode !== tab) return;
-        db = AirBattle.unpack(data);
-        setupReplay();
-        restore();
-        if (auto) setWatch(139, 121);
+        const data = await demo;
+        if (mode !== tab || db) return;
+        if (!data) throw Error("内置回放暂不可用");
+        adopt(data);
         if (tab === "match" && importMissiles()) return;
         $("mission").hidden = false;
         $("brief").hidden = true;
       } catch (error) {
-        request = null;
+        if (db?.local) return;
         db = null;
         if (mode !== tab) return;
         $("brief").replaceChildren(
           "丹麦回放加载失败，可进入自由沙盘。 ",
-          button("重试", () => show(tab)),
+          button("重试", () => {
+            demo = getDemo();
+            show(tab);
+          }),
         );
         console.error(error);
         return;
@@ -1583,7 +1836,7 @@
       updateLegend(watched.map(get));
     } else {
       if (!runs.length) {
-        const anchor = query.get("clip");
+        const anchor = db.local ? null : query.get("clip");
         const extra = watched.length
           ? windowFor(...watched.map(get), current)
           : null;
@@ -1642,6 +1895,7 @@
     show(tab);
   }
   async function share() {
+    if (db?.local) return;
     const url = new URL(location.href);
     url.hash = "";
     const params = new URLSearchParams({ view: mode, t: current.toFixed(3) });
@@ -1732,7 +1986,7 @@
       );
       return defaults(get(id).t, event?.weapon);
     });
-    which = clip ? library.length : 1;
+    which = clip ? library.length : min(1, library.length - 1);
     recalculate(clip);
     if (clip) chooseRun(which, current - clip.start);
     switchMode("match");
@@ -1777,6 +2031,7 @@
   };
   $("airOptions").onscroll = drawThumbnails;
   $("airQuery").oninput = listAircraft;
+  $("filterMode").onchange = listAircraft;
   $("closePicker").onclick = () => $("airPicker").close();
   $("importPair").onclick = intoSandbox;
   $("resumeScene").onclick = () => {
@@ -1788,6 +2043,7 @@
     tilt = lastView.tilt;
     zoom = lastView.zoom;
     lastView = null;
+    localSandbox = false;
     $("resumeScene").hidden = true;
     $("sceneNote").textContent = "已恢复导入前的沙盘和播放位置。";
     dirty = true;
@@ -1802,7 +2058,7 @@
   document.addEventListener("keydown", (e) => {
     if (
       !db ||
-      mode === "sandbox" ||
+      !inMission() ||
       e.target.closest("button,select,dialog,input") ||
       e.ctrlKey ||
       e.metaKey ||
@@ -1823,11 +2079,51 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) play(false);
   });
+  $("myFlight").onclick = () => {
+    const seat = get(db.owner);
+    const chapter = chapters.find((c) => c[3] === seat.id);
+    const t = chapter?.[0] ?? seat.segments[0].start;
+    current = t;
+    auto = false;
+    setWatch(
+      seat.id,
+      nearest(seat.id) ??
+        [...db.flights.values()].find((f) => f.team !== seat.team).id,
+    );
+    jump(t);
+  };
+  $("learnMoment").onclick = watchLesson;
+  RadarClass.init(
+    query,
+    ({ a, b, t }) => {
+      auto = false;
+      current = t;
+      setWatch(a.id, b.id);
+      show("replay");
+    },
+    openPicker,
+  );
+  connectWarReplay(
+    (data) => {
+      adopt(data);
+      show("replay");
+    },
+    () => {
+      adopt(sampleReplay);
+      show(sampleReplay ? "replay" : "learn");
+    },
+    () => {
+      play(false);
+      playing = false;
+      RadarClass.pause();
+    },
+  );
   Theater.connect(refresh, selectPlane);
   if (location.protocol === "file:") document.body.classList.add("offline");
   show(
-    ["sandbox", "match"].includes(query.get("view"))
+    ["sandbox", "match", "learn"].includes(query.get("view"))
       ? query.get("view")
       : "replay",
   );
+  if (query.get("import") === "1") $("replayOpen").click();
 })();

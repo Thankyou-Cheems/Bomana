@@ -671,20 +671,113 @@
     @media(max-width:600px){#shotHud{font-size:10px;bottom:27px;left:4px}}
   </style>
   <link rel="stylesheet" href="radar-mission.css" />
+  <link rel="stylesheet" href="radar-class.css" />
   <header>
     <b>BOMANA</b><span>雷达实验室</span>
     <div id="labModes" aria-label="工作区">
       <button data-tab="replay">实战复盘</button>
       <button data-tab="match">机型对照</button>
+      <button data-tab="learn">雷达课堂</button>
       <button data-tab="sandbox">自由沙盘</button>
     </div>
     <div class="grow"></div>
     <em>免费开放</em>
+    <button id="replayOpen" title="仅在本机解析 .wrpl" aria-haspopup="dialog">导入回放</button>
+    <button id="clearReplay" hidden>清除本局</button>
     <button id="environment">环境</button>
     <button id="library">RCS 图鉴</button>
     <button id="reset">重置</button>
     <a id="homeLab" href="./" title="返回在线计算器">计算器 ↗</a>
   </header>
+  <dialog id="replayDialog" aria-labelledby="importTitle">
+    <div class="eyeline"><strong id="importTitle">打开本地回放</strong><button id="dismissReplay">关闭</button></div>
+    <p>从战雷安装目录的 <code>Replays</code> 文件夹选择一场已经结束的空战。</p>
+    <input id="replayInput" type="file" accept=".wrpl" multiple hidden>
+    <button id="pickReplay">
+      <svg width="46" height="40" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 30V5h14l5 5h18v6M4 34l4-15h37l-5 15z"/><path d="M19 14h-9"/></svg>
+      <strong>选择或拖入 .wrpl</strong>
+      <span>单份客户端回放，或一起选中解压后的服务器分片</span>
+    </button>
+    <div id="importProgress" role="status" aria-live="polite"></div>
+    <p class="privacy">仅在本机解析 · 不上传文件或战斗数据</p>
+    <p class="import-help">页面只保留本次分析用的匿名航迹和战报。清除或关闭页面后释放。单场共 128 MB 以内，暂不支持多载具车组。</p>
+    <a id="getOffline" hidden download="Bomana-Radar-Lab.html">下载离线版 · 保存后可断网打开</a>
+    <details class="import-help"><summary>哪些回放可以读？</summary>
+      <p>已用客户端布局 101286、101301 和服务器布局 101431（2.63.0.21）验证。其他版本会尝试读取，结构不兼容会提示。新版客户端单文件仍待实样确认。</p>
+      <p>需要完整战报与双方连续飞行记录。旧版样本可看航迹和损失，雷达状态缺失时只能推演。接触表未列出对方，也可能因为回放视角有限。</p>
+    </details>
+  </dialog>
+  <div id="radarClass" hidden>
+    <div class="lesson-top">
+      <div>
+        <div class="tape-label" id="lessonLabel">RADAR SCHOOL　 /　空中搜索</div>
+        <h1 id="lessonTitle">同一目标，两部雷达</h1>
+      </div>
+      <div id="lessonPresets" aria-label="教学交会">
+        <button data-ex="0">侧前方</button>
+        <button data-ex="1">低空横穿</button>
+        <button data-ex="2">同向尾追</button>
+        <button data-ex="3">高空来袭</button>
+        <button data-ex="4">迎头接近</button>
+        <button id="lessonReal" hidden>回放片段</button>
+      </div>
+    </div>
+    <div id="controlsRack">
+      <div class="lesson-condition" id="lessonGeometry">
+        <label>目标方位<output id="valueAz"></output><input type="range" min="-85" max="85" step="1" id="adjustAz" /></label>
+        <label>水平距离<output id="valueRange"></output><input type="range" min="1" max="120" step="1" id="adjustRange" /></label>
+        <label>目标高差<output id="valueHeight"></output><input type="range" min="-3900" max="7500" step="100" id="adjustHeight" /></label>
+        <label>目标姿态<output id="valueAspect"></output><input type="range" min="0" max="180" step="1" id="adjustAspect" /></label>
+      </div>
+      <div id="lessonTimeline" hidden>
+        <select aria-label="对照方向" id="lessonDirection">
+          <option value="both">双向观察</option>
+          <option value="a">共用 A 的航迹</option>
+          <option value="b">共用 B 的航迹</option>
+        </select>
+        <output id="lessonClock"></output>
+        <input type="range" aria-label="复盘时刻" id="lessonTime" step=".001" />
+        <button id="returnMoment">回到这秒 ↗</button>
+      </div>
+      <div id="lessonTransport">
+        <button id="lessonPlay">暂停扫描</button>
+        <button id="lessonTwin" title="让 B 使用 A 的机型，切换另一种模式">同机比模式</button>
+        <label>标尺<select id="lessonScale" aria-label="显示器标尺"><option value="0">自动</option><option>10 km</option><option>20 km</option><option>40 km</option><option>80 km</option><option>160 km</option></select></label>
+      </div>
+    </div>
+    <div id="radarLog" hidden>
+      <div class="log-head">
+        <strong>实录 · 双方雷达</strong>
+        <span id="logRange"></span>
+        <span class="log-key"><i class="mode"></i>工作模式<i class="contact"></i>接触表有对方<i class="selected"></i>指定对方</span>
+        <button id="logPrev">上个变化</button>
+        <button id="logNext">下个变化</button>
+      </div>
+      <div id="logLanes"></div>
+      <div id="firstSeen"></div>
+    </div>
+    <div id="lessonFinding">
+      <div><span class="tape-label">观察重点</span><strong id="lessonResult"></strong></div>
+      <p id="lessonAnswer"></p>
+      <button id="lessonFix"></button>
+      <button id="lessonDemo"></button>
+    </div>
+    <div class="lesson-compare" id="instruments"></div>
+    <div class="lesson-keys">
+      <div>
+        <h2>游戏里怎么调</h2>
+        <p>在控制设置中搜索下列中文操作名，按自己的键位操作。</p>
+      </div>
+      <div><strong>01　开关搜索</strong><p>先看雷达是否开启。用「切换模式」在本机支持的搜索方式间循环。</p></div>
+      <div><strong>02　切换搜索模式</strong><p>改扫描区的宽度与行数。「切换显示器标尺」只调整画面比例。</p></div>
+      <div><strong>03　选择锁定对象</strong><p>选中目标后再用「锁定目标」。近距可试「切换超视距/视距内模式」。</p></div>
+    </div>
+    <details class="lesson-guide">
+      <summary>看懂 SRC、PD、HDN、TWS、ACM 与跟踪符号</summary>
+      <div id="lessonTerms"></div>
+    </details>
+    <div class="lesson-foot" id="lessonLimits"></div>
+  </div>
   <div id="brief" hidden role="status">正在读取丹麦空历回放…</div>
   <div id="mission" hidden>
     <div class="flight-deck">
@@ -749,11 +842,17 @@
     </div>
     <div class="flight-rail">
       <div id="replayRail">
-        <div class="eyeline"><strong>丹麦空历</strong><span>16 vs 16</span><span>2025.05</span><button id="roster">32 架战况</button></div>
+        <div class="eyeline"><strong id="matchName">丹麦空历</strong><span id="sideCount">16 vs 16</span><span id="matchDate">2025.05</span><button id="roster">32 架战况</button></div>
+        <div id="localStatus" hidden></div>
         <div id="chapters"></div>
-        <div class="eyeline"><strong>跟随视角</strong><button id="nearest">最近对手</button></div>
+        <div class="eyeline"><strong>跟随视角</strong><button id="myFlight" hidden>跟随机位</button><button id="nearest">最近对手</button></div>
         <div id="watchers"></div>
         <div class="readouts" id="flightStats"></div>
+        <div id="radarLink">
+          <div><strong id="radarLinkTitle">看懂这次扫描</strong><div id="recordedPair"></div></div>
+          <button id="learnMoment">雷达课堂 ↗</button>
+        </div>
+        <div id="radarMoments" hidden></div>
         <details id="traffic">
           <summary id="pressure">附近飞机</summary>
           <div id="contacts"></div>
@@ -776,9 +875,10 @@
         <div id="combatFeed"></div>
         <details class="field-notes">
           <summary>回放来源与读数</summary>
-          <p>来自<a href="https://forum.warthunder.com/t/what-is-this-aim-7p-behaviour/237054/30" target="_blank" rel="noopener noreferrer">玩家公开的丹麦空战历史回放</a>，旧版客户端格式 101286。只摘录 32 个玩家席位的匿名数据，不含 AI 和玩家身份。时间为回放内时钟，记录截至 07:26。</p>
+          <p id="mySource" hidden></p>
+          <p class="demo-notes">来自<a href="https://forum.warthunder.com/t/what-is-this-aim-7p-behaviour/237054/30" target="_blank" rel="noopener noreferrer">玩家公开的丹麦空战历史回放</a>，旧版客户端格式 101286。只摘录 32 个玩家席位的匿名数据，不含 AI 和玩家身份。时间为回放内时钟，记录截至 07:26。</p>
           <p>战报按回放消息标出归属和弹种，缺失弹种保留为空。航迹缺口不连线，损失后停止绘制。姿态和三维速度从客户端状态包解码，速度量程按航迹校验取 500 m/s。能量高度 = 海拔 + 三维速度² / (2g)。5 秒转向为连续航迹上前后两个速度向量的夹角。速度占限取估算表速与马赫数占各自上限的较高值，变后掠翼取最宽松的已知翼位。飞机模型放大，地图使用相对坐标。</p>
-          <p>A26 的挂点按回放自定义挂载和 2.45.1.96 排序还原。空空弹、抛副油箱与对抗措施按触发消息计数，机炮按库存差值记在区间末端。对照飞机不代表本次发射目标。回放未提供可靠的锁定对象、发射对应关系或服务端判伤。换机对照会保留航迹并另算扫描和交战。</p>
+          <p class="demo-notes">A26 的挂点按回放自定义挂载和 2.45.1.96 排序还原。空空弹、抛副油箱与对抗措施按触发消息计数，机炮按库存差值记在区间末端。对照飞机不代表本次发射目标。回放未提供可靠的锁定对象、发射对应关系或服务端判伤。换机对照会保留航迹并另算扫描和交战。</p>
         </details>
       </div>
       <div id="matchRail" hidden>
@@ -806,10 +906,10 @@
         <div id="simFeed"></div>
         <details class="field-notes">
           <summary>对照条件与局限</summary>
-          <p>取自丹麦实战的连续航迹。保留原速度和机动，替换机体、雷达与挂载。不同机型未必能飞出相同的航迹。沿用记录的机头朝向和俯仰，雷达扫描面按横滚稳定处理，不模拟飞行员手动调节天线。</p>
+          <p>使用当前回放中的连续航迹。保留原速度和机动，替换机体、雷达与挂载。不同机型未必能飞出相同的航迹。沿用记录的机头朝向和俯仰，雷达扫描面按横滚稳定处理，不模拟飞行员手动调节天线。</p>
           <p>雷达采用 2.63.0.20 数据，弹药采用 2.63.0.21 数据。每侧最多一发，未添加人工干扰，海平面多径开启。默认初相位为 0 和 ¼ 周期。相位对照仅统计 8 个等间隔起始相位中有多少组曾扫中，不表示实测概率。</p>
           <p>按 2.63.0.20 飞行模型的表速与马赫数上限对照，取两项占比较高者。表速由三维速度和标准大气密度估算。变后掠翼按各翼位分别估算并显示最宽松结果。超过 100% 提示航迹与机型不匹配，未判定解体，也未验证推力和过载。</p>
-          <p>计时从片段开始。近炸只代表进入模拟触发窗口，未判伤。点击战报回到原局。回放仅能核对 A26 的挂载触发时刻，锁定和操纵输入未知。</p>
+          <p>计时从片段开始。近炸只代表进入模拟触发窗口，未判伤。点击战报回到原局。推演独立于回放记录的操作，无法用推演确认实战锁定或判伤。</p>
         </details>
       </div>
     </div>
@@ -843,7 +943,7 @@
       <div id="crossRows"></div>
       <details class="field-notes">
         <summary>怎样取样和算先后</summary>
-        <p>丹麦这一局共有 256 对异队飞机。双方起飞后至损失前，取每对连续共同记录至少 5 秒、三维距离最小且不超过 10 km 的一次交会。按线性插值找最近时刻，截取至多 70 秒，末尾最多保留最近时刻后的 12 秒。没有把靠近当作发生了交火。</p>
+        <p>双方起飞后至损失前，取每对连续共同记录至少 5 秒、三维距离最小且不超过 10 km 的一次交会。按线性插值找最近时刻，截取至多 70 秒，末尾最多保留最近时刻后的 12 秒。没有把靠近当作发生了交火。</p>
         <p>取最近时刻前 10 秒的三维速度夹角，记录不足时取片段起点。同向小于 60°，反向至少 120°，其余为交叉。任一机速低于 50 m/s 时标未知。任一方向、任一机型在片段内速度占限高于 100% 即标超速，默认排除。</p>
         <p>A、B 各自的机型、模式、挂载和扫描初相位不动，只互换航迹和姿态。扫描相位按原局时钟推进，跟踪与发射从片段开头重新推演。仅一方发生所选事件时，该方在先。双方均无事件或时间相同（精确到 0.01 秒）时，该次无先后。</p>
         <p>固定起点给出一次模拟的先后。勾选“复核 64 组”后，两部雷达分别从 8 个等距起点开始扫描，只有在 8 × 8 种组合中均领先才计为在先。下方 A、B 数字分别表示领先组合数，剩余的是同时或均无。它们不是实测概率。</p>
@@ -865,7 +965,7 @@
     <p class="small">保留本局姿态、速度和航迹。速度占限按全程飞行记录估算，变后掠翼取最宽松的已知翼位。跳过起飞滑跑，机速超过 50 m/s 且高于本方跑道 10 m 后，按双方都有记录的时段推演。扫描相位随整局时钟推进。时间为首次模拟扫中，空白表示未扫中。点击一行可回看片段，未扫中时定位到双方最近时刻。连续航迹不足 5 秒时仅回看原局。</p>
   </dialog>
   <dialog id="flights">
-    <div class="eyeline"><strong>丹麦 · 32 架战况</strong><button id="closeFlights">关闭</button></div>
+    <div class="eyeline"><strong id="rosterTitle">丹麦 · 32 架战况</strong><button id="closeFlights">关闭</button></div>
     <div class="jump-by">
       <label>点选飞机，跳至
         <select id="flightMoment">
@@ -887,7 +987,11 @@
   </dialog>
   <dialog id="airPicker">
     <div class="eyeline"><strong id="chooseName"></strong><button id="closePicker">关闭</button></div>
-    <input id="airQuery" type="search" aria-label="筛选对照机型" placeholder="搜索机型，如 F-14、歼-35 或 MiG-23" />
+    <input id="airQuery" type="search" aria-label="搜索机型或雷达" placeholder="搜索机型或雷达，如 F-14、歼-35、APG-66" />
+    <div id="filterRack" hidden>
+      <label>搜索模式<select id="filterMode" aria-label="按搜索模式筛选机型"></select></label>
+      <span id="filterCount"></span>
+    </div>
     <div id="airOptions"></div>
   </dialog>
   <main id="sandbox">
@@ -1252,10 +1356,14 @@
     </p>
   </dialog>
   <script src="radar-catalog.js"></script>
+  <script src="radar-modes.js"></script>
   <script src="radar-model.js"></script>
   <script src="radar-scan.js"></script>
   <script src="radar-app.js"></script>
   <script src="radar-match.js"></script>
   <script src="radar-theater.js"></script>
+  <script src="radar-zstd.js"></script>
+  <script src="radar-wrpl.js"></script>
+  <script src="radar-class.js"></script>
   <script src="radar-story.js"></script>
 </html>

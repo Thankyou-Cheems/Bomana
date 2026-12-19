@@ -166,7 +166,7 @@ function loadScene(doc) {
       !within(u.phase, 0, 1) ||
       !Number.isInteger(u.mode) ||
       !within(u.mode, 0, max(0, (catalog[t]?.scans.length || 0) - 1)) ||
-      !within(u.rcs, 0.01, 1000) ||
+      !within(u.rcs, catalog[t]?.unknown ? 0 : 0.01, 1000) ||
       !Array.isArray(route) ||
       route.length > 1500 ||
       !route.every(
@@ -544,6 +544,17 @@ function reset() {
   zoom = 1;
   sync();
 }
+function updateMissileLink() {
+  const d = catalog[units[sel].t];
+  $("missiles").hidden = !!d.ground || !$("clearReplay").hidden;
+  if ($("missiles").hidden) $("missiles").removeAttribute("href");
+  else
+    $("missiles").href =
+      (location.protocol === "file:" ? "https://bomana.ruikang.wang" : "") +
+      "/calculator/?aircraft=" +
+      encodeURIComponent(d.code) +
+      "#airCombat";
+}
 function sync() {
   const u = units[sel],
     t = radar(u);
@@ -608,12 +619,7 @@ function sync() {
     $(id).disabled = id === "alt" && catalog[u.t].ground;
   }
   const d = catalog[u.t];
-  $("missiles").hidden = !!d.ground;
-  $("missiles").href =
-    (location.protocol === "file:" ? "https://bomana.ruikang.wang" : "") +
-    "/calculator/?aircraft=" +
-    encodeURIComponent(d.code) +
-    "#airCombat";
+  updateMissileLink();
   $("radar").textContent = letter(sel) + "　" + (d.radar || "未配雷达");
   $("ref").textContent = t
     ? "参考 " +

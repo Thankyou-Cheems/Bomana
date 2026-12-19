@@ -52,6 +52,7 @@ const Theater = (() => {
     frameId;
   let chartKey, chartLimits;
   const reset = () => {
+    chartKey=null;
     yaw = 0.43;
     pitch = 0.58;
     factor = 1;

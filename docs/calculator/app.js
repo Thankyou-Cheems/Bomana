@@ -951,7 +951,10 @@ function showPreview(item) {
       currentPreview=model;
       document.querySelector("#airframeTitle").textContent=item.long||item.name;
       document.querySelector("#airframeSpec").textContent=[item.countryName,"L "+model.length+" m",
-        model.shape==="heli"?"":"↔ "+(model.swept?model.swept+" – ":"")+model.span+" m"].filter(Boolean).join("   /   ");
+        model.shape==="heli"?"":"↔ "+(model.swept?model.swept+" – ":"")+model.span+" m",model.radarName].filter(Boolean).join("   /   ");
+      const lesson=document.querySelector("#airframeLearn");
+      lesson.hidden=!model.radarName;
+      if(model.radarName)lesson.href="/calculator/radar-lab.html?view=learn&plane0="+encodeURIComponent(item.id);
       const replay=document.querySelector("#airframeMatch");
       replay.hidden=!model.canCompare;
       if(model.canCompare)replay.href="/calculator/radar-lab.html?view=match&plane0="+encodeURIComponent(item.id);
