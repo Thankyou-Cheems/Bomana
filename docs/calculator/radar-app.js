@@ -428,7 +428,7 @@ function gainReadout(tx, m) {
   }
   return notes.join(" · ");
 }
-function at(u, dt = time) {
+function at(u, dt = time, bearingOnly = false) {
   if (u.route?.length) {
     let lo = 0,
       hi = u.route.length - 1;
@@ -445,18 +445,26 @@ function at(u, dt = time) {
       dx = q.x - p.x,
       dz = q.z - p.z;
     if (p.motion && q.motion && f >= 0 && f <= 1) {
-      const motion = p.motion.map((v, i) => {
-        const diff = q.motion[i] - v;
+      const lerp = (i) => {
+        const v = p.motion[i], diff = q.motion[i] - v;
         return v + (i === 3 || i === 5 ? wrap(diff) : diff) * f;
-      });
-      const [vx, climb, vz, h, pitch, bank] = motion;
-      return {
-        ...u,
+      };
+      const h = lerp(3), pitch = lerp(4);
+      const pose = {
+        t: u.t,
+        mode: u.mode,
         x: p.x + dx * f,
         y: p.y + (q.y - p.y) * f,
         z: p.z + dz * f,
         h: (h + 360) % 360,
         pitch: pitch * D,
+      };
+      if (bearingOnly) return pose;
+      const vx = lerp(0), climb = lerp(1), vz = lerp(2), bank = lerp(5);
+      const motion = [vx, climb, vz, h, pitch, bank];
+      return {
+        ...u,
+        ...pose,
         bank: wrap(bank) * D,
         course: atan2(vx, vz) / D,
         v: hypot(vx, vz),

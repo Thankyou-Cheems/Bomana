@@ -1057,7 +1057,7 @@ body.offline #copyMoment {
 #jumpModes {
   display: grid;
   gap: 8px;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 #mission #compareAll {
   color: var(--ice);
@@ -1173,4 +1173,321 @@ body.offline #copyMoment {
 }
 #flights.turns .flight-grid span:nth-child(2) {
   color: var(--amber);
+}
+#mission :is(#replayCross, #openCross) {
+  border-color: #47767e;
+  color: #95e9eb;
+  background: #112933;
+  font-weight: 650;
+}
+#mission :is(#replayCross, #openCross):hover {
+  background: #19434a;
+}
+#mission #jumpModes button {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 9px 3px;
+}
+#cross {
+  width: min(774px, 97vw);
+  max-width: calc(100vw - 14px);
+  max-height: 95dvh;
+  color: #e0ebf2;
+  background: linear-gradient(120deg, #0e202d, #0b1722 65%);
+  border: 1px solid #41616f;
+  border-radius: 6px;
+  padding: 19px;
+  scrollbar-width: thin;
+}
+#cross::backdrop {
+  background: #020a12cc;
+}
+#cross #pairSettings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#cross .pilot {
+  background: #132734;
+}
+#cross .now-scan,
+body.offline #crossShare {
+  display: none;
+}
+#cross .cross-tip {
+  color: #abc1cf;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+#crossFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr minmax(0, 1.4fr) auto auto;
+  align-items: center;
+  gap: 7px;
+}
+#crossFilters select {
+  min-width: 0;
+  width: 100%;
+  color: #d5ecf1;
+}
+#crossFilters label {
+  color: #b7d2dd;
+  font-size: 12px;
+  gap: 5px;
+  white-space: nowrap;
+  margin: 0;
+}
+#crossFilters input {
+  width: 15px;
+  height: 15px;
+}
+#crossScore progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 7px;
+  align-self: center;
+  accent-color: var(--ice);
+}
+#crossScore:has(progress) {
+  min-height: 46px;
+}
+#crossScore:has(progress) ~ #crossRows {
+  min-height: 32dvh;
+}
+#crossScore {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+#mission #crossScore button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 2px;
+  font-size: 12px;
+  border-radius: 3px;
+  background: #152a38;
+  border: 1px solid #294150;
+}
+#mission #crossScore button:is(:hover, [aria-pressed="true"]) {
+  border-color: currentColor;
+  background: #203b47;
+}
+#crossScore strong {
+  font: 700 23px/1.3 var(--instrument);
+  min-width: 0;
+  text-align: center;
+}
+#crossScore button:first-child {
+  color: var(--ice);
+}
+#crossScore button:nth-child(2) {
+  color: #ff997b;
+}
+#crossScore button:nth-child(3) {
+  color: var(--amber);
+}
+#crossScore button:last-child {
+  color: #aec4d3;
+}
+#crossStatus {
+  font: 500 12px/1.5 var(--instrument);
+  color: var(--mist);
+  min-height: 24px;
+}
+.cross-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  border-bottom: 1px solid #233744;
+}
+.cross-head {
+  color: #9eb7c9;
+  text-align: center;
+  font-size: 12px;
+  padding: 8px 0;
+  background: #142936;
+}
+.cross-head span:first-child {
+  text-align: left;
+  padding-left: 7px;
+}
+#crossRows {
+  max-height: 41dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #395769 transparent;
+}
+#crossRows p {
+  color: var(--mist);
+  font-size: 13px;
+}
+#mission #crossRows button {
+  background: transparent;
+  color: #acbfcb;
+  border: none;
+  border-radius: 0;
+  min-width: 0;
+  white-space: nowrap;
+  font: 500 13px/1.4 var(--instrument);
+  padding: 8px;
+}
+#mission #crossRows button:first-child {
+  text-align: left;
+  color: #dcebf7;
+}
+#crossRows small {
+  display: block;
+  font-size: 11px;
+  color: #90acbb;
+}
+#mission #crossRows button:hover {
+  background: #1a3342;
+}
+#cross .field-notes {
+  margin: 7px 0 0;
+  border: 0;
+  padding: 4px 0 0;
+}
+@media (max-width: 672px) {
+  #cross {
+    padding: 12px;
+  }
+  #mission #cross button,
+  #mission #cross select {
+    font-size: 12px;
+  }
+  #mission #cross .kit select {
+    font-size: 11px;
+  }
+  #mission #crossScore button {
+    flex-direction: column;
+    gap: 0;
+    font-size: 11px;
+  }
+  #crossScore strong {
+    font-size: 21px;
+  }
+  #cross #pairSettings {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  #cross .pilot {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+  }
+  #cross .kit {
+    margin: 0;
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 3px;
+  }
+  #crossFilters {
+    grid-template-columns: 1fr 1fr;
+  }
+  #crossFilters select:nth-child(3) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  #crossFilters label {
+    justify-content: center;
+  }
+  #mission #crossFilters select {
+    padding: 6px;
+  }
+  #mission #cross .chooseAir::after {
+    display: none;
+  }
+  #mission #cross :is(.chooseAir, .pilot select) {
+    padding: 4px 2px;
+  }
+  #cross .cross-tip {
+    font-size: 12px;
+    margin: 8px 0;
+  }
+  #crossRows {
+    max-height: 38dvh;
+  }
+  #mission #crossRows button {
+    font-size: 11px;
+    padding: 6px 2px;
+  }
+  .cross-head {
+    font-size: 11px;
+  }
+  #crossRows small {
+    font-size: 10px;
+  }
+  #crossStatus {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  #mission #jumpModes button {
+    font-size: 12px;
+  }
+  #mission #cross .eyeline button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  #mission #crossScore button {
+    font-size: 10px;
+  }
+  #mission #crossRows button {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  #cross {
+    padding: 9px;
+  }
+  .cross-head {
+    font-size: 10px;
+  }
+  #mission .eyeline #openCross {
+    font-size: 11px;
+  }
+}
+#reviewSwap .eyeline {
+  margin: 6px 0;
+  justify-content: space-between;
+}
+#reviewSwap .field-notes {
+  padding: 6px 0 0;
+  margin: 0;
+}
+#phaseSummary {
+  color: #c3dfe5;
+}
+#phaseGrid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+  line-height: 2.3;
+  font-family: var(--instrument);
+  text-align: center;
+}
+#phaseGrid span {
+  font-size: 11px;
+  color: #8daaba;
+}
+#mission #phaseGrid button {
+  padding: 0;
+  font: 600 12px/2.4 var(--instrument);
+  color: var(--pilot, #a8bfd0);
+  background: color-mix(in srgb, var(--pilot, #7592aa) 14%, #0b1924);
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+#mission #phaseGrid button:hover {
+  border-color: var(--pilot, #a8bfd0);
+}
+#mission #phaseGrid button[aria-pressed="true"] {
+  color: #07121d;
+  background: var(--amber);
 }

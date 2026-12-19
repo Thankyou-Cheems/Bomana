@@ -177,9 +177,12 @@ const AirBattle = (() => {
       throw Error("航迹不连续");
     const p = state(flight, clip.start),
       q = state(flight, clip.end);
-    const route = source.u.route
-      .map((r) => ({ ...r, sec: r.sec + source.start - clip.start }))
-      .filter((r) => r.sec > 1e-6 && r.sec < clip.end - clip.start - 1e-6);
+    const route = [];
+    for (const sample of source.u.route) {
+      const sec = sample.sec + source.start - clip.start;
+      if (sec >= clip.end - clip.start - 1e-6) break;
+      if (sec > 1e-6) route.push({ ...sample, sec });
+    }
     route.push({
       sec: clip.end - clip.start,
       x: q.x,
@@ -192,7 +195,8 @@ const AirBattle = (() => {
       clip.phaseFrom != null && period
         ? (clip.start - clip.phaseFrom) / period
         : 0;
-    const phase = (offset + team * 0.25) % 1;
+    const initial = (offset + team * 0.25) % 1;
+    const phase = (initial + (clip.shifts?.[team] ?? 0) / 8) % 1;
     return {
       ...unit(settings.t, p.x, p.z, p.h, p.y, p.v),
       motion: p.motion,
@@ -271,28 +275,66 @@ const AirBattle = (() => {
       energy: (v.y - u.y) * 1000 + (sb * sb - sa * sa) / 19.62,
     };
   }
-  function run(db, clip, settings) {
+  function* simulate(db, clip, settings, timings, checkPhases) {
     const duration = clip.end - clip.start;
     const pair = [clip.a, clip.b].map((id, i) =>
       cut(db.flights.get(id), clip, settings[i], i),
     );
     const scene = { pair, duration, env: terrain, method: "client" };
-    const plan = { earliest: 0, loft: true, cut: "none", cutAge: 0, length: 0 };
-    const reports = pair.map((a, i) => {
+    const plan = {
+      launchOnly: timings,
+      earliest: 0,
+      loft: true,
+      cut: "none",
+      cutAge: 0,
+      length: 0,
+    };
+    const reports = [];
+    for (const [i, a] of pair.entries()) {
       const b = pair[1 - i],
         round = combatKit?.rounds.find((r) => r.id === a.weapon);
-      const history = eventsFor(
-        a,
-        b,
-        scene.method,
-        terrain,
-        3197 + i * 97 + 1 - i,
-        duration,
-      );
-      const first = history.find((e) => e.hit)?.t ?? null;
-      const shot = round
-        ? simulateSortie(i, 1 - i, round, history, plan, combatKit.model, scene)
-        : null;
+      const seed = 3197 + i * 97 + 1 - i;
+      const scan = (u) =>
+        eventsFor(u, b, scene.method, terrain, seed, duration);
+      const hitTime = (events) => events.find((e) => e.hit)?.t ?? null;
+      const fire = (events, context) =>
+        round
+          ? simulateSortie(
+              i,
+              1 - i,
+              round,
+              events,
+              plan,
+              combatKit.model,
+              context,
+            )
+          : null;
+      const history = scan(a);
+      const first = hitTime(history);
+      const shot = fire(history, scene);
+      const launch = shot?.launch ?? null;
+      const limit = peakSpeed(a.t, [{ start: 0, u: a }]);
+      const phases = [{ first, launch }];
+      function shiftedTiming(phase) {
+        if (!radar(a)) return { first, launch };
+        const u = { ...a, phase: (a.phase + phase / 8) % 1 };
+        const trace = scan(u);
+        const t = hitTime(trace);
+        if (!timings || !shot || shot.optical) return { first: t, launch };
+        if (t == null) return { first: t, launch: null };
+        const shifted = { ...scene, pair: i ? [b, u] : [u, b] };
+        return { first: t, launch: fire(trace, shifted).launch };
+      }
+      if (timings) yield;
+      if (checkPhases)
+        for (let step = 1; step < 8; step++) {
+          phases.push(shiftedTiming(step));
+          if (timings) yield;
+        }
+      if (timings) {
+        reports.push({ first, launch, ratio: limit?.ratio ?? null, phases });
+        continue;
+      }
       const time = shot?.launch ?? first;
       const range = time == null ? null : gap(at(a, time), at(b, time));
       const last = shot?.events.at(-1)?.label;
@@ -326,22 +368,160 @@ const AirBattle = (() => {
             ? "发射条件不足"
             : "捕获未完成";
       const exposure = radar(a)
-        ? Array.from({ length: 8 }, (_, phase) => {
-            if (phase === 0) return first != null;
-            return eventsFor(
-              { ...a, phase: (a.phase + phase / 8) % 1 },
-              b,
-              scene.method,
-              terrain,
-              3197,
-              duration,
-            ).some((e) => e.hit);
-          }).filter(Boolean).length
+        ? phases.filter((p) => p.first != null).length
         : null;
-      const limit = peakSpeed(a.t, [{ start: 0, u: a }]);
-      return { first, history, range, shot, reason, last, exposure, limit };
-    });
+      reports.push({
+        first,
+        history,
+        range,
+        shot,
+        reason,
+        last,
+        exposure,
+        limit,
+      });
+    }
     return { clip, pair, duration, reports };
+  }
+  function run(db, clip, settings, timings = false) {
+    const steps = simulate(db, clip, settings, timings, true);
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+  }
+  function* overlaps(a, b) {
+    for (const left of a.segments)
+      for (const right of b.segments) {
+        const start = max(left.start, right.start, a.airborne, b.airborne);
+        const end = min(left.end, right.end, a.death, b.death);
+        if (start < end) yield { left, right, start, end };
+      }
+  }
+  function closestPass({ left, right, start, end }) {
+    // Merge the two sample clocks. Between knots the relative track is a line.
+    function cursor({ u, start, end }) {
+      let i = 0;
+      const route = u.route;
+      return (t) => {
+        while (i < route.length - 1 && start + route[i].sec <= t) i++;
+        const a = i ? route[i - 1] : u,
+          b = route[i],
+          lo = a.sec ?? 0;
+        const k = clamp((t - start - lo) / (b.sec - lo), 0, 1);
+        return {
+          x: a.x + k * (b.x - a.x),
+          y: a.y + k * (b.y - a.y),
+          z: a.z + k * (b.z - a.z),
+          next: i === route.length - 1 ? end : start + b.sec,
+        };
+      };
+    }
+    const l = cursor(left),
+      r = cursor(right);
+    function relative(t) {
+      const a = l(t),
+        b = r(t);
+      return {
+        x: a.x - b.x,
+        y: a.y - b.y,
+        z: a.z - b.z,
+        next: min(a.next, b.next, end),
+      };
+    }
+    let d2 = Infinity,
+      when = start,
+      p = relative(start);
+    while (start < end) {
+      const q = relative(p.next);
+      const x = q.x - p.x,
+        y = q.y - p.y,
+        z = q.z - p.z;
+      const length2 = x * x + y * y + z * z;
+      const k = length2
+        ? clamp(-(p.x * x + p.y * y + p.z * z) / length2, 0, 1)
+        : 0;
+      const dist = (p.x + k * x) ** 2 + (p.y + k * y) ** 2 + (p.z + k * z) ** 2;
+      if (dist < d2) {
+        d2 = dist;
+        when = min(p.next, start + k * (p.next - start));
+      }
+      start = p.next;
+      p = q;
+    }
+    return { near: Math.sqrt(d2), when };
+  }
+  function encounters(db) {
+    const rows = [];
+    for (const a of db.flights.values()) {
+      if (a.team !== 0) continue;
+      for (const b of db.flights.values()) {
+        if (b.team !== 1) continue;
+        let best;
+        for (const segment of overlaps(a, b)) {
+          if (segment.end - segment.start < 5) continue;
+          const pass = closestPass(segment);
+          if (pass.near <= 10 && (!best || pass.near < best.near)) best = pass;
+        }
+        if (!best) continue;
+        const clip = windowFor(a, b, best.when);
+        const t = max(clip.start, best.when - 10);
+        const angle = arc(state(a, t), state(b, t))?.angle;
+        const aspect =
+          angle == null
+            ? "未知"
+            : angle >= 120
+              ? "反向"
+              : angle >= 60
+                ? "交叉"
+                : "同向";
+        rows.push({
+          ...best,
+          clip: { ...clip, title: "换边对照", phaseFrom: db.start },
+          angle,
+          aspect,
+        });
+      }
+    }
+    return rows.sort((a, b) => a.when - b.when);
+  }
+  function reverse(clip) {
+    return { ...clip, a: clip.b, b: clip.a };
+  }
+  function* crossover(db, passes, settings, checkPhases) {
+    for (const pass of passes) {
+      const direct = yield* simulate(
+        db,
+        pass.clip,
+        settings,
+        true,
+        checkPhases,
+      );
+      const swapped = yield* simulate(
+        db,
+        reverse(pass.clip),
+        settings,
+        true,
+        checkPhases,
+      );
+      yield { pass, results: [direct.reports, swapped.reports] };
+    }
+  }
+  function timing(a, b, metric) {
+    const seconds = (v) => (v == null ? Infinity : Number(v.toFixed(2)));
+    const x = seconds(a[metric]),
+      y = seconds(b[metric]);
+    return { side: x === y ? -1 : x < y ? 0 : 1, x, y };
+  }
+  function phaseGrid([a, b], metric) {
+    const counts = [0, 0, 0];
+    const cells = a.phases.flatMap((x) =>
+      b.phases.map((y) => {
+        const cell = timing(x, y, metric);
+        counts[cell.side < 0 ? 2 : cell.side]++;
+        return cell;
+      }),
+    );
+    return { counts, cells };
   }
   function wholeMatch(db, id, alternative) {
     const pilot = db.flights.get(id),
@@ -353,39 +533,34 @@ const AirBattle = (() => {
       let near = Infinity,
         closest = null,
         span = 0;
-      for (const s of pilot.segments)
-        for (const b of enemy.segments) {
-          const start = max(s.start, b.start, pilot.airborne, enemy.airborne),
-            end = min(pilot.death, enemy.death, s.end, b.end);
-          const duration = end - start;
-          if (duration <= 0) continue;
-          const clip = { start, end, phaseFrom: db.start };
-          const pair = [
-            cut(pilot, clip, alternative, 0),
-            cut(enemy, clip, defaults(enemy.t), 1),
-          ];
-          span += duration;
-          for (const [i, report] of [own, other].entries()) {
-            const hits = eventsFor(
-              pair[i],
-              pair[1 - i],
-              "client",
-              terrain,
-              3197,
-              duration,
-            ).filter((e) => e.hit);
-            if (hits.length && report.first == null)
-              report.first = start + hits[0].t;
-            report.looks += hits.length;
-          }
-          for (let age = 0; age <= duration; age += 1) {
-            const distance = gap(at(pair[0], age), at(pair[1], age));
-            if (distance < near) {
-              near = distance;
-              closest = start + age;
-            }
-          }
+      for (const spanData of overlaps(pilot, enemy)) {
+        const { start, end } = spanData;
+        const duration = end - start;
+        const clip = { start, end, phaseFrom: db.start };
+        const pair = [
+          cut(pilot, clip, alternative, 0),
+          cut(enemy, clip, defaults(enemy.t), 1),
+        ];
+        span += duration;
+        for (const [i, report] of [own, other].entries()) {
+          const hits = eventsFor(
+            pair[i],
+            pair[1 - i],
+            "client",
+            terrain,
+            3197,
+            duration,
+          ).filter((e) => e.hit);
+          if (hits.length && report.first == null)
+            report.first = start + hits[0].t;
+          report.looks += hits.length;
         }
+        const pass = closestPass(spanData);
+        if (pass.near < near) {
+          near = pass.near;
+          closest = pass.when;
+        }
+      }
       rows.push({ enemy, own, other, closest, near, span });
     }
     return rows;
@@ -494,6 +669,11 @@ const AirBattle = (() => {
     unpack,
     summarize,
     wholeMatch,
+    encounters,
+    reverse,
+    crossover,
+    timing,
+    phaseGrid,
     state,
     windowFor,
     run,

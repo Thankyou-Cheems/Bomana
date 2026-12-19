@@ -488,26 +488,31 @@ function velocityWindow(signal, closing, ground, elevation) {
   const zero = signal.zero > 0 && Math.abs(speed) < signal.zero / 2;
   return { speed, main, zero, center };
 }
-function sample(a, b, method = "client", seconds = 0, env = surfaceSettings()) {
-  const tx = radar(a),
-    dx = b.x - a.x,
+function sightLine(a, b, env) {
+  const dx = b.x - a.x,
     dz = b.z - a.z,
     d = hypot(dx, dz),
-    path = reflection(tx, b, env),
+    path = reflection(radar(a), b, env),
     dy = b.y - a.y - path.offset / 1000,
-    dist = hypot(d, dy);
-  const az = atan2(dx, dz) / D,
-    horizontal = wrap(az - a.h),
-    aspect = wrap(az + 180 - b.h),
-    slope = atan2(dy, d) / D;
-  let bearing = horizontal, elevation = slope;
+    az = atan2(dx, dz) / D,
+    horizontal = wrap(az - a.h);
+  const line = { d, dy, path, az, horizontal, bearing: horizontal };
   if (a.pitch) {
     const right = d * sin(horizontal * D),
       ahead = d * cos(horizontal * D),
       forward = ahead * cos(a.pitch) + dy * sin(a.pitch);
-    bearing = atan2(right, forward) / D;
-    elevation = atan2(dy * cos(a.pitch) - ahead * sin(a.pitch), hypot(forward, right)) / D;
+    line.bearing = atan2(right, forward) / D;
+    line.elevation = atan2(dy * cos(a.pitch) - ahead * sin(a.pitch), hypot(forward, right)) / D;
   }
+  return line;
+}
+function sample(a, b, method = "client", seconds = 0, env = surfaceSettings()) {
+  const tx = radar(a),
+    { d, dy, path, az, horizontal, bearing, elevation: tilt } = sightLine(a, b, env),
+    dist = hypot(d, dy),
+    aspect = wrap(az + 180 - b.h),
+    slope = atan2(dy, d) / D,
+    elevation = tilt ?? slope;
   const sigma = b.pitch && method === "client" && catalog[b.t].length
     ? bodyArea(catalog[b.t], Math.acos(clamp(cos(aspect * D) * cos(slope * D) * cos(b.pitch) - sin(slope * D) * sin(b.pitch), -1, 1)) / D)
     : section(b, aspect, method, slope);

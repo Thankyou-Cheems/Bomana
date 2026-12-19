@@ -948,12 +948,258 @@
       c.dataset.drawn = "y";
     }
   }
+  const crossDialog = $("cross");
+  let passes,
+    studyGeneration = 0,
+    study,
+    group = "";
+  const badges = ["A 两次在先", "B 两次在先", "换边反转", "未分出"];
+  function leadText({ side, x, y }) {
+    if (side < 0) return x === Infinity ? "均无" : "同时";
+    const tag = side ? "B" : "A";
+    return Number.isFinite(x) && Number.isFinite(y)
+      ? tag + " 早 " + Math.abs(x - y).toFixed(2) + " s"
+      : "仅 " + tag;
+  }
+  function leader(pair, metric) {
+    const single = AirBattle.timing(...pair, metric);
+    if (!$("crossStable").checked)
+      return { side: single.side, text: leadText(single) };
+    const { counts } = AirBattle.phaseGrid(pair, metric);
+    const side = counts[0] === 64 ? 0 : counts[1] === 64 ? 1 : -1;
+    const text =
+      side < 0
+        ? counts[2] === 64
+          ? "无先后"
+          : "随起点变化"
+        : (side ? "B" : "A") + " 全部在先";
+    return { side, text, counts };
+  }
+  function showPass(clip) {
+    if (crossDialog.open) {
+      crossDialog.close();
+      $("phasePanel").open = $("crossStable").checked;
+    }
+    auto = false;
+    setWatch(clip.a, clip.b);
+    current = clip.anchor;
+    which = library.length;
+    runs[which] = AirBattle.run(db, clip, settings);
+    stamp++;
+    const metric = $("crossMetric").value;
+    const times = runs[which].reports
+      .map((r) => (metric === "first" ? r.first : r.shot?.launch))
+      .filter((t) => t != null);
+    $("resultKey").value = metric;
+    chooseRun(
+      which,
+      times.length ? min(...times) + 0.6 : clip.anchor - clip.start,
+    );
+    if (innerWidth <= 920) $("theater").scrollIntoView({ block: "nearest" });
+  }
+  function reviewSwap(clip) {
+    const active = clip.title === "换边对照";
+    $("reviewSwap").hidden = !active;
+    if (!active) return;
+    const metric = $("crossMetric").value;
+    const [a, b] = clip.shifts ?? [0, 0];
+    $("pairOnTracks").textContent =
+      "A 沿 " +
+      get(clip.a).tag +
+      " · B 沿 " +
+      get(clip.b).tag +
+      "　起点 " +
+      a +
+      " / " +
+      b;
+    const reports = AirBattle.run(
+      db,
+      { ...clip, shifts: null },
+      settings,
+      true,
+    ).reports;
+    const { cells, counts } = AirBattle.phaseGrid(reports, metric);
+    $("phaseSummary").textContent =
+      (metric === "first" ? "首扫" : "首发") +
+      " 64 组 · A 先 " +
+      counts[0] +
+      " · B 先 " +
+      counts[1] +
+      " · 无先后 " +
+      counts[2];
+    const grid = $("phaseGrid");
+    grid.replaceChildren(node("span", "A / B"));
+    for (let i = 0; i < 8; i++) grid.append(node("span", i));
+    cells.forEach((cell, k) => {
+      const x = Math.floor(k / 8),
+        y = k % 8;
+      if (!y) grid.append(node("span", x));
+      const pick = button(["A", "B"][cell.side] ?? "–", () =>
+        showPass({ ...clip, shifts: [x, y] }),
+      );
+      pick.title = "起点 " + x + " / " + y + " · " + leadText(cell);
+      pick.setAttribute("aria-label", pick.title);
+      pick.setAttribute("aria-pressed", String(x === a && y === b));
+      if (cell.side >= 0) pick.style.setProperty("--pilot", palette[cell.side]);
+      grid.append(pick);
+    });
+  }
+  function crossRow({ item, leads, over }) {
+    const { clip, when, near, aspect } = item.pass;
+    const row = node("div", null, "cross-row");
+    const replayButton = button("", () => {
+      crossDialog.close();
+      auto = false;
+      current = when;
+      setWatch(clip.a, clip.b);
+      switchMode("replay");
+    });
+    const names = get(clip.a).tag + " / " + get(clip.b).tag;
+    replayButton.append(
+      node("span", clock(when) + "  " + names),
+      node(
+        "small",
+        aspect + " · " + near.toFixed(2) + " km" + (over ? " · 超速" : ""),
+      ),
+    );
+    replayButton.title = "回看 " + label(clip.a) + " / " + label(clip.b);
+    row.append(replayButton);
+    leads.forEach(({ side, text, counts }, i) => {
+      const c = i ? AirBattle.reverse(clip) : clip;
+      const b = button(text, () => showPass(c));
+      if (counts)
+        b.append(node("small", "A " + counts[0] + " · B " + counts[1]));
+      b.title = "A 沿 " + get(c.a).tag + "，B 沿 " + get(c.b).tag;
+      b.setAttribute("aria-label", b.title + "，" + text);
+      if (side >= 0) b.style.color = palette[side];
+      row.append(b);
+    });
+    return row;
+  }
+  function presentStudy() {
+    const rows = $("crossRows");
+    const status = $("crossStatus");
+    if (!study || study.rows.length < passes.length) return;
+    const shape = $("crossShape").value;
+    const id = +$("crossSeat").value;
+    const metric = $("crossMetric").value;
+    const counts = badges.map(() => 0);
+    const show = [];
+    let excluded = 0,
+      total = 0;
+    for (const item of study.rows) {
+      const { clip, aspect } = item.pass;
+      if ((shape && aspect !== shape) || (id && id !== clip.a && id !== clip.b))
+        continue;
+      const over = item.results.some((pass) => pass.some((r) => r.ratio > 1));
+      if (over && $("crossSafe").checked) {
+        excluded++;
+        continue;
+      }
+      const leads = item.results.map((pass) => leader(pass, metric));
+      const [a, b] = leads.map((d) => d.side);
+      const key = a < 0 || b < 0 ? 3 : a !== b ? 2 : a;
+      counts[key]++;
+      total++;
+      if (group === "" || group === String(key))
+        show.push({ item, leads, over });
+    }
+    $("crossScore").replaceChildren(
+      ...badges.map((text, i) => {
+        const b = button("", () => {
+          group = String(i) === group ? "" : String(i);
+          presentStudy();
+        });
+        b.setAttribute("aria-pressed", String(group === String(i)));
+        b.append(node("strong", counts[i]), node("span", text));
+        return b;
+      }),
+    );
+    status.textContent =
+      "共 " +
+      passes.length +
+      " 组 · 纳入 " +
+      total +
+      (excluded ? " · 排除超速 " + excluded : "") +
+      (group !== ""
+        ? " · " + badges[+group] + " " + show.length + " 组"
+        : " · 点数字筛选");
+    rows.replaceChildren(...show.map(crossRow));
+    if (!show.length)
+      rows.append(
+        node(
+          "p",
+          total === 0 && excluded
+            ? "这些片段都有超速记录。取消排除可查看超限片段。"
+            : "此筛选下没有片段。可切换方向、席位或上方分组。",
+        ),
+      );
+    rows.scrollTop = 0;
+  }
+  async function runStudy() {
+    const generation = ++studyGeneration;
+    const key = JSON.stringify(settings);
+    const full = $("crossStable").checked;
+    if (study?.key !== key || (full && !study.full)) {
+      study = {
+        key,
+        full,
+        rows: [],
+        steps: AirBattle.crossover(
+          db,
+          passes,
+          settings.map((item) => ({ ...item })),
+          full,
+        ),
+      };
+    }
+    if (study.rows.length === passes.length) {
+      presentStudy();
+      return;
+    }
+    const progress = node("progress");
+    progress.max = passes.length;
+    $("crossRows").replaceChildren();
+    $("crossScore").replaceChildren(progress);
+    let start = performance.now();
+    for (;;) {
+      const { done, value } = study.steps.next();
+      if (done) break;
+      if (value) study.rows.push(value);
+      if (performance.now() - start < 7) continue;
+      progress.value = study.rows.length;
+      $("crossStatus").textContent =
+        (study.full ? "复核扫描起点" : "换边复算") +
+        " · " +
+        study.rows.length +
+        " / " +
+        passes.length;
+      await (globalThis.scheduler?.postTask?.(() => {}, {
+        priority: "background",
+      }) ?? new Promise((resolve) => setTimeout(resolve, 0)));
+      if (generation !== studyGeneration || !crossDialog.open) return;
+      start = performance.now();
+    }
+    presentStudy();
+  }
+  function openStudy() {
+    play(false);
+    if (!passes) {
+      passes = AirBattle.encounters(db);
+      for (const f of db.flights.values())
+        $("crossSeat").add(new Option(label(f.id), f.id));
+    }
+    $("crossKits").append($("pairSettings"));
+    crossDialog.showModal();
+    runStudy();
+  }
   function recalculate(extra = runs[library.length]?.clip) {
     animating = false;
     const clips = extra ? [...library, extra] : library;
     runs = clips.map((clip) => AirBattle.run(db, clip, settings));
     stamp++;
     chooseRun(min(which, runs.length - 1));
+    if (crossDialog.open) runStudy();
   }
   function resultText(report) {
     const { first, shot, exposure, last } = report;
@@ -1057,6 +1303,7 @@
         ),
       );
     $("currentCase").replaceChildren(reference);
+    reviewSwap(clip);
     $("duelReport").replaceChildren(
       ...reports.map((r, i) => {
         const line = node("div");
@@ -1353,6 +1600,16 @@
           if (query.get("aligned") === "1") {
             extra.phaseFrom = db.start;
             if (query.get("batch") === "1") extra.title = "整场片段";
+            if (query.get("batch") === "swap") {
+              extra.title = "换边对照";
+              const shift = query.get("shift");
+              if (/^[0-7]{2}$/.test(shift))
+                extra.shifts = [...shift].map(Number);
+              $("crossMetric").value =
+                query.get("by") === "first" ? "first" : "launch";
+              $("resultKey").value = $("crossMetric").value;
+              $("phasePanel").open = query.get("matrix") === "1";
+            }
           }
         }
         recalculate(which === library.length ? extra : null);
@@ -1362,6 +1619,21 @@
       setKits();
       updateLegend(runs[which].pair);
       $("scrub").max = end();
+      if (initial && query.get("cross") === "1") {
+        $("crossStable").checked = query.get("verify") === "1";
+        openStudy();
+        for (const [key, id] of Object.entries({
+          by: "crossMetric",
+          aspect: "crossShape",
+          seat: "crossSeat",
+        })) {
+          if ([...$(id).options].some((o) => o.value === query.get(key)))
+            $(id).value = query.get(key);
+        }
+        $("crossSafe").checked = query.get("unsafe") !== "1";
+        if (["0", "1", "2", "3"].includes(query.get("group")))
+          group = query.get("group");
+      }
     }
     refresh();
   }
@@ -1380,6 +1652,12 @@
         const clip = runs[which].clip;
         if (clip.phaseFrom != null) params.set("aligned", "1");
         if (clip.title === "整场片段") params.set("batch", "1");
+        if (clip.title === "换边对照") {
+          params.set("batch", "swap");
+          params.set("by", $("crossMetric").value);
+          if (clip.shifts) params.set("shift", clip.shifts.join(""));
+          if ($("phasePanel").open) params.set("matrix", "1");
+        }
         params.set("ids", [clip.a, clip.b].join(","));
         params.set("t", String(clip.anchor));
       }
@@ -1390,12 +1668,23 @@
         params.set("mode" + i, s.mode);
       });
     }
+    if (crossDialog.open) {
+      params.set("cross", "1");
+      params.set("by", $("crossMetric").value);
+      if ($("crossShape").value) params.set("aspect", $("crossShape").value);
+      if ($("crossSeat").value) params.set("seat", $("crossSeat").value);
+      if (!$("crossSafe").checked) params.set("unsafe", "1");
+      if ($("crossStable").checked) params.set("verify", "1");
+      if (group !== "") params.set("group", group);
+    }
     params.set("metric", $("quantity").value);
     url.search = params;
+    const target = crossDialog.open ? $("crossShare") : $("copyMoment");
+    const normal = crossDialog.open ? "分享对照" : "分享时刻";
     try {
       await navigator.clipboard.writeText(url.href);
-      $("copyMoment").textContent = "已复制";
-      setTimeout(() => ($("copyMoment").textContent = "分享时刻"), 1700);
+      target.textContent = "已复制";
+      setTimeout(() => (target.textContent = normal), 1700);
     } catch {
       window.prompt("复制当前时刻链接", url.href);
     }
@@ -1433,27 +1722,59 @@
     replacement.mode = Number($("swapRadar").value);
     compareAll();
   };
-  $("branch").onclick = () => {
+  function matchWatched(cross) {
     const clip = windowFor(...watched.map(get), current);
-    if (!clip) return;
-    clip.phaseFrom = db.start;
+    if (!clip && !cross) return;
+    if (clip) clip.phaseFrom = db.start;
     settings = watched.map((id, i) => {
       const event = db.events.find(
         (e) => e.source === id && e.target === watched[1 - i],
       );
       return defaults(get(id).t, event?.weapon);
     });
-    which = library.length;
+    which = clip ? library.length : 1;
     recalculate(clip);
-    chooseRun(which, current - clip.start);
+    if (clip) chooseRun(which, current - clip.start);
     switchMode("match");
+    if (cross) openStudy();
+  }
+  $("branch").onclick = () => matchWatched(false);
+  $("replayCross").onclick = () => matchWatched(true);
+  $("openCross").onclick = openStudy;
+  $("closeCross").onclick = () => crossDialog.close();
+  $("crossShare").onclick = share;
+  crossDialog.onclose = () => {
+    if (crossDialog.open) return;
+    studyGeneration++;
+    $("matchKits").append($("pairSettings"));
+    if (mode === "match") reviewSwap(runs[which].clip);
   };
+  for (const id of [
+    "crossMetric",
+    "crossSeat",
+    "crossShape",
+    "crossSafe",
+    "crossStable",
+  ])
+    $(id).onchange = () => {
+      group = "";
+      if (id === "crossStable") runStudy();
+      else presentStudy();
+    };
   $("reversePair").onclick = () => {
     settings.reverse();
     setKits();
     recalculate();
   };
-  $("resultKey").onchange = makeCases;
+  $("flipTracks").onclick = () => showPass(AirBattle.reverse(runs[which].clip));
+  $("resultKey").onchange = () => {
+    const metric = $("resultKey").value;
+    if (["launch", "first"].includes(metric)) {
+      $("crossMetric").value = metric;
+      reviewSwap(runs[which].clip);
+    }
+    makeCases();
+  };
   $("airOptions").onscroll = drawThumbnails;
   $("airQuery").oninput = listAircraft;
   $("closePicker").onclick = () => $("airPicker").close();

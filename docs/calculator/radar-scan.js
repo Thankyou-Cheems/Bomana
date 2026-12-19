@@ -150,6 +150,7 @@ function simulateSortie(i, j, round, history, plan, model, scene) {
     record(start, "位置重合 · 取消");
     return result;
   }
+  if (plan.launchOnly) return result;
   const launch = at(a, start);
   const carrier = speedM(launch);
   const theta = launch.pitch || 0;
@@ -819,11 +820,11 @@ function eventsFor(a, b, method, env, seed, duration = horizon) {
     const row = n % tx.bars;
     for (let k = 0; k < 4; k++) {
       const atTime = a.motion || b.motion ? clamp(t, 0, duration) : t;
-      const u = at(a, atTime),
-        v = at(b, atTime);
+      const u = at(a, atTime, true),
+        v = at(b, atTime, true);
       const f = clamp(
         ((u.pitch
-          ? sample(u, v, method, atTime, env).bearing
+          ? sightLine(u, v, env).bearing
           : wrap(atan2(v.x - u.x, v.z - u.z) / D - u.h)) /
           tx.width +
           1) /

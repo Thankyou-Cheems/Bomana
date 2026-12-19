@@ -761,6 +761,7 @@
         <div id="jumpModes">
           <button class="cta" id="branch">片段换机 ↗</button>
           <button id="compareAll">整场换机</button>
+          <button id="replayCross" title="让跟随和对照机型互换实战航迹">双机换边 ↗</button>
         </div>
         <div id="loadout"></div>
         <div class="eyeline">
@@ -781,8 +782,8 @@
         </details>
       </div>
       <div id="matchRail" hidden>
-        <div class="eyeline"><strong>换机对照</strong><button id="reversePair">互换座位</button></div>
-        <div id="pairSettings"></div>
+        <div class="eyeline"><strong>换机对照</strong><button id="reversePair">交换配置</button><button id="openCross">双机换边 ↗</button></div>
+        <div id="matchKits"><div id="pairSettings"></div></div>
         <div class="eyeline"><strong>实战片段</strong><select id="resultKey" aria-label="对照指标">
           <option value="launch">首次发射 / s</option>
           <option value="first">首次扫中 / s</option>
@@ -793,6 +794,14 @@
         <div id="caseTable"></div>
         <div class="eyeline"><strong>双向推演</strong><button id="importPair">送入沙盘 ↗</button></div>
         <div id="currentCase"></div>
+        <div id="reviewSwap" hidden>
+          <div class="eyeline"><span id="pairOnTracks"></span><button id="flipTracks">互换航迹</button></div>
+          <details id="phasePanel" class="field-notes">
+            <summary id="phaseSummary"></summary>
+            <p id="phaseRule">行是 A，列是 B。每步移动各自复扫周期的 1/8，0、0 是默认起点。点选格子回看，横线表示无先后。</p>
+            <div id="phaseGrid"></div>
+          </details>
+        </div>
         <div id="duelReport"></div>
         <div id="simFeed"></div>
         <details class="field-notes">
@@ -804,6 +813,43 @@
         </details>
       </div>
     </div>
+    <dialog id="cross" aria-labelledby="crossTitle">
+      <div class="eyeline">
+        <strong id="crossTitle">双机换边</strong>
+        <button id="crossShare">分享对照</button>
+        <button id="closeCross">关闭</button>
+      </div>
+      <div id="crossKits"></div>
+      <p class="cross-tip">两机交换航迹，各飞两次。点时间看原局，点结果看推演和扫描起点。</p>
+      <div id="crossFilters">
+        <select id="crossMetric" aria-label="比较事件">
+          <option value="first">首次扫中</option>
+          <option value="launch">首次发射</option>
+        </select>
+        <select id="crossShape" aria-label="航迹方向">
+          <option value="">全部方向</option>
+          <option>反向</option>
+          <option>交叉</option>
+          <option>同向</option>
+          <option>未知</option>
+        </select>
+        <select id="crossSeat" aria-label="实战席位"><option value="">全部席位</option></select>
+        <label><input id="crossSafe" type="checkbox" checked />排除超速</label>
+        <label><input id="crossStable" type="checkbox" />复核 64 组</label>
+      </div>
+      <div id="crossScore"></div>
+      <div id="crossStatus" role="status"></div>
+      <div class="cross-row cross-head"><span>最近时刻 · 航迹</span><span>A 飞 A 队航迹</span><span>A 飞 B 队航迹</span></div>
+      <div id="crossRows"></div>
+      <details class="field-notes">
+        <summary>怎样取样和算先后</summary>
+        <p>丹麦这一局共有 256 对异队飞机。双方起飞后至损失前，取每对连续共同记录至少 5 秒、三维距离最小且不超过 10 km 的一次交会。按线性插值找最近时刻，截取至多 70 秒，末尾最多保留最近时刻后的 12 秒。没有把靠近当作发生了交火。</p>
+        <p>取最近时刻前 10 秒的三维速度夹角，记录不足时取片段起点。同向小于 60°，反向至少 120°，其余为交叉。任一机速低于 50 m/s 时标未知。任一方向、任一机型在片段内速度占限高于 100% 即标超速，默认排除。</p>
+        <p>A、B 各自的机型、模式、挂载和扫描初相位不动，只互换航迹和姿态。扫描相位按原局时钟推进，跟踪与发射从片段开头重新推演。仅一方发生所选事件时，该方在先。双方均无事件或时间相同（精确到 0.01 秒）时，该次无先后。</p>
+        <p>固定起点给出一次模拟的先后。勾选“复核 64 组”后，两部雷达分别从 8 个等距起点开始扫描，只有在 8 × 8 种组合中均领先才计为在先。下方 A、B 数字分别表示领先组合数，剩余的是同时或均无。它们不是实测概率。</p>
+        <p>两次先后不同才算反转。任一次无先后则归入“未分出”。数据来自同一局，结果随片段、扫描相位和挂载而变。先扫或先发不代表击中，组数不代表胜率。</p>
+      </details>
+    </dialog>
   </div>
   <dialog id="squad">
     <div class="eyeline"><strong id="squadHeading">整场换机</strong><button id="closeSquad">关闭</button></div>
