@@ -10,6 +10,7 @@ export interface InstrumentBadgePresentation {
 }
 
 export interface FlightStatusPresentation {
+  readonly aircraftName?: string;
   readonly flight: InstrumentBadgePresentation;
   readonly gear: InstrumentBadgePresentation;
 }
@@ -25,7 +26,7 @@ export class FlightStatusPresenter {
   #lastGearPercent: number | null = null;
   #gearRetracting = false;
 
-  update(snapshot: EditionSnapshot): FlightStatusPresentation {
+  update(snapshot: EditionSnapshot, aircraftName?: string): FlightStatusPresentation {
     const gearPercent = clamp(snapshot.flight.gearPercent, 0, 100);
     if (this.#lastGearPercent !== null) {
       const delta = gearPercent - this.#lastGearPercent;
@@ -33,6 +34,7 @@ export class FlightStatusPresenter {
     }
     this.#lastGearPercent = gearPercent;
     return Object.freeze({
+      aircraftName,
       flight: flightBadge(snapshot),
       gear: gearBadge(snapshot, gearPercent, this.#gearRetracting),
     });

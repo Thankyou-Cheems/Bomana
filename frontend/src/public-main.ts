@@ -224,7 +224,8 @@ function render(snapshot: EditionSnapshot): void {
   element("undo-sortie-reset").hidden = !undo || undo.expiresAtMs <= Date.now();
   element("sortie-reset-undo").hidden = element("undo-sortie-reset").hidden;
   if (edition.channel === "Lite") return;
-  text("aircraft", snapshot.flight.aircraft ? aircraftParameters.displayName(snapshot.flight.aircraft) : "等待飞机");
+  const aircraftName = snapshot.flight.aircraft ? aircraftParameters.displayName(snapshot.flight.aircraft) : "";
+  text("aircraft", aircraftName || "等待飞机");
   for (const [id, value] of [["ias-value", snapshot.flight.iasKmh], ["tas-value", snapshot.flight.tasKmh], ["altitude", snapshot.flight.altitudeM], ["heading-value", snapshot.flight.headingDeg]] as const) text(id, Math.round(value).toString());
   if (snapshot.flight.tasObserved === false) text("tas-value", "—");
   const target = snapshot.navigation?.target;
@@ -257,7 +258,7 @@ function render(snapshot: EditionSnapshot): void {
   }
   list.querySelectorAll<HTMLInputElement>("input").forEach((input, index) => { input.checked = checklist?.checked[index] ?? false; });
   text("alerts", snapshot.alerts.join(" · ") || "当前无告警");
-  const flightStatus = flightPresenter.update(snapshot);
+  const flightStatus = flightPresenter.update(snapshot, aircraftName);
   latestFlightStatus = flightStatus;
   instruments?.update(snapshot, flightStatus); map?.update(snapshot, latestFrame?.mapInfo ?? null); pip?.update(snapshot, flightStatus);
   element("map-empty").hidden = gameActive && !!snapshot.navigation?.player;

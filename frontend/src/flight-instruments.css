@@ -25,7 +25,18 @@
 .flight-instruments .pip-instrument-badges .instrument-badge { min-height: 16px; padding-inline: 4px; font-size: 9px; }
 .flight-instruments .pip-weapon-select { flex: 0 1 150px; min-width: 100px; max-width: 180px; height: 22px; padding: 1px 6px 1px 7px; overflow: hidden; border: 1px solid #36515f; border-radius: 4px; outline: none; background: #10232d; color: #dbeaf1; font: 700 11px/1 var(--sans, "Microsoft YaHei UI", sans-serif); text-overflow: ellipsis; white-space: nowrap; }
 .flight-instruments .pip-weapon-select:focus { border-color: rgba(248, 214, 111, .7); }
-.flight-instruments .pip-target { flex: 1 1 140px; min-width: 0; overflow: hidden; color: #f8d66f; font: 800 11px/1.1 var(--mono, "Microsoft YaHei"); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.flight-instruments .pip-target { container: nav-title / inline-size; flex: 1 1 140px; min-width: 0; overflow: hidden; color: #f8d66f; font: 800 11px/1.1 var(--mono, "Microsoft YaHei"); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.flight-instruments .pip-target-copy { display: flex; align-items: center; }
+.flight-instruments #pip-target-name { overflow: hidden; text-overflow: ellipsis; }
+.flight-instruments #pip-target-offset { flex: none; }
+.flight-instruments #pip-target-offset:not(:empty)::before { content: " · "; white-space: pre; }
+@container nav-title (width < 170px) {
+  .flight-instruments .pip-target-copy { display: grid; grid-template-columns: minmax(0, 1fr); font-size: 10px; }
+  .flight-instruments #pip-target-offset:not(:empty)::before { content: none; }
+}
+@container nav-title (width < 71px) {
+  .flight-instruments #pip-target-offset { display: none; }
+}
 .flight-instruments .pip-target[hidden] { display: none; }
 
 .flight-instruments .pip-heading,
@@ -108,6 +119,13 @@
   row-gap: clamp(4px, 4cqh, 10px);
   color: #ffcf76;
 }
+.flight-instruments #nav-reference {
+  color: #9bd6d1;
+  font: 700 clamp(11px, 8cqh, 15px)/1 var(--mono);
+  white-space: nowrap;
+}
+.flight-instruments #nav-reference:empty { display: none; }
+.flight-instruments .nav-steer:has(#nav-reference:not(:empty)) { row-gap: clamp(2px, 2.6cqh, 7px); }
 .flight-instruments #nav-error { font: 800 clamp(19px, 16cqh, 29px)/1 var(--mono); }
 .flight-instruments #nav-error:empty { display: none; }
 .flight-instruments #nav-turn { font: 700 clamp(13px, 10cqh, 19px)/1.1 var(--sans); letter-spacing: .06em; }
@@ -134,7 +152,16 @@
 .terrain-preview[data-tone="caution"] .terrain-preview-caption { color: #f8d66f; }
 .terrain-preview[data-tone="danger"] .terrain-preview-caption { color: #ff8e86; }
 .flight-instruments .pip-heading:has(.terrain-preview[data-tone="caution"]:not([hidden]))::after,
-.flight-instruments .pip-heading:has(.terrain-preview[data-tone="danger"]:not([hidden]))::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid #f8d66f; }
+.flight-instruments .pip-heading:has(.terrain-preview[data-tone="danger"]:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border: 1px solid #f8d66f;
+  border-inline-width: 2px;
+  mask-image: linear-gradient(90deg, black 2%, transparent 7%, transparent 93%, black 98%);
+}
 .flight-instruments .pip-heading:has(.terrain-preview[data-tone="danger"]:not([hidden]))::after { border-color: #ff8e86; }
 
 .flight-instruments:not(.is-landing) .terrain-preview-caption {
@@ -285,7 +312,7 @@ body:has(.pip-cockpit) { min-width: 0 !important; color: #dbeaf1; font-family: v
 .pip-instruments-slot { width: 100%; height: 100%; }
 .flight-instruments .speed-track .mark { top: 50%; bottom: auto; height: calc(8px * var(--speed-scale, 1)); transform: translate(-50%, -50%); transition: left 120ms ease, height 120ms ease; position: absolute; width: 2px; }
 
-.flight-instruments .pip-speed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #dbeaf1; backdrop-filter: none; }
+.flight-instruments .pip-speed { display: grid; grid-template-columns: minmax(138px, 1fr) minmax(0, 3fr) minmax(138px, 1fr); flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #dbeaf1; backdrop-filter: none; }
 .flight-instruments .speed-track { min-width: 90px; margin: 0; height: calc(6px * var(--speed-scale, 1)); background: linear-gradient(90deg,
     rgba(39, 178, 115, .18) 0 var(--speed-caution, 40%),
     rgba(88, 185, 233, .18) var(--speed-caution, 40%) var(--speed-warning, 65%),
@@ -318,7 +345,7 @@ body:has(.pip-cockpit) { min-width: 0 !important; color: #dbeaf1; font-family: v
 .flight-instruments.is-compact .pip-header { gap: 4px; padding-inline: 4px; }
 .flight-instruments.is-compact .pip-actions { gap: 3px; }
 .flight-instruments.is-compact .pip-weapon-select { flex-basis: 112px; min-width: 74px; padding-inline: 4px; }
-.flight-instruments.is-compact .pip-target { flex-basis: 90px; min-width: 46px; }
+.flight-instruments.is-compact .pip-target { flex-basis: 110px; min-width: 72px; }
 .flight-instruments.is-compact .pip-aircraft-info { flex-basis: 78px; min-width: 30px; }
 .flight-instruments.is-compact .pip-status-badge { padding-inline: 3px; }
 .flight-instruments.is-compact:not(.is-tall) #pip-connection[data-tone="connected"] {
@@ -330,7 +357,7 @@ body:has(.pip-cockpit) { min-width: 0 !important; color: #dbeaf1; font-family: v
   border-radius: 50%;
   background: #6de0a3;
 }
-.flight-instruments.is-compact .pip-speed { grid-template-columns: 120px minmax(0, 1fr) 120px; }
+.flight-instruments.is-compact .pip-speed { grid-template-columns: 138px minmax(0, 1fr) 138px; }
 .flight-instruments.is-compact .pip-heading { --wing: clamp(82px, 16cqw, 98px); }
 .flight-instruments.is-compact .nav-wing { font-size: clamp(11px, 2.3cqw, 14px); }
 .flight-instruments.is-compact #nav-turn { font-size: 13px; }
@@ -363,8 +390,15 @@ body:has(.pip-cockpit) { min-width: 0 !important; color: #dbeaf1; font-family: v
   font-size: clamp(13px, 3cqw, 19px);
 }
 .flight-instruments.is-tall .nav-wing #nav-attitude { grid-area: 1 / 2 / 3 / 3; }
-.flight-instruments.is-tall .nav-course { grid-template-columns: 48% 52%; }
+.flight-instruments.is-tall .nav-course { grid-template-columns: 56% 44%; }
 .flight-instruments.is-tall .nav-steer { grid-area: 1 / 1 / 3 / 2; row-gap: 6px; }
+.flight-instruments.is-tall .nav-steer:has(#nav-reference:not(:empty)) {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: baseline;
+  gap: clamp(2px, 1.5cqh, 7px) .8cqw;
+}
+.flight-instruments.is-tall #nav-reference { grid-column: 1 / -1; }
 .flight-instruments.is-tall #nav-turn { font-size: clamp(13px, 3cqw, 19px); }
 .flight-instruments.is-tall #nav-error { font-size: clamp(17px, 4.4cqw, 28px); }
 .flight-instruments.is-tall:not(.is-landing) .terrain-preview-caption {

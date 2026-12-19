@@ -19,6 +19,7 @@ export interface HeadingGuidance {
   readonly text: string;
   readonly ratio: number;
   readonly correction?: HeadingCorrection;
+  readonly correctionReference?: string;
 }
 
 export function headingGuidance(snapshot: EditionSnapshot): HeadingGuidance {

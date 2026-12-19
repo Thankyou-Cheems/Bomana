@@ -18,7 +18,8 @@ export function pictureInPictureStatus(snapshot: EditionSnapshot) {
   return {
     connectionText: snapshot.connected ? "已连接" : "待连接",
     aircraftText: snapshot.flight.aircraft || "机型待识别",
-    targetText: target ? `${target.label} · ${target.distanceKm.toFixed(1)} km · ${target.relativeDeg >= 0 ? "+" : ""}${target.relativeDeg.toFixed(1)}°` : null,
+    targetText: target?.label ?? null,
+    targetOffset: target ? `机头 ${target.relativeDeg >= 0 ? "+" : ""}${target.relativeDeg.toFixed(1)}°` : "",
     timerText: seconds === null ? "--:--" : `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`,
     suppressReleasePrompt: !target,
   };
@@ -42,10 +43,13 @@ export class FlightInstruments {
   readonly #altitude: HTMLElement;
   readonly #climb: HTMLElement;
   readonly #course: HTMLElement;
+  readonly #reference: HTMLElement;
   readonly #turn: HTMLElement;
   readonly #error: HTMLElement;
   readonly #range: HTMLElement;
   readonly #target: HTMLElement;
+  readonly #targetName: HTMLElement;
+  readonly #targetOffset: HTMLElement;
 
   constructor(host: HTMLElement, options: { guidance?: typeof headingGuidance; drawAirfieldModule?: HeadingAirfieldModulePainter;
     onCycleTarget?: () => void; trailingAction?: HTMLElement; drawLandingBackground?: LandingFramePainter }) {
@@ -57,7 +61,9 @@ export class FlightInstruments {
     this.root.innerHTML = `
       <header class="pip-header">
         <strong class="pip-timer" id="pip-timer">--:--</strong>
-        <strong class="pip-target" id="pip-target" hidden></strong>
+        <strong class="pip-target" id="pip-target" hidden>
+          <span class="pip-target-copy"><span id="pip-target-name"></span><span id="pip-target-offset"></span></span>
+        </strong>
         <div class="pip-actions" aria-label="状态与快捷操作">
           <div class="instrument-badges pip-instrument-badges" aria-label="飞行状态"><span class="instrument-badge flight-phase-badge" id="pip-flight-phase-badge" hidden></span><span class="instrument-badge gear-status-badge" id="pip-gear-status-badge" hidden></span></div>
           <span class="pip-aircraft-info" id="pip-aircraft-info" hidden><span id="pip-aircraft"></span></span>
@@ -76,7 +82,10 @@ export class FlightInstruments {
         </div>
         <div class="nav-wing nav-course" aria-hidden="true">
           <span id="nav-bearing"></span>
-          <div class="nav-steer"><strong id="nav-turn"></strong><strong id="nav-error"></strong></div>
+          <div class="nav-steer">
+            <span id="nav-reference"></span>
+            <strong id="nav-turn"></strong><strong id="nav-error"></strong>
+          </div>
           <span id="nav-range"></span>
         </div>
       </section>
@@ -120,10 +129,13 @@ export class FlightInstruments {
     this.#altitude = part("#nav-altitude");
     this.#climb = part("#nav-climb");
     this.#course = part("#nav-bearing");
+    this.#reference = part("#nav-reference");
     this.#turn = part("#nav-turn");
     this.#error = part("#nav-error");
     this.#range = part("#nav-range");
     this.#target = part("#pip-target");
+    this.#targetName = part("#pip-target-name");
+    this.#targetOffset = part("#pip-target-offset");
     if (options.onCycleTarget) {
       const cycle = document.createElement("button");
       cycle.type = "button";
@@ -152,17 +164,21 @@ export class FlightInstruments {
       this.#connection.title = snapshot.connected ? "已接收到游戏遥测数据" : "等待游戏遥测数据，请确认 Bridge 已运行";
       this.#aircraftInfo.hidden = !snapshot.connected;
     }
-    if (this.#aircraftName.textContent !== status.aircraftText) {
-      this.#aircraftName.textContent = status.aircraftText;
-      this.#aircraftInfo.title = snapshot.flight.aircraft ? `当前机型：${snapshot.flight.aircraft}` : "等待游戏提供机型信息";
-    }
+    const name = flightStatus.aircraftName || status.aircraftText;
+    const code = snapshot.flight.aircraft;
+    const title = !code ? "等待游戏提供机型信息" : name === code ? code : `${name} · ${code}`;
+    if (this.#aircraftName.textContent !== name) this.#aircraftName.textContent = name;
+    if (this.#aircraftInfo.title !== title) this.#aircraftInfo.title = title;
     const hideLimit = !snapshot.connected || snapshot.flight.overspeed.matched;
     if (this.#limit.hidden !== hideLimit) this.#limit.hidden = hideLimit;
     if (this.#timer.textContent !== status.timerText) this.#timer.textContent = status.timerText;
-    const label = landingPresentation(snapshot.landing).compact || status.targetText || "";
-    if (this.#target.textContent !== label) {
-      this.#target.textContent = label;
-      this.#target.title = label;
+    const landing = landingPresentation(snapshot.landing).compact;
+    const label = landing || status.targetText || "";
+    const offset = landing ? "" : status.targetOffset;
+    if (this.#targetName.textContent !== label || this.#targetOffset.textContent !== offset) {
+      if (this.#targetName.textContent !== label) this.#targetName.textContent = label;
+      if (this.#targetOffset.textContent !== offset) this.#targetOffset.textContent = offset;
+      this.#target.title = offset ? `${label} · ${offset}` : label;
       this.#target.hidden = !label;
     }
     this.root.classList.toggle("is-landing", snapshot.landing?.settings.enabled === true);
@@ -183,6 +199,7 @@ export class FlightInstruments {
     write(this.#altitude, connected ? `ALT ${Math.round(flight.altitudeM)} m` : "ALT  —");
     write(this.#climb, connected ? `${rate > 0 ? "↑ " : rate < 0 ? "↓ " : ""}${Math.abs(rate)} m/s` : "— m/s");
     write(this.#course, "BRG " + bearing);
+    write(this.#reference, guidance.correctionReference ?? "");
     write(this.#range, target ? `${target.distanceKm.toFixed(1)} km` : "— km");
     write(this.#turn, label);
     write(this.#error, target ? correction?.angle ?? "" : "");

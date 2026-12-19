@@ -563,6 +563,35 @@ function drawCenterLine(context: CanvasRenderingContext2D, x: number, layout: Pi
   context.restore();
 }
 
+// Anchor the dash pattern to the tape. A changing left endpoint must not
+// scroll every dash on the rail during a solver handoff.
+function drawImpactInterval(context: CanvasRenderingContext2D, left: number, right: number,
+  center: number, y: number, h: number, unit: number, color: string): void {
+  const span = right - left;
+  const weight = Math.min(span / 2, 2 * unit);
+  const cap = Math.min(span / 2, 8 * unit);
+  context.fillStyle = color;
+  context.fillRect(left, y - h, weight, 2 * h);
+  context.fillRect(right - weight, y - h, weight, 2 * h);
+  for (const x of [left, right - cap]) {
+    context.fillRect(x, y - h, cap, weight);
+    context.fillRect(x, y + h - weight, cap, weight);
+  }
+  if (span <= 2 * cap) return;
+  context.save();
+  context.strokeStyle = color;
+  context.lineWidth = unit;
+  context.lineCap = "butt";
+  context.setLineDash([2 * unit, 4 * unit]);
+  context.lineDashOffset = (left + cap - center) % (6 * unit);
+  context.globalAlpha *= .68;
+  context.beginPath();
+  context.moveTo(left + cap, y + h - unit / 2);
+  context.lineTo(right - cap, y + h - unit / 2);
+  context.stroke();
+  context.restore();
+}
+
 function drawGuidance(
   context: CanvasRenderingContext2D,
   guidance: ReturnType<typeof headingGuidance>,
@@ -606,16 +635,21 @@ function drawGuidance(
   for (const layer of layers) for (const [low, high] of layer.ranges) {
     const left = centerX + low! * halfTrack, right = centerX + high! * halfTrack;
     if (right - left <= 1e-8) continue;
-    const bandHalfHeight = halfHeight * (layer.area ? 1.5 : 1);
-    context.strokeStyle = layer.area ? "#8ec4e1" : guidance.impactColor ?? "#6de0a3";
-    context.lineWidth = (layer.area ? 1 : 2) * layout.visualScale;
-    context.fillStyle = layer.area || guidance.impactColor === "#8ec4e1" ? "rgba(142,196,225,.16)" : "rgba(109,224,163,.22)";
-    context.fillRect(left, layout.guidanceTrackY - bandHalfHeight, right - left, bandHalfHeight * 2);
+    const y = layout.guidanceTrackY;
+    if (!layer.area) {
+      drawImpactInterval(context, left, right, centerX, y, halfHeight, layout.visualScale, guidance.impactColor ?? "#6de0a3");
+      continue;
+    }
+    const h = halfHeight * 1.5;
+    context.strokeStyle = "#8ec4e1";
+    context.lineWidth = layout.visualScale;
+    context.fillStyle = "rgba(142,196,225,.16)";
+    context.fillRect(left, y - h, right - left, h * 2);
     context.beginPath();
-    context.moveTo(left, layout.guidanceTrackY - bandHalfHeight);
-    context.lineTo(left, layout.guidanceTrackY + bandHalfHeight);
-    context.lineTo(right, layout.guidanceTrackY + bandHalfHeight);
-    context.lineTo(right, layout.guidanceTrackY - bandHalfHeight);
+    context.moveTo(left, y - h);
+    context.lineTo(left, y + h);
+    context.lineTo(right, y + h);
+    context.lineTo(right, y - h);
     context.stroke();
   }
   if (target && guidance.windowMode) {

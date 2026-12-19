@@ -97,6 +97,7 @@ export interface TargetAreaProjection {
   /** Canonical [-180, 180] pieces when rangeDeg crosses the heading branch. */
   readonly rangesDeg: readonly AngularRange[];
   readonly referenceHeadingDeg: number;
+  readonly referenceSource?: "ground-track" | "heading";
   readonly shape: "circle" | "polygon";
   readonly quality: "offline-reference" | "calibrated-reference";
 }
