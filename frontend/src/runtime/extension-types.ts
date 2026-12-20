@@ -12,17 +12,20 @@ export interface TerrainFootprint {
   readonly vertices: readonly (readonly [rightM: number, altitudeM: number, forwardM: number])[];
 }
 export interface TerrainPreviewRequest {
+  readonly atMs?: number;
   readonly x: number;
   readonly y: number;
   readonly headingDeg: number;
   readonly trackDeg: number;
   readonly rangeM: number;
-  /** Warning ray can stop before the visual horizon, preserving near coverage at map edges. */
   readonly targets?: readonly TerrainTarget[];
+  /** Warning ray can stop before the visual horizon, preserving near coverage at map edges. */
   readonly profileRangeM?: number;
 }
+export interface TerrainOrigin { readonly eastM: number; readonly northM: number; readonly headingDeg: number }
 export interface TerrainPreviewMesh {
-  readonly origin?: { readonly eastM: number; readonly northM: number; readonly headingDeg: number };
+  readonly origin?: TerrainOrigin;
+  readonly farOrigin?: TerrainOrigin;
   readonly mapId: string;
   readonly rangeM: number;
   readonly groundM: number | null;
