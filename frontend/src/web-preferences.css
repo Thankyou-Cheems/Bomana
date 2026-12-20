@@ -175,6 +175,9 @@ dialog.preferences #feature-toggles button:not(.is-on), dialog.preferences .cont
 .preferences #feature-toggles .is-on strong { color: var(--accent); }
 .preferences .sound-cue-row { grid-template-columns: minmax(108px,1fr) minmax(74px,.85fr) auto; gap: 8px; }
 .preferences .sound-cue-row select { width: 100%; }
+.preferences .sound-preview-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.preferences .sound-preview-actions button { flex: 1 0 auto; min-height: 36px; padding-inline: 8px; }
+.preferences [data-sound-preview]:disabled { opacity: .5; cursor: not-allowed; }
 .preferences .window-help summary { padding-block: 6px; color: var(--accent); }
 .preferences .flight-recording { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; }
 .preferences .flight-recording :is(label,p) { grid-column: 1 / -1; margin: 0; }

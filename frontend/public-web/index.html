@@ -63,6 +63,11 @@
             <legend>提示音</legend>
             <label class="select-setting">声音提示<input id="sound-enabled" type="checkbox"></label>
             <label class="select-setting">倒计时音色<select id="sound-preset"><option value="classic">柔和</option><option value="chime">清亮</option><option value="low">低音</option></select></label>
+            <div class="sound-preview-actions">
+              <button type="button" class="ghost-btn" data-sound-preview="timer">试听倒计时</button>
+              <button type="button" class="ghost-btn" data-sound-preview="warning">试听超速</button>
+              <button type="button" class="ghost-btn" data-sound-preview="critical">试听严重超速</button>
+            </div>
           </fieldset>
         </div>
         <div class="prefs-column" id="recording-settings">

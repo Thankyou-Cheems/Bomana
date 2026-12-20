@@ -30,9 +30,10 @@ try {
         state = "suspended"; currentTime = 0; destination = {}; onstatechange = null;
         constructor() { window.__auditAudio = this; }
         async resume() { if (window.__auditAudioReject) throw new Error("Audio permission rejected"); this.state = "running"; this.onstatechange?.(); }
-        createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
-        createOscillator() { const tone = { frequency: { value: 0 }, connect: gain => gain,
-          start: () => window.__auditTones.push(tone.frequency.value), stop() {}, disconnect() {} }; return tone; }
+        createGain() { return { gain: { value: 1, setTargetAtTime() {} }, connect() {}, disconnect() {} }; }
+        createBuffer(channels, length, sampleRate) { return new AudioBuffer({ numberOfChannels: channels, length, sampleRate }); }
+        createBufferSource() { return { playbackRate: { value: 1 }, connect: gain => gain,
+          start() { window.__auditTones.push(this.buffer.duration); }, stop() {}, disconnect() {} }; }
       };
     }, restoreTimer);
     await page.route("**/*", async route => {

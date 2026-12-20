@@ -1,5 +1,5 @@
 import type { EditionSnapshot } from "./runtime-types";
-import { scheduleSoundCue, soundCueNotes, type SoundCueKind, type SoundCuePreset } from "./sound-cue-design";
+import { soundClip, timerSound, type SoundClip, type SoundCueKind, type SoundCuePreset } from "./sound-cue-design";
 
 export type { SoundCuePreset } from "./sound-cue-design";
 
@@ -79,10 +79,12 @@ export class SoundCues {
   #timerIdentity = "";
   #playedThresholds = new Set<number>();
   readonly #statusListeners = new Set<() => void>();
-  #lastOverspeedAtMs = 0;
+  #lastOverspeedAtMs = Number.NEGATIVE_INFINITY;
+  #lastOverspeedCritical = false;
+  #critical = false;
   #knownDestroyedZones = new Set<string>();
   #airRealistic = false;
-  readonly #voices = new Map<OscillatorNode, SoundCueKind>();
+  readonly #voices = new Map<AudioBufferSourceNode, { kind: SoundCueKind; preview: boolean; gain: GainNode }>();
 
   constructor(preferences: Partial<SoundCuePreferences> | null = null) {
     this.#preferences = normalizeSoundCuePreferences(preferences);
@@ -136,17 +138,30 @@ export class SoundCues {
     return this.#preferences.masterEnabled;
   }
 
-  preview(kind: SoundCueKind, preset: SoundCuePreset): void {
-    if (!this.enabled) return;
-    this.#stopVoices(() => true);
-    this.#playCue(kind, preset, true);
+  preview(kind: SoundCueKind, preset: SoundCuePreset, critical = false): void {
+    if (!this.enabled || this.alarmActive || !this.ready || (this.#airRealistic && kind !== "overspeed")) return;
+    this.#stopVoices((_, preview) => preview, true);
+    if (kind === "timer") {
+      for (const [seconds, delay] of [[30, 0], [5, .48], [1, .84]] as const) {
+        const { clip, pitch } = timerSound(seconds);
+        this.#playCue(clip, preset, { pitch, delay, preview: true });
+      }
+    } else this.#playCue(critical && kind === "overspeed" ? "critical" : kind, preset, { preview: true });
   }
 
+  get alarmActive(): boolean {
+    return this.#critical || [...this.#voices.values()].some(v => v.kind === "overspeed" && !v.preview);
+  }
+
+  get airRealistic(): boolean { return this.#airRealistic; }
+
   setAirRealistic(enabled: boolean): void {
+    if (enabled === this.#airRealistic) return;
     this.#airRealistic = enabled;
     if (enabled) {
       this.#stopVoices(kind => kind === "timer" || kind === "zone-destroyed");
     }
+    this.#notifyStatus();
   }
 
   update(snapshot: EditionSnapshot, airRealistic = this.#airRealistic): void {
@@ -167,41 +182,71 @@ export class SoundCues {
     for (const threshold of crossed) this.#playedThresholds.add(threshold);
     const destroyedZoneIds = new Set(snapshot.destroyedZones.map((zone) => zone.id));
     const newlyDestroyed = [...destroyedZoneIds].some((id) => !this.#knownDestroyedZones.has(id));
-    if (this.#preferences.masterEnabled && this.ready) {
-      const level = snapshot.flight.overspeed.level;
-      const critical = level === "critical";
-      if (critical) this.#stopVoices(kind => kind !== "overspeed");
-      if (
-        !critical && !airRealistic && this.#preferences.timerEnabled
-        && remaining !== null
-        && remaining !== this.#lastTimerSecond && warn
-      ) this.#playCue("timer", this.#preferences.timerPreset, remaining < 10);
+    const level = snapshot.flight.overspeed.level;
+    const critical = level === "critical";
+    if (critical !== this.#critical) {
+      this.#critical = critical;
+      this.#notifyStatus();
+    }
+    if (this.enabled && this.ready) {
+      const timer = !critical && !airRealistic && this.#preferences.timerEnabled && warn && remaining !== this.#lastTimerSecond;
+      const zone = !critical && !airRealistic && this.#preferences.zoneDestroyedEnabled && newlyDestroyed;
       const interval = critical ? 1100 : level === "warning" ? 2200 : 0;
-      if (interval && snapshot.sampledAtMs - this.#lastOverspeedAtMs >= interval) {
-        this.#lastOverspeedAtMs = snapshot.sampledAtMs;
-        this.#playCue("overspeed", "classic", critical);
+      const alarm = interval > 0 && ((critical && !this.#lastOverspeedCritical)
+        || snapshot.sampledAtMs - this.#lastOverspeedAtMs >= interval);
+      if (alarm || timer || zone || critical) {
+        this.#stopVoices((kind, preview) => preview || (critical && kind !== "overspeed") || (alarm && kind === "overspeed"), true);
       }
-      if (!critical && !airRealistic && this.#preferences.zoneDestroyedEnabled && newlyDestroyed) {
-        this.#playCue("zone-destroyed", this.#preferences.zoneDestroyedPreset);
+      if (alarm) {
+        this.#lastOverspeedAtMs = snapshot.sampledAtMs;
+        this.#lastOverspeedCritical = critical;
+        this.#playCue(critical ? "critical" : "overspeed", "classic");
+      }
+      if (timer && remaining !== null) {
+        const { clip, pitch } = timerSound(remaining);
+        this.#playCue(clip, this.#preferences.timerPreset, { pitch, volume: alarm ? .52 : 1 });
+      }
+      if (zone) {
+        this.#playCue("zone-destroyed", this.#preferences.zoneDestroyedPreset,
+          { delay: alarm ? .46 : timer ? .26 : 0, volume: timer ? .8 : 1 });
       }
     }
     this.#lastTimerSecond = remaining;
     this.#knownDestroyedZones = destroyedZoneIds;
   }
 
-  #playCue(kind: SoundCueKind, preset: SoundCuePreset, urgent = false): void {
-    if (kind !== "overspeed" && this.#airRealistic) return;
+  #playCue(clip: SoundClip, preset: SoundCuePreset, options: {
+    delay?: number; pitch?: number; volume?: number; preview?: boolean;
+  } = {}): void {
     const context = this.#context;
     if (!context || !this.ready) return;
-    for (const voice of scheduleSoundCue(context, soundCueNotes(kind, preset, urgent), voice => this.#voices.delete(voice))) {
-      this.#voices.set(voice, kind);
-    }
+    const kind = clip === "count" || clip === "last" ? "timer" : clip === "critical" ? "overspeed" : clip;
+    const source = context.createBufferSource(), gain = context.createGain();
+    source.buffer = soundClip(context, clip, preset);
+    source.playbackRate.value = options.pitch ?? 1;
+    gain.gain.value = options.volume ?? 1;
+    source.connect(gain).connect(context.destination);
+    this.#voices.set(source, { kind, gain, preview: !!options.preview });
+    const liveAlarm = kind === "overspeed" && !options.preview;
+    source.onended = () => {
+      this.#voices.delete(source); source.disconnect(); gain.disconnect();
+      if (liveAlarm && !this.#critical) this.#notifyStatus();
+    };
+    source.start(context.currentTime + (options.delay ?? 0));
+    if (liveAlarm && !this.#critical) this.#notifyStatus();
   }
 
-  #stopVoices(matches: (kind: SoundCueKind) => boolean): void {
-    for (const [voice, kind] of this.#voices) {
-      if (!matches(kind)) continue;
-      voice.stop(); voice.disconnect(); this.#voices.delete(voice);
+  #stopVoices(matches: (kind: SoundCueKind, preview: boolean) => boolean, fade = false): void {
+    for (const [source, { kind, gain, preview }] of this.#voices) {
+      if (!matches(kind, preview)) continue;
+      this.#voices.delete(source);
+      if (fade && this.#context && this.ready) {
+        const now = this.#context.currentTime;
+        gain.gain.setTargetAtTime(0, now, .002);
+        source.stop(now + .012);
+      } else {
+        source.stop(); source.disconnect(); gain.disconnect();
+      }
     }
   }
 }
