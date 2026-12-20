@@ -704,14 +704,16 @@ export class PublicRuntime {
     }
     const sourceTimes = [frame.stateSampledAtMs, frame.indicatorsSampledAtMs, frame.mapObjectsSampledAtMs];
     const fresh = continuity.state === "live" && !frameHeld && frame.availability.state
-      && frame.availability.indicators && frame.availability.mapObjects && frame.state?.valid !== false
+      && frame.availability.indicators && frame.availability.mapObjects && frame.state?.valid !== false && frame.indicators?.valid !== false
       && nowMs - frame.sampledAtMs <= 1_500
       && sourceTimes.every((at) => at == null || frame.sampledAtMs - at <= 1_500);
     const stateNumber = (keys: readonly string[]) => optionalNumericField(frame.state ?? {}, keys);
+    const indicators = frame.indicators ?? {};
+    const horizon = optionalNumericField(indicators, ["aviahorizon_roll", "aviahorizon_roll, deg"]);
+    const roll = horizon === null ? optionalNumericField(indicators, ["roll, deg", "roll"]) : 0 - horizon;
     const input = {
       attitude: landingAttitude(stateNumber(["TAS, km/h", "TAS", "tas"]), stateNumber(["Vy, m/s", "Vy", "vy"]),
-        stateNumber(["AoA, deg", "AoA", "aoa"]), optionalNumericField(frame.indicators ?? {}, ["aviahorizon_pitch", "aviahorizon_pitch, deg", "pitch, deg", "pitch"]),
-        optionalNumericField(frame.indicators ?? {}, ["aviahorizon_roll", "aviahorizon_roll, deg", "bank, deg", "bank", "roll, deg", "roll"])),
+        stateNumber(["AoA, deg", "AoA", "aoa"]), optionalNumericField(indicators, ["aviahorizon_pitch", "aviahorizon_pitch, deg", "pitch, deg", "pitch"]), roll),
       sampledAtMs: frame.sampledAtMs,
       context: `${this._currentMapSignature}|${this._landingAircraft}|${this._lifeIndex}|${this._phase === "hangar" || this._phase === "wait-next" ? this._phase : "sortie"}`,
       fresh,

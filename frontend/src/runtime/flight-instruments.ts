@@ -42,11 +42,11 @@ export class FlightInstruments {
   readonly #timer: HTMLElement;
   readonly #altitude: HTMLElement;
   readonly #climb: HTMLElement;
+  readonly #altSlot: HTMLElement;
   readonly #course: HTMLElement;
   readonly #reference: HTMLElement;
   readonly #turn: HTMLElement;
   readonly #error: HTMLElement;
-  readonly #range: HTMLElement;
   readonly #target: HTMLElement;
   readonly #targetName: HTMLElement;
   readonly #targetOffset: HTMLElement;
@@ -66,27 +66,27 @@ export class FlightInstruments {
         </strong>
         <div class="pip-actions" aria-label="状态与快捷操作">
           <div class="instrument-badges pip-instrument-badges" aria-label="飞行状态"><span class="instrument-badge flight-phase-badge" id="pip-flight-phase-badge" hidden></span><span class="instrument-badge gear-status-badge" id="pip-gear-status-badge" hidden></span></div>
-          <span class="pip-aircraft-info" id="pip-aircraft-info" hidden><span id="pip-aircraft"></span></span>
-          <span class="pip-status-badge" id="pip-limit-status" title="尚未匹配当前机型的速度限制；速度读数仍可显示。" hidden>限速待匹配</span>
-          <span class="pip-status-badge" id="pip-connection" role="status">待连接</span>
+          <button type="button" class="pip-info-toggle" data-action-icon="▾" popovertarget="pip-info" title="查看机型、限速与连接状态">状态</button>
+          <div id="pip-info">
+            <span class="pip-aircraft-info" id="pip-aircraft-info" hidden><span id="pip-aircraft"></span></span>
+            <span class="pip-status-badge" id="pip-limit-status" title="尚未匹配当前机型的速度限制；速度读数仍可显示。" hidden>限速待匹配</span>
+            <span class="pip-status-badge" id="pip-connection" role="status">待连接</span>
+          </div>
         </div>
       </header>
       <section class="pip-heading">
         <canvas id="pip-heading-canvas" aria-label="航向带"></canvas>
         <span class="nav-waiting">等待飞行数据</span>
+        <div class="nav-steer">
+          <span id="nav-bearing"></span><span id="nav-reference"></span><span class="nav-alt-slot"></span>
+          <i class="nav-rule" aria-hidden="true"></i>
+          <strong id="nav-turn"></strong><strong id="nav-error"></strong>
+        </div>
         <div class="pip-heading-value"><span>HDG</span><strong id="pip-heading-value">---</strong></div>
-        <div class="nav-wing nav-own" title="机型与姿态示意。缺少姿态读数时按水平显示。高度为海拔。">
+        <div class="nav-wing nav-own" title="机后俯视，飞机放大显示。低空时圆环标示估算的机下地面位置。缺少姿态读数时按水平显示。ALT 为海拔，AGL 为地形估算净空。">
           <span id="nav-altitude"></span>
           <canvas id="nav-attitude" aria-hidden="true"></canvas>
           <span id="nav-climb"></span>
-        </div>
-        <div class="nav-wing nav-course" aria-hidden="true">
-          <span id="nav-bearing"></span>
-          <div class="nav-steer">
-            <span id="nav-reference"></span>
-            <strong id="nav-turn"></strong><strong id="nav-error"></strong>
-          </div>
-          <span id="nav-range"></span>
         </div>
       </section>
       <footer class="pip-footer">
@@ -97,15 +97,16 @@ export class FlightInstruments {
         </section>
       </footer>`;
     host.replaceChildren(this.root);
-    // Keep one shared layout and uniform text scaling, but let its flexible
-    // rows span the host. Small displays use a tighter grid before shrinking text.
+    const info = instrumentElement(this.root, "#pip-info");
     const fit = () => {
       const width = host.clientWidth, height = host.clientHeight;
       if (!width || !height) return;
       const style = host.ownerDocument.defaultView!.getComputedStyle(host);
       const designScale = Math.min(width / Number(style.getPropertyValue("--instrument-width")), height / Number(style.getPropertyValue("--instrument-height")));
-      const scale = Math.max(designScale, Math.min(1, width / 460, height / 150));
-      this.root.classList.toggle("is-compact", width / scale < 640);
+      const scale = Math.max(designScale, Math.min(1, width / 400, height / 130));
+      const compact = width / scale < 700;
+      this.root.classList.toggle("is-compact", compact);
+      info.toggleAttribute("popover", compact);
       this.root.classList.toggle("is-tall", height > width * .49);
       this.root.style.width = `${width / scale}px`;
       this.root.style.height = `${height / scale}px`;
@@ -128,11 +129,11 @@ export class FlightInstruments {
     this.#timer = part("#pip-timer");
     this.#altitude = part("#nav-altitude");
     this.#climb = part("#nav-climb");
+    this.#altSlot = part(".nav-alt-slot");
     this.#course = part("#nav-bearing");
     this.#reference = part("#nav-reference");
     this.#turn = part("#nav-turn");
     this.#error = part("#nav-error");
-    this.#range = part("#nav-range");
     this.#target = part("#pip-target");
     this.#targetName = part("#pip-target-name");
     this.#targetOffset = part("#pip-target-offset");
@@ -195,12 +196,13 @@ export class FlightInstruments {
     const { target, correction } = guidance;
     const rate = Math.round(flight.verticalSpeedMps);
     const label = target ? correction?.action ?? "" : connected ? "选择目标" : "航向修正";
-    const bearing = target && Number.isFinite(target.bearingDeg) ? roundedHeadingDeg(target.bearingDeg).toString().padStart(3, "0") + "°" : "---";
+    const bearing = target && Number.isFinite(target.bearingDeg) ? roundedHeadingDeg(target.bearingDeg) : null;
     write(this.#altitude, connected ? `ALT ${Math.round(flight.altitudeM)} m` : "ALT  —");
+    write(this.#altSlot, this.#altitude.textContent ?? "");
     write(this.#climb, connected ? `${rate > 0 ? "↑ " : rate < 0 ? "↓ " : ""}${Math.abs(rate)} m/s` : "— m/s");
-    write(this.#course, "BRG " + bearing);
+    write(this.#course, !guidance.correctionReference && bearing !== null && bearing !== roundedHeadingDeg(flight.headingDeg)
+      ? `BRG ${String(bearing).padStart(3, "0")}°` : "");
     write(this.#reference, guidance.correctionReference ?? "");
-    write(this.#range, target ? `${target.distanceKm.toFixed(1)} km` : "— km");
     write(this.#turn, label);
     write(this.#error, target ? correction?.angle ?? "" : "");
     this.root.classList.toggle("no-flight", !connected);

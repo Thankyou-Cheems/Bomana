@@ -1,5 +1,4 @@
 import { setFlightDisplayMode, type FlightDisplayMode } from "./flight-display-mode";
-import "../flight-mode-switch.css";
 
 /** Both layouts expose the same one-click choice; each owns its active segment. */
 export function flightModeSwitch(doc: Document, active: FlightDisplayMode): HTMLElement {

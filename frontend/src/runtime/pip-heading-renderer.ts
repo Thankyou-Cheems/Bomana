@@ -55,13 +55,13 @@ export function pictureInPictureHeadingLayout(width: number, height: number): Pi
   const areaScale = Math.sqrt(width / 720 * height / 150);
   return Object.freeze({
     visualScale, height,
-    markerScale: clamp(Math.min(1.19 * areaScale, height / 115), .62, 2.8),
-    countdownFontPx: clamp(Math.min(19 * areaScale, height * .134), 14, 32),
-    degreeFontPx: clamp(11 * areaScale, 9, 16),
-    tickTop: height * .165,
-    degreeTextY: height * .29,
-    markerY: height * .39,
-    distanceY: height * .6,
+    markerScale: clamp(Math.min(areaScale + height / 160, height / 73), .96, 3),
+    countdownFontPx: clamp(Math.min(30 * areaScale, height * .18, width / 17), 15, 30),
+    degreeFontPx: clamp(12 * areaScale, 10, 16),
+    tickTop: height * .18,
+    degreeTextY: height * .31,
+    markerY: height * .512,
+    distanceY: height * .782,
     guidanceTop: height * 0.84,
     guidanceTrackY: height * 0.92,
   });
@@ -350,7 +350,8 @@ export class PictureInPictureHeadingRenderer {
     const airfieldModule = headingTargetAirfieldModule(snapshot, target);
     const zoom = headingTapeScale(target?.distanceKm ?? 20);
     const centerX = width / 2;
-    drawTicks(context, this.#displayHeading, centerX, width, zoom, layout);
+    const centerGap = target && snapshot.strike ? 2.7 * layout.countdownFontPx : 29 * layout.visualScale;
+    drawTicks(context, this.#displayHeading, centerX, width, zoom, layout, centerGap);
     drawCenterLine(context, centerX, layout);
     const markerTargets: HeadingTapeTargetInput[] = (snapshot.navigation?.items ?? []).map((item) => ({
       id: item.id,
@@ -411,6 +412,7 @@ function drawTicks(
   width: number,
   zoom: number,
   layout: PictureInPictureHeadingLayout,
+  centerGap: number,
 ): void {
   const { degreeFontPx: font, tickTop, degreeTextY, height } = layout;
   const span = 30 / zoom;
@@ -435,13 +437,13 @@ function drawTicks(
     const quarter = displayed % 90 === 0;
     const y = top(x);
     const inset = Math.abs(x - centerX);
-    if (inset < 29 * layout.visualScale) continue;
+    if (inset < centerGap) continue;
     const tick = Math.min(height * .06, 11) * (major ? 1 : displayed % 5 ? .34 : .72);
     context.globalAlpha = clamp(Math.min(x, width - x) / 18, .24, 1);
     context.strokeStyle = quarter ? "#64efdc" : major ? "#b6cfda" : "#608799";
     context.lineWidth = major || quarter ? 1.6 : 1;
     context.beginPath(); context.moveTo(x, y); context.lineTo(x, y + tick); context.stroke();
-    if (major && x > 1.1 * font && x < width - 1.1 * font && inset > 27 * layout.visualScale + font) {
+    if (major && x > 1.1 * font && x < width - 1.1 * font && inset > centerGap + font) {
       const name = quarter ? cardinal[displayed / 90]! : displayed.toString().padStart(3, "0");
       context.fillStyle = quarter ? "#66f3df" : "#c4d6df";
       context.fillText(name, x, degreeTextY + y - tickTop);
@@ -463,7 +465,7 @@ function drawMarker(
 ): void {
   const scale = layout.markerScale;
   const y = layout.markerY;
-  const size = (marker.isTarget ? 6.1 : 4.8) * scale;
+  const size = (marker.isTarget ? 6.1 : 5.6) * scale;
   const color = marker.kind === "airfield"
     ? marker.friendly ? "#70a7ff" : marker.hostile ? "#ff5a64" : "#d1a267"
     : marker.kind === "zone" || marker.kind === "poi" ? "#ff5a64" : "#e8bf58";
@@ -512,11 +514,11 @@ function drawMarker(
   } else {
     context.moveTo(x, y - size); context.lineTo(x + size, y); context.lineTo(x, y + size); context.lineTo(x - size, y); context.closePath(); context.fill();
   }
-  context.font = `700 ${clamp(10.5 * scale, 10, 19)}px "Cascadia Mono", Consolas, "Microsoft YaHei", sans-serif`;
+  context.font = `700 ${clamp(10 * scale, 12, 20)}px "Cascadia Mono", Consolas, "Microsoft YaHei", sans-serif`;
   context.textBaseline = "alphabetic";
   context.fillStyle = marker.isTarget ? "#ffe29a" : marker.friendly ? "#93cafe" : "#ffc0bb";
   context.textAlign = "center";
-  const label = `${marker.markerLabel} ${marker.distanceKm.toFixed(1)}`;
+  const label = `${marker.markerLabel} ${marker.distanceKm.toFixed(1)}${marker.isTarget ? " km" : ""}`;
   const labelWidth = Math.min(context.measureText(label).width, width - 8);
   const halfLabel = labelWidth / 2 + 3;
   const labelX = clamp(x, halfLabel, width - halfLabel);
@@ -525,8 +527,10 @@ function drawMarker(
   // space for the selected target before nearby or edge-clamped alternatives.
   if (!occupiedLabels.some(([low, high]) => left < high && right > low)) {
     if (marker.isTarget) {
-      context.shadowColor = "#02090e";
-      context.shadowBlur = 3;
+      context.strokeStyle = "#081924";
+      context.lineWidth = Math.max(2, 2 * scale);
+      context.lineJoin = "round";
+      context.strokeText(label, labelX, layout.distanceY, labelWidth);
     }
     context.fillText(label, labelX, layout.distanceY, labelWidth);
     occupiedLabels.push([left, right]);
@@ -652,52 +656,41 @@ function drawGuidance(
     context.lineTo(right, y - h);
     context.stroke();
   }
-  if (target && guidance.windowMode) {
-    const x = centerX + headingTargetCenterRatio(guidance, displayCenterDeg) * halfTrack;
-    const tipY = layout.guidanceTrackY - halfHeight * 1.5 - 2 * layout.visualScale;
-    const size = Math.max(6, 6 * layout.visualScale);
-    context.save();
-    context.fillStyle = "#f2f8fc";
-    context.strokeStyle = "#071923";
-    context.lineWidth = Math.max(1, layout.visualScale);
-    if (airfieldModule && drawAirfieldModule) {
-      drawAirfieldModule(context, x, tipY - size, airfieldModule, true, .5 * Math.max(1, layout.visualScale));
-    } else {
-      context.beginPath();
-      context.moveTo(x, tipY);
-      context.lineTo(x - size, tipY - size);
-      context.lineTo(x + size, tipY - size);
-      context.closePath(); context.fill(); context.stroke();
-    }
-    context.restore();
-  }
-  context.strokeStyle = "rgba(142,196,225,.7)";
-  context.beginPath();
-  context.moveTo(centerX, layout.guidanceTrackY - halfHeight - 2 * layout.visualScale);
-  context.lineTo(centerX, layout.guidanceTrackY + halfHeight + 2 * layout.visualScale);
-  context.stroke();
   if (target) {
-    const x = centerX + guidanceRatio * halfTrack;
+    const centerHeight = halfHeight + 2 * layout.visualScale;
+    const centerWidth = guidance.windowMode ? Math.max(2, 2 * layout.visualScale) : 1;
+    if (guidance.windowMode) {
+      const x = centerX + headingTargetCenterRatio(guidance, displayCenterDeg) * halfTrack;
+      if (airfieldModule && drawAirfieldModule) {
+        const scale = Math.max(1, layout.visualScale);
+        drawAirfieldModule(context, x, layout.guidanceTrackY - halfHeight * 1.5 - 10 * scale, airfieldModule, true, .6 * scale);
+      } else if (Math.abs(x - centerX) > 2 * centerWidth) {
+        context.fillStyle = "#e7f5ff";
+        context.fillRect(x - 1, layout.guidanceTrackY - halfHeight, 2, halfHeight * 2);
+      }
+    }
+    context.fillStyle = guidance.windowMode ? guidance.color : "rgba(142,196,225,.7)";
+    context.fillRect(centerX - centerWidth / 2, layout.guidanceTrackY - centerHeight, centerWidth, 2 * centerHeight);
+    const radius = Math.min(layout.height * .064, 15);
     context.fillStyle = guidance.color;
     context.strokeStyle = "#071923";
     context.lineWidth = Math.max(1, layout.visualScale);
-    if (target.kind === "poi" || target.kind === "zone") {
-      context.save(); context.translate(x, layout.guidanceTrackY);
-      context.strokeStyle = context.fillStyle = "#ff5a64";
-      context.lineWidth = Math.max(1.5, 1.5 * layout.visualScale);
-      if (target.kind === "poi") drawPoiBracketSymbol(context, 5 * layout.visualScale);
-      else drawBombingZoneSymbol(context, 5 * layout.visualScale);
-      context.restore();
-    } else {
-      context.beginPath(); context.moveTo(x, layout.guidanceTrackY - 5 * layout.visualScale); context.lineTo(x + 5 * layout.visualScale, layout.guidanceTrackY); context.lineTo(x, layout.guidanceTrackY + 5 * layout.visualScale); context.lineTo(x - 5 * layout.visualScale, layout.guidanceTrackY); context.closePath(); context.fill(); context.stroke();
+    if (!guidance.windowMode) {
+      const x = centerX + guidanceRatio * halfTrack;
+      context.beginPath();
+      context.moveTo(x, layout.guidanceTrackY - radius);
+      context.lineTo(x + radius, layout.guidanceTrackY);
+      context.lineTo(x, layout.guidanceTrackY + radius);
+      context.lineTo(x - radius, layout.guidanceTrackY);
+      context.closePath(); context.fill(); context.stroke();
     }
     if (Math.abs(guidance.relativeDeg) > tolerance) {
       const direction = Math.sign(guidance.relativeDeg) || 1;
       const edgeX = direction < 0 ? trackLeft : trackRight;
       context.beginPath();
       context.moveTo(edgeX, layout.guidanceTrackY);
-      context.lineTo(edgeX - direction * 7 * layout.visualScale, layout.guidanceTrackY - 5 * layout.visualScale);
-      context.lineTo(edgeX - direction * 7 * layout.visualScale, layout.guidanceTrackY + 5 * layout.visualScale);
+      context.lineTo(edgeX - direction * radius * 1.4, layout.guidanceTrackY - radius);
+      context.lineTo(edgeX - direction * radius * 1.4, layout.guidanceTrackY + radius);
       context.closePath();
       context.fill();
     }

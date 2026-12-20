@@ -163,7 +163,7 @@ body:is([data-edition="Standard"], [data-edition="Enhanced"]):not([data-mobile-p
     & .brand-logo { width: 33px; height: 33px; }
     & .brand-copy small { font-size: 10px; }
     & .readout { grid-template-columns: minmax(44px, auto) minmax(0,1fr) auto; gap: 4px; padding: 7px; }
-    & .web-flight-instruments { min-height: 134px; }
+    & .web-flight-instruments { min-height: clamp(166px, 21vh, 202px); }
     & .brand-stack #connection-badge:has(#sound-ready:not([hidden])) {
       padding-block: 5px;
       gap: 4px 8px;

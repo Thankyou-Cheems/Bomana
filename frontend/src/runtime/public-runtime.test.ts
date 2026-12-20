@@ -8,6 +8,19 @@ import speedCases from "./speed-limit-cases.json";
 import { airRealisticSituation } from "./air-realistic-model";
 
 describe("public runtime boundary", () => {
+  it("converts horizon rotation to aircraft roll without treating the slip ball as a wing angle", async () => {
+    const runtime = new PublicRuntime({ edition: editionPolicy("Standard") });
+    let at = 0;
+    const roll = async (fields: Record<string, number>) => {
+      const frame = publicFlight(at += 250);
+      const snapshot = await runtime.ingest({ ...frame, indicators: { ...frame.indicators, ...fields } });
+      return snapshot.landing?.attitude?.rollDeg;
+    };
+    expect(await roll({ aviahorizon_roll: -30, bank: 2 })).toBe(30);
+    expect(await roll({ "aviahorizon_roll, deg": 45 })).toBe(-45);
+    expect(await roll({ "roll, deg": -20, bank: 1 })).toBe(-20);
+    expect(await roll({ bank: -1 })).toBeNull();
+  });
 
   it.each([0, 2_000, 10_000, 27_000])("binds delayed map metadata at %i ms without moving the independently confirmed spawn", async delay => {
     const runtime = new PublicRuntime({ edition: editionPolicy("Standard") });

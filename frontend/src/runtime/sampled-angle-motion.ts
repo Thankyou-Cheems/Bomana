@@ -78,7 +78,7 @@ export function sampledAtPerformanceTime(
   return performanceNowMs - ageMs;
 }
 
-function normalizeSigned(value: number): number { return ((value + 180) % 360 + 360) % 360 - 180; }
+export function normalizeSigned(value: number): number { return ((value + 180) % 360 + 360) % 360 - 180; }
 function clamp(value: number, minimum: number, maximum: number): number { return Math.min(maximum, Math.max(minimum, value)); }
 
 /** Interpolate the compass card and its bearings on the same clock, without

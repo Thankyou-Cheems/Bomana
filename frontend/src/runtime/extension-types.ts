@@ -1,4 +1,16 @@
 /** Private Enhanced sampling data; public transports only describe the contract. */
+type MapPoint = readonly [number, number];
+export type TerrainTarget = { readonly id: string } & (
+  | { readonly kind: "zone"; readonly center: MapPoint }
+  | { readonly kind: "runway"; readonly endpoints: readonly [MapPoint, MapPoint]; readonly friendly: boolean }
+  | { readonly kind: "module"; readonly corners: readonly MapPoint[] }
+);
+export interface TerrainFootprint {
+  readonly id: string;
+  readonly kind: TerrainTarget["kind"];
+  readonly friendly: boolean;
+  readonly vertices: readonly (readonly [rightM: number, altitudeM: number, forwardM: number])[];
+}
 export interface TerrainPreviewRequest {
   readonly x: number;
   readonly y: number;
@@ -6,14 +18,18 @@ export interface TerrainPreviewRequest {
   readonly trackDeg: number;
   readonly rangeM: number;
   /** Warning ray can stop before the visual horizon, preserving near coverage at map edges. */
+  readonly targets?: readonly TerrainTarget[];
   readonly profileRangeM?: number;
 }
 export interface TerrainPreviewMesh {
+  readonly origin?: { readonly eastM: number; readonly northM: number; readonly headingDeg: number };
   readonly mapId: string;
   readonly rangeM: number;
   readonly groundM: number | null;
+  readonly footprints?: readonly TerrainFootprint[];
   /** 17 depth rows × 17 lateral columns, in the 8111 altitude datum. */
   readonly altitudesM: readonly (number | null)[];
+  readonly nearAltitudesM?: readonly (number | null)[];
   /** Full-resolution grid crossings on ground track, independent of the display. */
   readonly profile: readonly (readonly [number, number])[] | null;
   /** False when only the known prefix of the prediction ray is available. */

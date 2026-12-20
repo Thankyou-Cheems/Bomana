@@ -10,6 +10,33 @@ import { AirEnergyTrend } from "./air-energy";
 import { drawBombingZoneSymbol } from "./navigation-symbols";
 import { AirVelocityVectorEstimator } from "./air-velocity-vector";
 import { observeAirVelocityVectorEnabled, setAirVelocityVectorEnabled } from "./air-velocity-preference";
+import { roundedHeadingDeg } from "./sampled-angle-motion";
+
+function compass(ctx: CanvasRenderingContext2D, radius: number, heading: number) {
+  if (radius < 26) return;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "700 11px Consolas, monospace";
+  ctx.strokeStyle = "#71c6ca75";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  const step = radius < 75 ? 30 : 5;
+  for (let deg = 0; deg < 360; deg += step) {
+    const angle = (deg - heading) * Math.PI / 180;
+    const x = Math.sin(angle), y = -Math.cos(angle);
+    const inner = radius - (deg % 30 === 0 ? 7 : 3);
+    ctx.strokeStyle = deg % 30 === 0 ? "#8ed7da" : "#71c6ca75";
+    ctx.beginPath(); ctx.moveTo(x * radius, y * radius); ctx.lineTo(x * inner, y * inner); ctx.stroke();
+    if (deg % 90 || radius < 58 && deg) continue;
+    const label = ["N", "E", "S", "W"][deg / 90]!;
+    const r = radius + 10;
+    ctx.fillStyle = deg ? "#b2cdd8" : "#6ff4d4";
+    ctx.fillText(label, x * r, y * r + 4);
+  }
+  ctx.restore();
+}
 
 /** Shared Air Realistic map for Standard, Enhanced and native windows. */
 export class AirRealisticInstruments {
@@ -45,7 +72,7 @@ export class AirRealisticInstruments {
         <span class="ar-scale" title="自动覆盖最近三架已报告敌机；远处目标以边缘箭头提示">自动</span>
         <span class="ar-status" role="status">待连接</span>
       </header>
-      <div class="ar-telemetry"><span class="ar-velocity-readout" title="黄色箭头为 8111 连续地图位置估计的水平对地速度方向；白色为机头。箭头长度固定，只表示方向。不是三维空速、导弹方向或规避成功判定。">速度矢量 —</span><div class="ar-config"><span class="ar-flaps" hidden></span><span class="ar-gear" hidden></span><span class="ar-brake" hidden></span></div></div>
+      <div class="ar-telemetry"><strong class="ar-heading" title="机头航向"></strong><span class="ar-velocity-readout" title="黄色箭头为 8111 连续地图位置估计的水平对地速度方向；白色为机头。箭头长度固定，只表示方向。不是三维空速、导弹方向或规避成功判定。">速度矢量 —</span><div class="ar-config"><span class="ar-flaps" hidden></span><span class="ar-gear" hidden></span><span class="ar-brake" hidden></span></div></div>
       <section class="ar-speed" aria-label="结构限速">
         <div class="ar-speed-values"><strong class="ar-ias">IAS —</strong><span class="ar-energy" hidden></span><span class="ar-speed-state"></span></div>
         <div class="ar-speed-track" aria-hidden="true"><i class="ar-speed-fill"></i>
@@ -107,8 +134,14 @@ export class AirRealisticInstruments {
     const vector = this.#velocityEnabled ? velocity : null;
     const readout = this.#part(".ar-velocity-readout");
     const deviation = vector ? Math.round(Math.abs(vector.relativeDeg)) : 0;
+    const heading = roundedHeadingDeg(snapshot.flight.headingDeg);
+    const trackDeg = vector && roundedHeadingDeg(vector.headingDeg);
+    this.#text(".ar-heading", situation.available && elapsed <= 1500 && Number.isFinite(heading)
+      ? `HDG ${String(heading).padStart(3, "0")}°` : "HDG —", "机头航向");
     const velocityText = vector
-      ? `航迹 ${String(Math.round(vector.headingDeg) % 360).padStart(3, "0")}° · ${deviation === 0 ? "机头同向" : `偏${vector.relativeDeg < 0 ? "左" : "右"} ${deviation}°`} · 地速 ${Math.round(vector.groundSpeedMps * 3.6)} km/h`
+      ? (trackDeg === heading ? "" : `航迹 ${String(trackDeg).padStart(3, "0")}° · `)
+        + (deviation ? `偏${vector.relativeDeg < 0 ? "左" : "右"} ${deviation}° · ` : "")
+        + `地速 ${Math.round(vector.groundSpeedMps * 3.6)} km/h`
       : "速度矢量 —";
     if (readout.textContent !== velocityText) readout.textContent = velocityText;
     const motions = this.#motion.observe(snapshot, situation.contacts, situation.contactsCurrent);
@@ -162,30 +195,46 @@ export class AirRealisticInstruments {
     const ctx = this.#context;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     const cx = width / 2, cy = height / 2;
-    const halfW = Math.max(1, cx - 21), halfH = Math.max(1, cy - 60);
-    const ppm = Math.min(halfW, halfH) / (rangeKm * 1000);
+    const halfW = Math.max(1, cx - 21), halfH = Math.max(1, cy - Math.min(60, height * .26));
+    const radius = Math.min(halfW, halfH);
+    const ppm = radius / (rangeKm * 1000);
+    const labelTop = Math.min(65, height * .34), labelBottom = height - Math.min(54, height * .31);
+    const labelFont = `700 ${width >= 400 && height >= 220 ? 12 : 10}px Consolas, "Microsoft YaHei UI", monospace`;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip();
     const player = snapshot.navigation?.player, scale = snapshot.navigation?.mapScaleM;
     if (situation.available && player && scale && this.#paintBasemap) {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate((this.#headingUp ? -snapshot.flight.headingDeg : 0) * Math.PI / 180);
-      ctx.globalAlpha = .55;
+      ctx.globalAlpha = .44;
       this.#paintBasemap(ctx, { x: -player.x * scale[0] * ppm, y: -player.y * scale[1] * ppm, width: scale[0] * ppm, height: scale[1] * ppm });
       ctx.restore();
     }
     ctx.strokeStyle = "#7299ae30"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(width, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, height); ctx.stroke();
+    const rings: { x: number; y: number; text: string }[] = [];
     if (situation.available) {
-      ctx.save(); ctx.font = "10px sans-serif"; ctx.textAlign = "center";
-      for (const ring of airMapRings(ppm, Math.max(1, Math.min(cx, cy) - 36))) {
-        ctx.strokeStyle = "rgba(180, 210, 224, .24)"; ctx.lineWidth = 1;
+      ctx.save(); ctx.translate(cx, cy);
+      compass(ctx, radius, this.#headingUp ? snapshot.flight.headingDeg : 0);
+      ctx.restore();
+      ctx.save();
+      let lastRadius = 0;
+      for (const ring of airMapRings(ppm, radius)) {
+        if (ring.radiusPx - lastRadius < 29 || radius - ring.radiusPx < 10) continue;
+        lastRadius = ring.radiusPx;
+        ctx.strokeStyle = "rgba(144, 204, 219, .27)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(cx, cy, ring.radiusPx, 0, Math.PI * 2); ctx.stroke();
         const offset = ring.radiusPx / Math.SQRT2;
-        ctx.strokeStyle = "#071923"; ctx.lineWidth = 3; ctx.fillStyle = "#b4cedbcc";
-        ctx.strokeText(ring.label, cx + offset, cy + offset + 3); ctx.fillText(ring.label, cx + offset, cy + offset + 3);
+        rings.push({ x: cx + offset, y: cy + offset + 3, text: ring.label });
       }
       ctx.restore();
     }
     const labels: { x: number; y: number; width: number }[] = [];
+    const angle = vector ? (vector.headingDeg - (this.#headingUp ? snapshot.flight.headingDeg : 0)) * Math.PI / 180 : 0;
+    const length = Math.max(21, Math.min(58, halfH - 4));
+    if (vector) {
+      for (let r = length; r >= 12; r -= 10) {
+        labels.push({ x: cx + Math.sin(angle) * r, y: cy - Math.cos(angle) * r + 4, width: 12 });
+      }
+    }
     const zoneLabels: { x: number; y: number; width: number; text: string; color: string }[] = [];
     for (const zone of situation.zones) {
       const offset = airMapOffset(zone.eastM, zone.southM, snapshot.flight.headingDeg, this.#headingUp);
@@ -200,7 +249,7 @@ export class AirRealisticInstruments {
       }
       ctx.restore();
       const text = `战区 ${zone.distanceKm.toFixed(1)} km`;
-      ctx.font = "9px sans-serif"; ctx.textAlign = "center";
+      ctx.font = labelFont; ctx.textAlign = "center";
       const textWidth = ctx.measureText(text).width;
       const label = { x: Math.max(textWidth / 2 + 4, Math.min(width - textWidth / 2 - 4, x)),
         y: y + (marker.y > 0 ? -12 : 19), width: textWidth };
@@ -259,7 +308,7 @@ export class AirRealisticInstruments {
       }
       ctx.save();
       ctx.rotate(angle ?? 0);
-      ctx.scale(.65, .65);
+      ctx.scale(.74, .74);
       drawAircraftMapSymbol(ctx, contact.item.officialIcon);
       ctx.restore();
       if (motion?.suspectedGroup) {
@@ -269,24 +318,19 @@ export class AirRealisticInstruments {
       ctx.restore();
       if (contactLabels >= 6 || (index >= 6 && !motion?.groupSize) || (motion?.suspectedGroup && !motion.groupSize)) continue;
       const distanceText = `${motion?.groupSize ? `同向×${motion.groupSize} · ` : ""}${contact.distanceKm.toFixed(1)} km`;
-      ctx.font = "9px sans-serif"; ctx.textAlign = "center";
+      ctx.font = labelFont; ctx.textAlign = "center";
       {
         const text = distanceText;
         const textWidth = ctx.measureText(text).width;
-        const length = Math.hypot(marker.x, marker.y);
-        const candidates = length > 75 ? [.7, .45].map(t => ({
-          x: cx + marker.x * t - marker.y / length * 12,
-          y: cy + marker.y * t + marker.x / length * 12 + 4,
-        })) : [];
-        candidates.push(
-          { x, y: y + (y > cy ? -20 : 24) },
-          { x, y: y + (y > cy ? 24 : -20) },
+        const candidates = [
+          { x, y: y + (y > cy ? 25 : -17) },
+          { x, y: y + (y > cy ? -17 : 25) },
           { x: x + textWidth / 2 + 15, y: y + 4 },
           { x: x - textWidth / 2 - 15, y: y + 4 },
-        );
+        ];
         const label = candidates.map(candidate => ({
           x: Math.max(textWidth / 2 + 4, Math.min(width - textWidth / 2 - 4, candidate.x)), y: candidate.y,
-        })).find(candidate => candidate.y >= 65 && candidate.y <= height - 60
+        })).find(candidate => candidate.y >= labelTop && candidate.y <= labelBottom
           && !labels.some(other => Math.abs(other.x - candidate.x) < (other.width + textWidth) / 2 + 5 && Math.abs(other.y - candidate.y) < 15)
           && !markers.some(other => Math.abs(cx + other.marker.x - candidate.x) < textWidth / 2 + 12 && Math.abs(cy + other.marker.y - candidate.y + 4) < 17)
           && !(Math.abs(cx - candidate.x) < textWidth / 2 + 10 && Math.abs(cy - candidate.y + 4) < 17));
@@ -299,7 +343,7 @@ export class AirRealisticInstruments {
     }
     // Keep measured closure with the observed trail, separate from range at the
     // aircraft. Side offsets leave even a short trail intact and never invent it.
-    ctx.font = "9px sans-serif"; ctx.textAlign = "center";
+    ctx.font = labelFont; ctx.textAlign = "center";
     for (const { motion, marker, color, trailVisible } of markers.slice(0, 3)) {
       const text = airContactClosingLabel(motion?.closingMps ?? null);
       const trail = motion?.trail ?? [];
@@ -317,7 +361,7 @@ export class AirRealisticInstruments {
         return [-1, 1].map(side => ({ x: point.x + side * nx * (textWidth / 2 + 8), y: point.y + side * ny * 14 + 4 }));
       });
       const label = candidates.find(candidate => candidate.x >= textWidth / 2 + 4 && candidate.x <= width - textWidth / 2 - 4
-        && candidate.y >= 65 && candidate.y <= height - 60
+        && candidate.y >= labelTop && candidate.y <= labelBottom
         && !labels.some(other => Math.abs(other.x - candidate.x) < (other.width + textWidth) / 2 + 5 && Math.abs(other.y - candidate.y) < 15)
         && !markers.some(other => Math.abs(cx + other.marker.x - candidate.x) < textWidth / 2 + 10 && Math.abs(cy + other.marker.y - candidate.y + 4) < 14)
         && !(Math.abs(cx - candidate.x) < textWidth / 2 + 10 && Math.abs(cy - candidate.y + 4) < 17));
@@ -328,9 +372,9 @@ export class AirRealisticInstruments {
     }
     // Zone labels yield to aircraft distance/closure annotations; their symbols
     // remain visible even when the compact view has no room for text.
-    ctx.font = "9px sans-serif"; ctx.textAlign = "center";
+    ctx.font = labelFont; ctx.textAlign = "center";
     for (const zone of zoneLabels) {
-      const y = [zone.y, zone.y + 16, zone.y - 32].find(candidate => candidate >= 65 && candidate <= height - 60
+      const y = [zone.y, zone.y + 16, zone.y - 32].find(candidate => candidate >= labelTop && candidate <= labelBottom
         && !labels.some(other => Math.abs(other.x - zone.x) < (other.width + zone.width) / 2 + 5 && Math.abs(other.y - candidate) < 15)
         && !markers.some(other => Math.abs(cx + other.marker.x - zone.x) < zone.width / 2 + 12 && Math.abs(cy + other.marker.y - candidate + 4) < 17)
         && !(Math.abs(cx - zone.x) < zone.width / 2 + 10 && Math.abs(cy - candidate + 4) < 17));
@@ -338,6 +382,14 @@ export class AirRealisticInstruments {
       ctx.strokeStyle = "#071923"; ctx.lineWidth = 3; ctx.fillStyle = zone.color;
       ctx.strokeText(zone.text, zone.x, y); ctx.fillText(zone.text, zone.x, y);
       labels.push({ x: zone.x, y, width: zone.width });
+    }
+    ctx.font = "10px Consolas, monospace"; ctx.textAlign = "center";
+    ctx.strokeStyle = "#071923"; ctx.lineWidth = 3; ctx.fillStyle = "#b4cedbcc";
+    for (const { x, y, text } of rings) {
+      if (labels.some(label => Math.abs(label.x - x) < label.width / 2 + 17 && Math.abs(label.y - y) < 14)
+        || markers.some(({ marker }) => Math.abs(cx + marker.x - x) < 26 && Math.abs(cy + marker.y - y) < 16)) continue;
+      ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+      labels.push({ x, y, width: 30 });
     }
     // Friendlies neither control zoom nor reserve label space. Keep only small
     // in-view symbols, yielding to every enemy symbol/label and the ownship.
@@ -348,14 +400,14 @@ export class AirRealisticInstruments {
       if (friendlyMarkers.length >= friendlyLimit) break;
       const offset = airMapOffset(contact.eastM, contact.southM, snapshot.flight.headingDeg, this.#headingUp);
       const x = cx + offset.x * ppm, y = cy + offset.y * ppm;
-      if (x < 12 || x > width - 12 || y < 65 || y > height - 60
+      if (x < 12 || x > width - 12 || y < labelTop || y > labelBottom
         || Math.hypot(x - cx, y - cy) < 18
         || markers.some(other => Math.hypot(cx + other.marker.x - x, cy + other.marker.y - y) < 24)
         || labels.some(label => Math.abs(label.x - x) < label.width / 2 + 10 && Math.abs(label.y - 4 - y) < 16)
         || friendlyMarkers.some(other => Math.hypot(other.x - x, other.y - y) < 16)) continue;
       ctx.save(); ctx.translate(x, y);
       ctx.rotate(airMapAircraftAngle(contact.item, null, snapshot.flight.headingDeg, this.#headingUp) ?? 0);
-      ctx.scale(.55, .55); ctx.globalAlpha = .35;
+      ctx.scale(.55, .55); ctx.globalAlpha = .58;
       ctx.fillStyle = "#79c8ff"; ctx.strokeStyle = "#071923"; ctx.lineWidth = 2;
       drawAircraftMapSymbol(ctx, contact.item.officialIcon); ctx.restore();
       friendlyMarkers.push({ x, y });
@@ -369,17 +421,13 @@ export class AirRealisticInstruments {
       if (data[key] !== String(count)) data[key] = String(count);
     }
     ctx.restore();
-    ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#b5c9d5";
-    const north = airMapOffset(0, -1, snapshot.flight.headingDeg, this.#headingUp);
-    const n = airMapMarker(north.x * 100000, north.y * 100000, halfW - 10, halfH - 10);
-    ctx.fillText("N", cx + n.x, cy + n.y + 3);
+    ctx.font = labelFont; ctx.textAlign = "center";
     if (situation.available) {
       if (vector) {
-        const angle = (vector.headingDeg - (this.#headingUp ? snapshot.flight.headingDeg : 0)) * Math.PI / 180;
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
         ctx.lineCap = "round"; ctx.lineJoin = "round";
-        ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, -58);
-        ctx.moveTo(-6, -49); ctx.lineTo(0, -58); ctx.lineTo(6, -49);
+        ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(0, -length);
+        ctx.moveTo(-5, 8 - length); ctx.lineTo(0, -length); ctx.lineTo(5, 8 - length);
         ctx.strokeStyle = "#071923"; ctx.lineWidth = 6; ctx.stroke();
         ctx.strokeStyle = "#ffe16a"; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
       }

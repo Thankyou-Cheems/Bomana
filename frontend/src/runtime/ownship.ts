@@ -2,6 +2,8 @@ import { airframeMesh } from "./airframe.js";
 import profiles from "../generated/airframe-profiles.json";
 import type { EditionSnapshot } from "./runtime-types";
 
+export const chaseDepressionDeg = 26;
+
 type Profile = [number, number, string, number];
 const table = profiles as unknown as Record<string, Profile>;
 
@@ -42,9 +44,9 @@ const mapPaint = Array.from({ length: 101 }, (_, light) => `hsl(174 76% ${39 + l
 
 function drawModel(ctx: CanvasRenderingContext2D, model: ReturnType<typeof makeModel>,
   width: number, height: number, roll: number, pitch: number, map = false): void {
-  const bank = roll * radians, elevation = (map ? 70 : pitch + 31) * radians;
+  const bank = roll * radians, elevation = (map ? 70 : pitch + chaseDepressionDeg) * radians;
   const cb = Math.cos(bank), sb = Math.sin(bank), cp = Math.cos(elevation), sp = Math.sin(elevation);
-  const size = map ? 26 / Math.max(1, model.span / 1.18) : Math.min(width * .78 / model.span, height * .9 / Math.max(.73, Math.abs(sp), model.span * Math.abs(sb)));
+  const size = map ? 26 / Math.max(1, model.span / 1.18) : Math.min(width * .68 / model.span, height * .81 / Math.max(.73, Math.abs(sp), model.span * Math.abs(sb)));
   for (const [[x, y, z], p] of model.points) {
     const up = y * cb - x * sb;
     const depth = up * sp - z * cp;
@@ -60,8 +62,8 @@ function drawModel(ctx: CanvasRenderingContext2D, model: ReturnType<typeof makeM
   }
   model.panels.sort((a, b) => a.depth - b.depth);
   ctx.lineJoin = "round";
-  for (let pass = map ? 1 : 0; pass >= 0; pass--) {
-    ctx.lineWidth = pass ? 3 : .62;
+  for (let pass = 1; pass >= 0; pass--) {
+    ctx.lineWidth = pass ? (map ? 3 : 2) : .62;
     for (const { points, light } of model.panels) {
       ctx.beginPath();
       for (const [x, y] of points) ctx.lineTo(x, y);
@@ -98,7 +100,7 @@ export class MapOwnship {
       ctx.lineWidth = 1.5; ctx.strokeStyle = "#041923"; ctx.stroke();
       return;
     }
-    drawModel(ctx, this.#model, 30, 30, Math.max(-50, Math.min(50, roll)), 0, true);
+    drawModel(ctx, this.#model, 30, 30, roll, 0, true);
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -2); ctx.stroke();
     ctx.fillStyle = "#fff";
@@ -125,7 +127,7 @@ export class OwnshipDisplay {
     const code = snapshot.flight.aircraft;
     const attitude = snapshot.landing?.attitude;
     const show = snapshot.connected && !snapshot.landing?.settings.enabled;
-    const measured = attitude?.rollDeg != null && attitude.pitchDeg != null;
+    const measured = attitude?.rollDeg != null;
     const reset = !this.#show || !show || this.#code !== code || measured !== this.#measured;
     if (this.#code !== code) {
       this.#model = makeModel(code);
@@ -171,7 +173,7 @@ export class OwnshipDisplay {
     if (this.#measured) {
       const r = Math.min(width * .43, height * .49);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "#497280";
+      ctx.strokeStyle = "#8ebac8";
       ctx.beginPath();
       for (let i = 0; i < 24; i++) {
         const a = i * Math.PI / 12, x = Math.sin(a), y = -Math.cos(a);
