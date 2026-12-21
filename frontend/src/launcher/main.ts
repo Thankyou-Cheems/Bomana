@@ -48,14 +48,18 @@ let cachePollTimer: number | undefined;
 let cachePollAttempts = 0;
 
 const hostState = required("launcher-host-state");
+const flightTitle = required("flight-title");
+const instruction = required("flight-instruction");
+const quickLaunch = requiredLink("quick-launch");
+const compare = requiredButton("compare");
 const channelGrid = required("channel-grid");
+const preferenceKey = "bomana:launcher:last-edition";
 const accountLabel = required("account-label");
 const accountDescription = required("account-description");
 const accountActions = required("account-actions");
 const activityMessage = required("activity-message");
 const activityProgress = required("activity-progress");
 const modeBadge = required("mode-badge");
-const hostHelp = required("host-help");
 const bridgePermissionGuide = required("bridge-permission-guide");
 const toast = required("toast");
 const authorizationCode = required("authorization-code");
@@ -63,8 +67,6 @@ const authorizationCodeValue = required("authorization-code-value");
 const connectBridge = requiredButton("connect-bridge");
 const downloadBridge = requiredLink("download-bridge");
 const openBridge = requiredLink("open-bridge");
-const hostHelpTitle = required("host-help-title");
-const hostHelpDescription = required("host-help-description");
 const cacheMapSummary = required("cache-map-summary");
 const cacheMapList = required("cache-map-list");
 const cachePanel = required("cache-panel");
@@ -81,8 +83,12 @@ const authorizationCurrentTab = requiredButton("authorization-current-tab");
 const authorizationRetryPopup = requiredButton("authorization-retry-popup");
 const authorizationFallbackClose = requiredButton("authorization-fallback-close");
 
-authorizationCode.classList.add("hidden");
-required("refresh-catalog").textContent = "刷新状态";
+compare.addEventListener("click", () => {
+  const expanded = channelGrid.classList.toggle("expanded");
+  compare.setAttribute("aria-expanded", String(expanded));
+  compare.textContent = expanded ? "收起对比" : "功能对比";
+});
+window.addEventListener("pageshow", event => { if (event.persisted) void refresh(); });
 required("refresh-catalog").addEventListener("click", () => void refresh());
 connectBridge.addEventListener("click", () => void refreshBridge(true));
 downloadBridge.addEventListener("click", markBridgeDownloadStarted);
@@ -131,11 +137,13 @@ async function refresh(): Promise<void> {
 }
 
 function render(state: LauncherViewState): void {
+  const previous = currentState;
   currentState = state;
-  cachePanel.classList.toggle("hidden", !state.access.enhanced);
+  const connected = state.bridge.state === "connected";
+  cachePanel.classList.toggle("hidden", !state.access.enhanced || !connected);
   renderBridge(state.bridge, state.bridgeRelease, state.appWebRelease);
-  renderAccess(state.access);
-  renderChannels(state);
+  if (state.access !== previous?.access) renderAccess(state.access);
+  if (state.access !== previous?.access || previous?.bridge.state !== state.bridge.state) renderChannels(state);
   modeBadge.textContent = cacheModeLabel(state.cache.state);
   const mapCount = state.cache.mapCount ?? 0;
   const selectedMaps = state.cache.selectedMapCount ?? 0;
@@ -146,7 +154,7 @@ function render(state: LauncherViewState): void {
   setActivity(mapCount > 0
     ? `已选地图 ${selectedCachedMaps} / ${selectedMaps} 就绪 · ${cacheStateLabel(state.cache.state)}`
     : state.cache.error || "正在初始化本机地图缓存…", progress);
-  cacheTechnical.textContent = `${state.cache.objectCount} 个对象 · ${formatSize(cachedBytes)} / ${formatSize(totalBytes)} · Bridge 本机存储`;
+  cacheTechnical.textContent = !connected ? "连接 Bridge 后可查看" : `${state.cache.objectCount} 个对象 · ${formatSize(cachedBytes)} / ${formatSize(totalBytes)} · Bridge 本机存储`;
   cacheMapSummary.textContent = mapCount > 0 ? `共 ${mapCount} 张` : "暂无地图缓存";
   cacheMapList.replaceChildren(...(state.cache.maps ?? []).map((map) => {
     const row = document.createElement("span");
@@ -157,48 +165,47 @@ function render(state: LauncherViewState): void {
 }
 
 function renderBridge(probe: BridgeProbe, release: BridgeRelease | null, appRelease: AppWebRelease | null): void {
-  document.querySelector('#download-step')!.classList.toggle('hidden', probe.state === 'connected');
-  document.querySelector("#connection-step")!.setAttribute("data-connected", String(probe.state === "connected"));
-  connectBridge.disabled = false;
-  const permissionDenied = probe.state === "permission-denied";
+  const connected = probe.state === "connected";
+  const denied = probe.state === "permission-denied";
   const incompatible = probe.state === "incompatible";
-  bridgePermissionGuide.classList.toggle("hidden", !permissionDenied);
-  hostHelp.classList.toggle("permission-denied", permissionDenied);
-  downloadBridge.classList.toggle("hidden", permissionDenied);
+  const blocked = probe.state === "blocked";
+  required("connection-step").dataset.connected = String(connected);
+  required("versions").textContent = [
+    appRelease && `Web v${appRelease.appWebVersion}`,
+    release && `Bridge v${release.bridgeVersion}`,
+  ].filter(Boolean).join("  /  ");
+  bridgePermissionGuide.classList.toggle("hidden", !denied);
+  connectBridge.disabled = false;
+  connectBridge.textContent = "重新检测";
+  downloadBridge.classList.toggle("hidden", connected || denied || blocked);
+  downloadBridge.classList.toggle("primary", incompatible || !bridgeDownloadStarted);
+  connectBridge.classList.toggle("primary", denied || blocked || (!connected && bridgeDownloadStarted && !incompatible));
+  openBridge.classList.toggle("hidden", !connected);
+  hostState.className = connected ? "host-pill online" : "host-pill";
   renderBridgeVersion(probe, release, appRelease);
-  if (probe.state === "connected") {
-    const capabilities = probe.capabilities;
-    const versionState = release ? bridgeVersionState(capabilities.bridge_version, release.bridgeVersion) : "unknown";
-    hostState.className = "host-pill online";
+  if (connected) {
+    const { capabilities } = probe;
+    hostState.textContent = `Bridge v${capabilities.bridge_version} 已连接`;
+    flightTitle.textContent = "飞行准备就绪";
+    instruction.textContent = !updateBridge.classList.contains("hidden")
+      ? `Bridge v${release?.bridgeVersion} 已发布，退出旧版后即可更新。`
+      : "可直接启动常用版本，或在下方切换版本。";
     const provenance = capabilities.build_provenance === "github-actions-sigstore" ? "GitHub Sigstore 构建" : "本地未证明构建";
-    hostState.replaceChildren(statusDot(), labelled(
-      `Bridge v${capabilities.bridge_version} 已连接`,
-      versionState === "outdated" ? "有新版本可用" : "连接正常",
-    ));
-    bridgeTechnical.textContent = `${probe.endpoint} · Bridge v${capabilities.bridge_version} · App Web v${appRelease?.appWebVersion ?? "--"} · 协议 v${capabilities.bridge_protocol} · ${provenance}`;
-    hostHelp.classList.add("hidden");
-    downloadBridge.classList.add("hidden");
+    bridgeTechnical.textContent = `${probe.endpoint} · 协议 v${capabilities.bridge_protocol} · ${provenance}`;
     openBridge.href = `${probe.endpoint}/`;
-    openBridge.classList.remove("hidden");
-    connectBridge.textContent = "重新检测";
+    bridgeDownloadStarted = false;
     return;
   }
-  hostState.className = `host-pill ${permissionDenied ? "permission-denied" : incompatible || probe.state === "blocked" ? "blocked" : "offline"}`;
-  hostState.replaceChildren(statusDot(), labelled(
-    permissionDenied ? "浏览器权限已关闭" : incompatible ? "Bridge 版本不兼容" : probe.state === "blocked" ? "Bridge 访问受阻" : "Bridge 未连接",
-    permissionDenied ? "请允许本地访问" : incompatible ? "请更新 Bridge 后重新检测" : "等待本机响应",
-  ));
-  bridgeTechnical.textContent = probe.message;
-  hostHelpTitle.textContent = permissionDenied ? "请允许访问“设备上的应用”" : incompatible ? "请更新 Bomana Bridge" : probe.state === "blocked" ? "请检查 Bridge 服务" : "连接帮助";
-  hostHelpDescription.textContent = permissionDenied
-    ? "允许后点上方按钮重连。"
-    : incompatible
-    ? "从托盘退出旧版，下载并运行新版。"
-    : bridgeDownloadStarted ? "打开下载的 BomanaBridge.exe 后重试。" : "托盘已有 Bomana 图标？请运行连接诊断。";
-  hostHelp.classList.remove("hidden");
-  openBridge.classList.add("hidden");
   openBridge.removeAttribute("href");
-  connectBridge.textContent = permissionDenied ? "权限已开放，重新连接" : "检测 Bridge 连接";
+  bridgeTechnical.textContent = probe.message;
+  hostState.textContent = denied ? "本机访问受限" : incompatible ? "版本不兼容" : blocked ? "连接受阻" : "Bridge 未连接";
+  flightTitle.textContent = denied ? "允许本地网络访问" : incompatible ? "更新 Bomana Bridge"
+    : blocked ? "检查 Bridge 服务" : bridgeDownloadStarted ? "启动 Bridge" : "连接游戏数据";
+  instruction.textContent = denied ? "在网站权限中允许“设备上的应用”，然后重新检测。"
+    : incompatible ? "从系统托盘退出旧版，再下载并运行新版。"
+    : blocked ? "请确认本机服务正常，或在下方「连接与诊断」中下载诊断工具。"
+    : bridgeDownloadStarted ? "运行 BomanaBridge.exe，托盘图标出现后重新检测。"
+    : "在游戏电脑上运行 BomanaBridge.exe，托盘图标出现后重新检测。";
 }
 
 function renderBridgeVersion(probe: BridgeProbe, release: BridgeRelease | null, appRelease: AppWebRelease | null): void {
@@ -228,6 +235,7 @@ function renderBridgeVersion(probe: BridgeProbe, release: BridgeRelease | null, 
 function renderAccess(access: BrowserAccess): void {
   accountActions.replaceChildren();
   accountLabel.textContent = access.accountLabel;
+  required("subscribe").classList.toggle("hidden", access.enhanced || access.state === "pending");
   authorizationCode.classList.toggle("hidden", access.state !== "pending");
   if (access.state === "pending") {
     accountDescription.textContent = "在 CheemsPay 页面确认本次浏览器授权";
@@ -240,9 +248,10 @@ function renderAccess(access: BrowserAccess): void {
     return;
   }
   if (access.state === "authorized") {
-    accountDescription.textContent = access.offline
-      ? `${access.enhanced ? "Enhanced" : "公共版本"} 本地授权可用；联网后自动刷新 14 天期限`
-      : access.enhanced ? "Enhanced 已授权，本地有效期 14 天" : "未订阅 Enhanced，可使用免费版";
+    accountDescription.textContent = access.enhanced
+      ? `超级爆弹版 · ${access.offline ? "离线授权" : "已授权"}` + (access.localValidUntil
+        ? ` · 本机授权至 ${new Date(access.localValidUntil).toLocaleDateString("zh-CN")}` : "")
+      : "当前使用免费版";
     accountActions.append(linkButton("管理账户", new URL("/account", cheemsPayBase), "secondary"));
     accountActions.append(actionButton("退出授权", "text-button", () => {
       accessClient.clearAuthorization();
@@ -251,68 +260,53 @@ function renderAccess(access: BrowserAccess): void {
     return;
   }
   if (access.state === "signed_out") {
-    accountLabel.textContent = "未登录";
-    accountDescription.textContent = "登录可验证 Enhanced 订阅";
+    accountLabel.textContent = "CheemsPay";
+    accountDescription.textContent = "免费版无需登录，订阅用户登录后可使用超级爆弹版。";
     accountActions.append(actionButton("登录 CheemsPay", "secondary", () => beginAccess()));
     return;
   }
-  accountDescription.textContent = "不影响 Lite / Standard；可稍后重试 Enhanced 鉴权";
+  accountDescription.textContent = "账户服务暂不可用，仍可使用轻量版和标准版。";
   accountActions.append(actionButton("重试账户状态", "secondary", () => refresh()));
 }
 
 function renderChannels(state: LauncherViewState): void {
-  const channels: readonly Channel[] = ["Lite", "Standard", "Enhanced"];
-  channelGrid.replaceChildren(...channels.map((channel) => channelCard(channel, state)));
-}
+  const connected = state.bridge.state === "connected";
+  const { access } = state;
+  required("edition-title").textContent = connected ? "选择版本" : "版本一览";
+  let preferred: Channel = access.enhanced ? "Enhanced" : "Standard";
+  try {
+    const saved = localStorage.getItem(preferenceKey);
+    if (saved === "Lite" || saved === "Standard" || (saved === "Enhanced" && access.enhanced)) preferred = saved;
+  } catch { /* Storage is optional. */ }
+  quickLaunch.classList.toggle("hidden", !connected);
+  if (connected) {
+    quickLaunch.href = appWebURL(preferred).href;
+    quickLaunch.textContent = `启动${displayChannel(preferred)}`;
+  } else quickLaunch.removeAttribute("href");
 
-function channelCard(channel: Channel, state: LauncherViewState): HTMLElement {
-  const enhancedAllowed = channel !== "Enhanced" || state.access.enhanced;
-  const ready = state.bridge.state === "connected" && enhancedAllowed;
-  const card = document.createElement("article");
-  card.className = `channel-card ${channel.toLowerCase()}${ready ? "" : " locked"}`;
-  const top = document.createElement("div");
-  top.className = "channel-top";
-  const identity = document.createElement("div");
-  const eyebrow = document.createElement("p");
-  eyebrow.className = "eyebrow";
-  eyebrow.textContent = channel.toUpperCase();
-  const title = document.createElement("h3");
-  title.textContent = displayChannel(channel);
-  identity.append(eyebrow, title);
-  const badge = document.createElement("span");
-  badge.className = "version-badge";
-  badge.textContent = channel === "Enhanced" ? "订阅" : "免费";
-  top.append(identity, badge);
-  const description = document.createElement("p");
-  description.className = "channel-description";
-  description.textContent = channelDescription(channel);
-  const features = document.createElement("ul");
-  features.className = "channel-features";
-  features.replaceChildren(...channelFeatures(channel).map((label, index) => {
-    const item = document.createElement("li");
-    item.textContent = label;
-    if (index === 0 && channel !== "Lite") item.className = "channel-includes";
-    return item;
-  }));
-  const bottom = document.createElement("div");
-  bottom.className = "channel-bottom";
-  const actions = document.createElement("div");
-  actions.className = "channel-actions";
-  if (state.bridge.state !== "connected") {
-    const waiting = document.createElement("button");
-    waiting.type = "button";
-    waiting.className = "button secondary";
-    waiting.textContent = "等待 Bridge 连接";
-    waiting.disabled = true;
-    actions.append(waiting);
-  } else if (!enhancedAllowed) {
-    actions.append(actionButton("登录后进入超级爆弹版", "locked-button", () => beginAccess()));
-  } else {
-    actions.append(linkButton(`进入${displayChannel(channel)}`, appWebURL(channel), "primary"));
+  for (const channel of ["Lite", "Standard", "Enhanced"] as const) {
+    const card = required(channel);
+    card.querySelector(".channel-entry")?.remove();
+    const badge = card.querySelector(".badge")!;
+    const locked = channel === "Enhanced" && !access.enhanced;
+    badge.textContent = channel !== "Enhanced" ? "免费" : !locked ? "已授权" : "订阅";
+    if (!connected) continue;
+    if (!locked) {
+      const entry = linkButton(`进入${displayChannel(channel)}`, appWebURL(channel), "channel-entry");
+      entry.addEventListener("click", () => {
+        try { localStorage.setItem(preferenceKey, channel); } catch { /* Storage is optional. */ }
+      });
+      card.append(entry);
+    } else if (access.state === "authorized") {
+      card.append(linkButton("查看超级爆弹版订阅", cheemsPayBase, "channel-entry"));
+    } else if (access.state === "pending") {
+      badge.textContent = "待确认";
+      card.append(actionButton("继续授权", "channel-entry", () => openPendingAuthorization(access)));
+    } else {
+      badge.textContent = access.state === "signed_out" ? "登录授权" : "重试授权";
+      card.append(actionButton(badge.textContent, "channel-entry", access.state === "signed_out" ? beginAccess : refresh));
+    }
   }
-  bottom.append(actions);
-  card.append(top, description, features, bottom);
-  return card;
 }
 
 function bridgeDownloadURL(): URL {
@@ -423,33 +417,6 @@ function displayChannel(channel: Channel): string {
   return "超级爆弹版";
 }
 
-function channelDescription(channel: Channel): string {
-  if (channel === "Lite") return "出击计时";
-  if (channel === "Standard") return "地图与导航";
-  return "战术地图与手机联动";
-}
-
-function channelFeatures(channel: Channel): readonly string[] {
-  if (channel === "Lite") return [
-    "自定义周期",
-    "进度条与手动重置",
-    "周期提示音",
-  ];
-  if (channel === "Standard") return [
-    "包含 Lite",
-    "战区与机场导航",
-    "燃油消耗、续航与返航估算",
-    "起飞检查单与任务告警",
-  ];
-  return [
-    "包含 Standard",
-    "地图坐标、聊天识别与战区倒计时",
-    "机场模块、Y66 与离线高程",
-    "扩展武器解算",
-    "局域网手机配对",
-  ];
-}
-
 function setActivity(message: string, progress: number): void {
   activityMessage.textContent = message;
   activityProgress.style.width = `${Math.max(0, Math.min(1, progress)) * 100}%`;
@@ -470,12 +437,6 @@ function actionButton(label: string, style: string, action: () => void | Promise
   button.textContent = label;
   button.addEventListener("click", () => void action());
   return button;
-}
-
-function statusDot(): HTMLElement {
-  const dot = document.createElement("span");
-  dot.className = "status-dot";
-  return dot;
 }
 
 function labelled(title: string, subtitle: string): HTMLElement {
@@ -534,15 +495,17 @@ function messageOf(error: unknown): string { return error instanceof Error ? err
 async function refreshBridge(showResult: boolean): Promise<BridgeProbe> {
   if (bridgeProbeBusy) return currentState?.bridge ?? { state: "disconnected", message: "Bridge 正在检测" };
   bridgeProbeBusy = true;
-  connectBridge.disabled = true;
-  connectBridge.textContent = "检测中…";
+  if (showResult) {
+    connectBridge.disabled = true;
+    connectBridge.textContent = "检测中…";
+  }
   try {
     await refreshBridgeStatus(showResult);
     const probe = latestBridgeStatus.bridge;
     if (currentState) {
       render({ ...currentState, ...latestBridgeStatus });
     }
-    if (showResult) showToast(probe.state === "connected" ? "Bomana Bridge 已连接" : probe.message);
+    if (showResult && probe.state !== "connected") showToast(probe.message);
     return probe;
   } finally {
     bridgeProbeBusy = false;

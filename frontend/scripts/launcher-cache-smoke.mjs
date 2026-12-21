@@ -49,6 +49,10 @@ try {
   await page.goto(`${server.resolvedUrls.local[0]}launcher/`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.body.dataset.busy !== "true" && document.querySelector("#account-actions button"), null, { timeout: 5000 })
     .catch(error => { throw new Error(`${error.message}; page errors: ${JSON.stringify(errors)}`); });
+  assert.equal(await page.locator(".channel-entry").count(), 0);
+  await page.locator("#compare").click();
+  assert.equal(await page.locator(".channel-card ul:visible").count(), 3);
+  await page.locator("#compare").click();
   await page.evaluate(() => { window.cacheFixture.connected = true; });
   await page.locator("#connect-bridge").click();
   await page.waitForFunction(() => document.querySelector("#connection-step").dataset.connected === "true");
@@ -59,6 +63,9 @@ try {
       new URL(`app/${edition}/`, server.resolvedUrls.local[0]).href,
       `${edition}: missing build override still links from /launcher/ to the real /app/ entry`);
   }
+  assert.match(await page.locator("#quick-launch").getAttribute("href"), /\/Standard\/$/);
+  await page.locator("#Lite a").evaluate(link => link.addEventListener("click", event => event.preventDefault()));
+  await page.locator("#Lite a").click();
 
   // Disconnect/reconnect must update both panels, using the same cache protocol on 1.8.4.
   await page.evaluate(() => { window.cacheFixture.connected = false; });
@@ -71,11 +78,10 @@ try {
 
   // A full refresh starts an older failing cache request; reconnect finishes first.
   await page.evaluate(() => { window.cacheFixture.delayOld = true; });
+  await page.locator(".technical-details summary").click();
   await page.locator("#refresh-catalog").click();
   await page.waitForFunction(() => window.cacheFixture.old !== null);
-  // The busy full-refresh UI blocks pointers; the automatic Bridge recheck
-  // reaches this same handler independently of that page-level busy state.
-  await page.locator("#connect-bridge").evaluate(button => button.click());
+  await page.locator("#connect-bridge").click();
   await page.waitForFunction(() => window.cacheFixture.requests.filter(r => r.path === "/api/v1/cache/status").length >= 4);
   await page.waitForFunction(() => document.querySelector("#connect-bridge").disabled === false);
   await page.evaluate(() => window.cacheFixture.old());
@@ -95,6 +101,7 @@ try {
   await page.evaluate(() => localStorage.setItem("cache-fixture-connected", "true"));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector("#mode-badge").textContent === "已就绪");
+  assert.match(await page.locator("#quick-launch").getAttribute("href"), /\/Lite\/$/);
   assert.deepEqual(errors, []);
   console.log("Launcher cache: initial connection, reconnect, stale response and Bridge 1.8.4 protocol 4 passed without downloads");
 } finally { await browser?.close(); await server.close(); }

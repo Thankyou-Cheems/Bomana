@@ -594,6 +594,7 @@
     "frontend/src/launcher/bridge-release.ts",
     "frontend/src/launcher/desktop-download.test.ts",
     "frontend/src/launcher/desktop-download.ts",
+    "frontend/src/launcher/flight.webp",
     "frontend/src/launcher/launcher-auth-popup.test.ts",
     "frontend/src/launcher/launcher-auth-popup.ts",
     "frontend/src/launcher/launcher-client.test.ts",
