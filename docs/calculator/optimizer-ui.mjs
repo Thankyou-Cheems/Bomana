@@ -37,7 +37,9 @@ export function createLoadoutOptimizer(root, {load, apply}) {
   const status = root.querySelector("[data-optimizer-status]");
   const contextNote = root.querySelector("[data-optimizer-context]");
   const output = root.querySelector("[data-optimizer-result]");
-  const explanation = root.querySelector("[data-optimizer-explanation]");
+  const rules = root.parentElement.querySelector(".optimizer-explanation");
+  const explanation = rules.querySelector("[data-optimizer-explanation]");
+  const priorityHelp = rules.querySelector("[data-optimizer-priority-help]");
   const applyButton = root.querySelector("[data-optimizer-apply]");
   const retry = root.querySelector("[data-optimizer-retry]");
   const actions = root.querySelector(".optimizer-actions");
@@ -81,15 +83,15 @@ export function createLoadoutOptimizer(root, {load, apply}) {
     const guidanceControls = [...root.querySelectorAll("[data-optimizer-guidance]")];
     for (const control of guidanceControls) control.checked = control.dataset.optimizerGuidance === guidance;
     root.querySelector(".optimizer-guidance-selection").style.setProperty("--guidance-index", String(guidanceControls.findIndex(control => control.checked)));
-    root.querySelector("[data-optimizer-priority-help]").textContent = filters.simpleLoadout
+    priorityHelp.textContent = filters.simpleLoadout
       ? t("optimizer.uniformHelp", "优先统一投放特性和弹种，允许降低收益；始终保留手动选择。")
       : filters.strictReward ? t("optimizer.strictRewardHelp", "优先收益系数；收益完全相同时再选择更简单的挂载。")
         : balancedHelp;
-    if (scoreMode()) { root.querySelector("[data-optimizer-priority-help]").textContent = mode === "global_sim_score"
+    if (scoreMode()) { priorityHelp.textContent = mode === "global_sim_score"
       ? t("simScore.globalHelp", "比较整架飞机的合法挂载；每次出击只攻击1个满血战区，或1个满血机场模块。机场只用明确非制导弹药；当前手选挂点不固定。假设全部命中、燃烧完成，不计回血和机场摧毁奖励。")
       : t("simScore.objectiveHelp", "严格最大化同一目标剩余 HP、房间 BR 下的全挂载预计分数；已找到的同分候选优先减少投放类型、弹种、多余伤害及质量。收益偏好不降低分数目标。"); return; }
-    if (!filters.simpleLoadout) root.querySelector("[data-optimizer-priority-help]").textContent += " " + t("optimizer.guidancePreference", "在收益范围内优先卫星导航，光电补足伤害；按实际投放枚数比较操作负担。");
-    if (mode === "custom_targets") root.querySelector("[data-optimizer-priority-help]").textContent = t("optimizer.customHelp", "先完成目标数量，再比较实际覆盖数 × 整套挂载收益系数；多余容量不计奖。同收益优先减少冗余伤害、载荷。统一挂载偏好仍生效。") + (!filters.simpleLoadout && !filters.strictReward ? " " + balancedHelp : "");
+    if (!filters.simpleLoadout) priorityHelp.textContent += " " + t("optimizer.guidancePreference", "在收益范围内优先卫星导航，光电补足伤害；按实际投放枚数比较操作负担。");
+    if (mode === "custom_targets") priorityHelp.textContent = t("optimizer.customHelp", "先完成目标数量，再比较实际覆盖数 × 整套挂载收益系数；多余容量不计奖。同收益优先减少冗余伤害、载荷。统一挂载偏好仍生效。") + (!filters.simpleLoadout && !filters.strictReward ? " " + balancedHelp : "");
   }
 
   function render(next, definition) {

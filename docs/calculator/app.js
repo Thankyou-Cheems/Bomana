@@ -15,6 +15,13 @@ import { combinationTotals } from "./custom-loadouts.mjs";
 import { initAirCalculator } from "./air-ui.mjs";
 import { renderRewardChart, renderConversionChart, renderAirportRepairChart, renderAirportBars } from "./charts.mjs";
 
+const filterToggle = document.querySelector(".filter-toggle");
+const filters = document.querySelector("#recommendationFilters");
+filterToggle.addEventListener("click", () => {
+  filters.hidden = !filters.hidden;
+  filterToggle.setAttribute("aria-expanded", String(!filters.hidden));
+});
+
 const catalogUrl = "/api/v1/calculator/index.json";
 const weaponsUrl = "/api/v1/calculator/weapons.json";
 const aircraftUrl = "/api/v1/calculator/aircraft.json";
@@ -24,7 +31,15 @@ const defaultBr = "14.7";
 
 const directory = document.querySelector(".tool-directory");
 const directoryToggle = document.querySelector("#toolDirectoryToggle");
-const directoryLinks = [...directory.querySelectorAll("a")];
+const directoryLinks = [...directory.querySelectorAll(".tool-nav a")];
+const resultsLink = directory.querySelector(".results-link");
+const [toResults, toSetup] = resultsLink.querySelectorAll("span");
+new IntersectionObserver(([entry]) => {
+  const pastForm = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+  resultsLink.setAttribute("href", pastForm ? "#calcForm" : "#loadoutSection");
+  toResults.hidden = pastForm;
+  toSetup.hidden = !pastForm;
+}, { rootMargin: "-56px 0px 0px" }).observe(document.querySelector("#calcForm"));
 const closeDirectory = () => directoryToggle.setAttribute("aria-expanded", "false");
 directoryToggle.addEventListener("click", () => directoryToggle.setAttribute("aria-expanded", String(directoryToggle.getAttribute("aria-expanded") !== "true")));
 directory.addEventListener("click", event => {
@@ -37,7 +52,7 @@ directory.addEventListener("click", event => {
 document.addEventListener("click", event => { if (!directory.contains(event.target)) closeDirectory(); });
 directory.addEventListener("keydown", event => { if (event.key === "Escape") { closeDirectory(); directoryToggle.focus(); } });
 const markDirectoryLocation = () => {
-  const location = window.location.hash || "#calcForm";
+  const location = window.location.hash === "#loadoutSection" ? "#calcForm" : window.location.hash || "#calcForm";
   for (const link of directoryLinks) {
     if (link.hash === location) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
@@ -693,7 +708,7 @@ function resetVehicleSearch() {
 }
 
 function matchingAircraft() {
-  const query = aircraftSearchInput.value.trim();
+  const query = aircraftSearchInput.value.trim().replace(/([a-z])[-‑–](?=\d)/gi, "$1");
   if (onlyCustomAircraft()) {
     if (!query) return aircraftCatalog.filter(item => item.custom);
     customAircraftIndex ??= buildAircraftIndex(aircraftCatalog.filter(item => item.custom));
@@ -833,16 +848,25 @@ const targetSegmentNames = () => ({
   airport_airfield: t("app.airfieldRunway", "机场跑道"), airport_storage: t("app.fuelStorage", "油库"), airport_parking: t("app.parkingArea", "停机区"), airport_dwelling: t("app.livingQuarters", "生活区"),
 });
 
+const targetIcons = {
+  bombing_point_planes: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h5m8 0h5M12 3v5m0 8v5m0-9h.01"/></svg>',
+  bombing_point_heli: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M8 7v10m8-10v10m-8-5h8"/></svg>',
+  airport_airfield: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l3 18H3ZM12 5v3m0 3v3m0 3v2"/></svg>',
+  airport_storage: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h11M5 21V4h9v17M5 10h9m0 3h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V8l-4-4"/></svg>',
+  airport_parking: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4ZM10 17V7h3a3 3 0 0 1 0 6h-3"/></svg>',
+  airport_dwelling: '<svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11l10-8 10 8M5 9v12h14V9m-9 12v-7h4v7"/></svg>',
+};
+
 function renderSegments(select, track) {
   track.replaceChildren();
-  const thumb = document.createElement("span"); thumb.className = "segment-thumb"; thumb.setAttribute("aria-hidden", "true");
-  track.append(thumb); track.style.setProperty("--segments", select.options.length);
+  track.style.setProperty("--segments", select.options.length);
   for (const option of select.options) {
     const button = document.createElement("button"); button.type = "button";
     button.setAttribute("role", "radio"); button.dataset.value = option.value;
     button.setAttribute("aria-label", option.textContent);
     if (select === baseModeSelect) button.title = t(`page.baseModeHint.${option.value}`);
     const [title, detail] = select === brSelect ? option.textContent.split(" · ") : [targetSegmentNames()[option.value] || option.textContent];
+    if (select === targetSelect && targetIcons[option.value]) button.insertAdjacentHTML("beforeend", targetIcons[option.value]);
     button.append(conversionText("span", title));
     if (detail) button.append(conversionText("small", detail));
     track.append(button);
@@ -859,7 +883,6 @@ function revealSegment(button) {
 }
 
 function syncSegments(select, track) {
-  track.style.setProperty("--selected-segment", Math.max(0, select.selectedIndex));
   for (const button of track.querySelectorAll("button")) {
     const active = button.dataset.value === select.value;
     button.setAttribute("aria-checked", String(active)); button.tabIndex = active ? 0 : -1;
@@ -1533,6 +1556,7 @@ aircraftList.addEventListener("click", (event) => {
   kindSelect.value = ""; searchInput.value = "";
   document.querySelector("#calcIndividualWeapons").open = !selectedPresetId;
   aircraftSearchInput.value = aircraft?.name || "";
+  setAircraftListOpen(false);
   renderAircraftSelection();
   renderAircraftList();
   refreshWeapons();
@@ -1691,19 +1715,39 @@ function highlightAircraft(index) {
   option.scrollIntoView({ block: "nearest" });
 }
 
-aircraftSearchInput.addEventListener("input", renderAircraftList);
-aircraftSearchInput.addEventListener("blur", () => highlightAircraft(-1));
+function setAircraftListOpen(open) {
+  aircraftSearchInput.setAttribute("aria-expanded", String(open));
+  aircraftList.hidden = !open;
+  if (!open) highlightAircraft(-1);
+}
+aircraftSearchInput.addEventListener("focus", () => setAircraftListOpen(true));
+aircraftSearchInput.addEventListener("click", () => setAircraftListOpen(true));
+aircraftSearchInput.addEventListener("input", () => {
+  renderAircraftList();
+  setAircraftListOpen(true);
+});
+aircraftList.closest(".aircraft-toolbar").addEventListener("focusout", event => {
+  if (!aircraftList.contains(event.relatedTarget) && event.relatedTarget !== aircraftSearchInput) setAircraftListOpen(false);
+});
 aircraftSearchInput.addEventListener("keydown", event => {
-  if (event.isComposing || event.keyCode === 229 || !visibleAircraft.length) return;
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.key === "Escape" && !aircraftList.hidden) {
+    event.preventDefault();
+    setAircraftListOpen(false);
+    return;
+  }
+  if (!visibleAircraft.length) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") setAircraftListOpen(true);
+  if (aircraftList.hidden) return;
   const last = visibleAircraft.length - 1;
   if (event.key === "ArrowDown") highlightAircraft(Math.min(last, activeAircraft + 1));
   else if (event.key === "ArrowUp") highlightAircraft(activeAircraft < 0 ? last : Math.max(0, activeAircraft - 1));
-  else if (event.key === "Escape" && activeAircraft >= 0) highlightAircraft(-1);
   else if (event.key === "Enter") aircraftList.children[Math.max(activeAircraft, 0)]?.click();
   else return;
   event.preventDefault();
 });
 customOnly.addEventListener("click", () => {
+  setAircraftListOpen(true);
   customOnly.setAttribute("aria-pressed", String(!onlyCustomAircraft()));
   renderAircraftList();
 });

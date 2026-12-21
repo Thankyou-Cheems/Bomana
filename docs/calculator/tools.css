@@ -1,18 +1,15 @@
 @import "./fonts/instruments.css";
-.tool-source { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.tool-source { color: var(--muted); font-size: 14px; line-height: 1.7; }
 @font-face { font-family:"Bomana Flags"; src:url("./fonts/country-flags.ttf") format("truetype"); font-display:swap; unicode-range:U+1F1E6-1F1FF; }
 body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; }
-.tool-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 26px; }
-.tool-nav a { padding: 8px 13px; border: 1px solid #cbdde8; border-radius: 999px; color: #225776; background: #f5faff; font-size: 13px; text-decoration: none; }
-.tool-nav a:hover, .tool-nav a:focus-visible { background: #dfeff9; }
 .tool-panel { margin-top: 32px; padding: clamp(18px, 3vw, 32px); border: 1px solid #cbdde8; border-radius: 22px; background: #ffffffd9; scroll-margin-top: 24px; min-width: 0; }
 /* Keep changing charts/list hover inside their own paint bounds. The aircraft
    search dropdown lives outside these panels and remains free to overflow. */
 .tool-panel, .loadout-scroll, .air-plot { contain: paint; }
 .tool-panel-head h2 { margin: 4px 0 10px; font-size: clamp(21px, 3vw, 27px); color: #193c56; }
-.tool-panel-head > p:last-child, .tool-note { color: var(--muted); line-height: 1.8; font-size: 13px; }
+.tool-panel-head > p:last-child, .tool-note { color: var(--muted); line-height: 1.8; font-size: 14px; }
 .tool-table-scroll { max-height: 480px; overflow: auto; margin: 18px 0; border-radius: 10px; }
-.tool-table { border-collapse: collapse; width: 100%; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.tool-table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .tool-table[hidden] { display: none; }
 .tool-table th, .tool-table td { padding: 12px; border-bottom: 1px solid #e2ebf1; white-space: nowrap; }
 .tool-table th { position: sticky; top: 0; background: #eaf3fa; color: #31566e; font-weight: 600; }
@@ -25,7 +22,7 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .fuel-plan-result { background: #edf5fb; border-radius: 14px; padding: 18px; color: #254962; font-size: 14px; line-height: 1.7; }
 .fuel-plan-result p { margin: 0; }
 .fuel-plan-result dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 14px; }
-.fuel-plan-result dt { color: #537086; font-size: 12px; }
+.fuel-plan-result dt { color: #537086; font-size: 14px; }
 .fuel-plan-result dd { margin: 4px 0 0; font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .fuel-plan-result[data-deficit="true"] { background: #fff1e4; color: #8c440f; }
 .tool-details { padding: 18px 0; border-top: 1px solid #dbe6ee; color: #426176; font-size: 14px; line-height: 1.85; }
@@ -42,23 +39,23 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .conversion-side>.hangar-field { margin-bottom: 12px; }
 .conversion-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .conversion-fields input, .conversion-side select, .conversion-quantity input { width: 100%; box-sizing: border-box; min-width: 0; }
-.conversion-use { border: 1px solid #b8cfde; border-radius: 8px; padding: 9px 12px; color: #225776; background: #fff; font: inherit; font-size: 12px; cursor: pointer; margin-bottom: 12px; }
+.conversion-use { border: 1px solid #b8cfde; border-radius: 8px; padding: 9px 12px; color: #225776; background: #fff; font: inherit; font-size: 14px; cursor: pointer; margin-bottom: 12px; }
 .conversion-use:hover { background: #e2f0f9; }
-.conversion-source { color: #547084; font-size: 12px; line-height: 1.8; margin-bottom: 0; overflow-wrap: anywhere; }
+.conversion-source { color: #547084; font-size: 14px; line-height: 1.8; margin-bottom: 0; overflow-wrap: anywhere; }
 .conversion-quantity { display: flex; align-items: end; flex-wrap: wrap; gap: 18px; margin: 20px 0; }
 .conversion-quantity .hangar-field { max-width: 200px; }
-.conversion-quantity p { color: #547084; font-size: 12px; line-height: 1.8; flex: 1; min-width: 180px; }
+.conversion-quantity p { color: #547084; font-size: 14px; line-height: 1.8; flex: 1; min-width: 180px; }
 .conversion-result { background: #edf5fb; border-radius: 14px; padding: 20px; margin-top: 20px; color: #244e69; }
 .conversion-result h3 { margin: 0 0 14px; font-size: 19px; }
 .conversion-result strong { color: #126b8a; }
 .conversion-formulas { display: grid; gap: 9px; margin: 16px 0; }
 .conversion-formulas p { margin: 0; border-left: 3px solid #a3cadc; padding: 8px 12px; background: #ffffffb3; line-height: 1.8; overflow-wrap: anywhere; }
 .conversion-formulas code { font: 14px/1.8 Consolas, "Microsoft YaHei", monospace; white-space: normal; }
-.conversion-damage { padding-top: 16px; color: #49657a; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+.conversion-damage { padding-top: 16px; color: #49657a; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 .reward-result { padding: 20px; border-radius: 14px; background: #edf5fb; color: #254962; line-height: 1.8; overflow-wrap: anywhere; }
 .reward-result h3 { margin: 0 0 16px; font-size: 19px; }
 .reward-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px; margin: 0; }
-.reward-stats dt { font-size: 12px; color: #537086; }
+.reward-stats dt { font-size: 14px; color: #537086; }
 .reward-stats dd { margin: 5px 0 0; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .tool-panel [hidden] { display: none !important; }
 .reward-workspace { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 48px); margin-top: 26px; }
@@ -72,32 +69,32 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .simple-picker .hangar-field { gap: 8px; }
 .simple-picker :focus-visible, .score-control input:focus-visible, .quantity-stepper :focus-visible { outline: 2px solid #337da4; outline-offset: 2px; }
 .score-control { margin-top: 24px; color: #31556e; }
-.score-control > label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 13px; font-weight: 650; }
-.score-control small { font-size: 12px; font-weight: 400; line-height: 1.8; color: #607c90; }
+.score-control > label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 14px; font-weight: 650; }
+.score-control small { font-size: 14px; font-weight: 400; line-height: 1.8; color: #607c90; }
 .score-value { display: flex; gap: 8px; align-items: baseline; margin: 10px 0 2px; }
 .score-value input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #195476; font-family: inherit; font-size: 40px; line-height: 1.4; font-weight: 700; font-variant-numeric: tabular-nums; }
-.score-value span { font-size: 13px; }
+.score-value span { font-size: 14px; }
 #rewardScoreSlider { width: 100%; margin: 10px 0; height: 24px; accent-color: #337fa0; cursor: pointer; }
 .score-presets { display: flex; gap: 5px; margin-bottom: 10px; }
-.score-presets button { flex: 1; min-width: 0; min-height: 34px; padding: 5px 2px; border: 1px solid #cadce7; border-radius: 6px; color: #476d85; background: #fff; cursor: pointer; font: inherit; font-size: 12px; }
+.score-presets button { flex: 1; min-width: 0; min-height: 34px; padding: 5px 2px; border: 1px solid #cadce7; border-radius: 6px; color: #476d85; background: #fff; cursor: pointer; font: inherit; font-size: 14px; }
 .score-presets button[aria-pressed=true] { color: #fff; border-color: #337fa0; background: #337fa0; }
-.reward-controls .tool-details { font-size: 12px; padding-bottom: 0; }
+.reward-controls .tool-details { font-size: 14px; padding-bottom: 0; }
 .reward-controls .tool-details > .hangar-field, .reward-controls details details { margin-top: 18px; }
 .simple-check { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; line-height: 1.6; }
 .simple-check input { width: 17px; height: 17px; accent-color: #337fa0; }
-.reference-pill { display: inline-block; margin: 0 0 12px; padding: 5px 10px; border-radius: 6px; color: #806234; background: #fbf1df; font-size: 12px; line-height: 1.6; }
-.reward-context { margin: 0 0 12px; font-size: 13px; color: #54748a; }
+.reference-pill { display: inline-block; margin: 0 0 12px; padding: 5px 10px; border-radius: 6px; color: #806234; background: #fbf1df; font-size: 14px; line-height: 1.6; }
+.reward-context { margin: 0 0 12px; font-size: 14px; color: #54748a; }
 .reward-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .reward-stats dd { color: #1d6a8c; font-size: clamp(22px, 3vw, 32px); line-height: 1.4; }
 .reward-stats > div:nth-child(2) dd { color: #967136; }
-.reward-total { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid #d3e3ed; font-size: 13px; }
-.reward-result > .tool-note { margin: 8px 0 0; font-size: 12px; line-height: 1.7; }
+.reward-total { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid #d3e3ed; font-size: 14px; }
+.reward-result > .tool-note { margin: 8px 0 0; font-size: 14px; line-height: 1.7; }
 .chart-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px; margin-top: 22px; }
 .chart-heading h3 { margin: 0; color: #31566e; font-size: 15px; }
-.chart-heading > span { color: #688294; font-size: 12px; }
+.chart-heading > span { color: #688294; font-size: 14px; }
 .reward-chart { width: 100%; min-width: 0; margin: 12px 0 0; border-radius: 12px; background: #f6f9fc; }
 .reward-chart svg, .conversion-chart svg { display: block; width: 100%; }
-.reward-chart text, .conversion-chart text { fill: #4d6b80; font: 12px sans-serif; font-variant-numeric: tabular-nums; }
+.reward-chart text, .conversion-chart text { fill: #4d6b80; font: 14px sans-serif; font-variant-numeric: tabular-nums; }
 .chart-grid { stroke: #d5e2eb; stroke-width: 1; }
 .chart-unknown { fill: #e9eef3; }
 .chart-immediate-area { fill: #448faf; fill-opacity: .14; }
@@ -108,14 +105,14 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .chart-current-line { stroke: #5b788c; stroke-dasharray: 3 4; }
 .chart-current { fill: #226d90; stroke: white; stroke-width: 2.5; }
 .chart-current-landing { fill: #a17b35; stroke: white; stroke-width: 2; }
-.chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; padding: 0 8px 12px; color: #5b7589; font-size: 11px; }
+.chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; padding: 0 8px 12px; color: #5b7589; font-size: 14px; }
 .chart-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; background: #448faf; }
 .chart-legend .legend-landing::before { background: #d4b16d; }
 .chart-legend .legend-unknown::before { background: #d6dfe8; }
 .chart-legend .legend-surplus::before { background: repeating-linear-gradient(45deg, #e8cfa1 0 2px, #997131 2px 3px); }
-.chart-empty { display: flex; align-items: center; justify-content: center; min-height: 180px; margin: 0; padding: 22px; color: #647d91; font-size: 13px; line-height: 1.8; text-align: center; }
+.chart-empty { display: flex; align-items: center; justify-content: center; min-height: 180px; margin: 0; padding: 22px; color: #647d91; font-size: 14px; line-height: 1.8; text-align: center; }
 .conversion-side .simple-picker { margin-top: 4px; }
-.charge-custom { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dce7ee; color: #53758b; font-size: 12px; line-height: 1.8; }
+.charge-custom { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dce7ee; color: #53758b; font-size: 14px; line-height: 1.8; }
 .charge-custom summary { cursor: pointer; }
 .charge-custom > .hangar-field, .charge-custom > .conversion-fields, .charge-custom > button { margin-top: 14px; }
 .quantity-stepper { display: flex; border: 1px solid #b7cede; border-radius: 8px; overflow: hidden; }
@@ -123,17 +120,17 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .quantity-stepper input::-webkit-inner-spin-button { appearance: none; }
 .quantity-stepper button { min-width: 44px; min-height: 44px; border: 0; color: #225776; background: #edf5fb; cursor: pointer; font: inherit; font-size: 20px; }
 .quantity-stepper button:disabled { opacity: .35; cursor: default; }
-.conversion-quantity .conversion-use { min-height: 44px; margin: 0; font-size: 13px; }
+.conversion-quantity .conversion-use { min-height: 44px; margin: 0; font-size: 14px; }
 .conversion-headline { margin: 0 0 8px; font-size: 17px; }
 .conversion-headline strong { display: inline-block; font-size: 30px; }
-.conversion-equation { margin: 0 0 14px; font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.conversion-equation { margin: 0 0 14px; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .conversion-chart { max-width: 650px; margin: 10px auto 0; }
 .chart-bar-track { fill: #dce9f1; }
 .chart-bar-a { fill: #448faf; }
 .chart-bar-b { fill: #b28a43; }
-.conversion-surplus { margin: 0; color: #82652f; font-size: 13px; text-align: center; }
+.conversion-surplus { margin: 0; color: #82652f; font-size: 14px; text-align: center; }
 .conversion-quick-formula { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #d2e3ed; text-align: center; overflow-wrap: anywhere; }
-.conversion-quick-formula code { font: 13px/1.8 Consolas, "Microsoft YaHei", monospace; }
+.conversion-quick-formula code { font: 14px/1.8 Consolas, "Microsoft YaHei", monospace; }
 #rewardsForm select { width: 100%; min-width: 0; }
 #rewardsForm input:disabled { opacity: .6; }
 @media (max-width: 900px) {
@@ -164,9 +161,9 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .repair-result { padding: 16px; border-radius: 12px; background: #edf5fb; color: #244e69; line-height: 1.8; }
 .repair-open-end { fill: #fff; stroke: #177ca2; stroke-width: 2; }
 .airport-palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 12px; }
-.airport-palette > span { display: flex; flex-direction: column; gap: 8px; text-align: center; font-size: 12px; color: #244e69; }
+.airport-palette > span { display: flex; flex-direction: column; gap: 8px; text-align: center; font-size: 14px; color: #244e69; }
 .airport-palette i { display: block; height: 8px; border: 1px solid #8395a0; border-radius: 2px; }
-.airport-palette > span > span { white-space: nowrap; font-size: 11px; }
+.airport-palette > span > span { white-space: nowrap; font-size: 14px; }
 .airport-reference { max-width: 370px; margin: 12px auto; background: #edf5fb; border-radius: 12px; color: #244e69; }
 .airport-reference svg { display: block; width: 100%; }
 .airport-reference text { font: 14px system-ui, sans-serif; fill: #244e69; }
@@ -190,31 +187,31 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .air-controls .conversion-fields { margin-top: 16px; gap: 14px; }
 .air-controls select { width: 100%; }
 .air-presets { display: flex; gap: 6px; margin: 14px 0; }
-.air-presets button, .air-scrub button { border: 1px solid #bbd1df; border-radius: 7px; background: white; color: #315c75; padding: 8px 10px; min-height: 38px; cursor: pointer; font: inherit; font-size: 12px; }
+.air-presets button, .air-scrub button { border: 1px solid #bbd1df; border-radius: 7px; background: white; color: #315c75; padding: 8px 10px; min-height: 38px; cursor: pointer; font: inherit; font-size: 14px; }
 .air-presets button { flex: 1; padding: 6px 2px; }
-.air-slider { margin: 22px 0 16px; color: #31566e; font-size: 12px; }
+.air-slider { margin: 22px 0 16px; color: #31566e; font-size: 14px; }
 .air-slider label, .air-slider > div { display: flex; justify-content: space-between; gap: 5px; }
 .air-slider input { width: 100%; height: 28px; margin: 8px 0 2px; accent-color: #2c85ad; cursor: pointer; }
 .air-slider output { font-weight: 700; color: #176e95; }
 .air-visuals { min-width: 0; }
-.air-model-label { margin: 0 0 12px; font-size: 12px; color: #826133; }
+.air-model-label { margin: 0 0 12px; font-size: 14px; color: #826133; }
 .air-result { padding: 18px; border-radius: 14px; background: #eaf3fa; color: #234e69; }
 .air-result dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.air-result dt { font-size: 11px; color: #58758a; }
+.air-result dt { font-size: 14px; color: #58758a; }
 .air-result dd { margin: 8px 0 0; font-size: clamp(18px, 2.4vw, 28px); font-weight: 700; font-variant-numeric: tabular-nums; }
-.air-result > .tool-note { margin-bottom: 0; font-size: 11px; }
+.air-result > .tool-note { margin-bottom: 0; font-size: 14px; }
 .air-compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
 .air-compare button { display: grid; gap: 7px; min-width: 0; border: 1px solid #d3e2ec; border-radius: 10px; background: #fff; color: #416278; padding: 12px 5px; text-align: center; cursor: pointer; font: inherit; }
 .air-compare button[aria-pressed=true] { border-color: #347fa2; box-shadow: inset 0 0 0 1px #347fa2; background: #f1f8fc; color: #1d688b; }
-.air-compare button span { font-size: 12px; }
+.air-compare button span { font-size: 14px; }
 .air-compare button strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.air-compare button small { color: #688194; font-size: 10px; }
+.air-compare button small { color: #688194; font-size: 14px; }
 .air-plot { border: 1px solid #dce8f0; background: #f6fafc; border-radius: 12px; overflow: hidden; }
-.air-plot-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; color: #688194; font-size: 11px; margin: 0 0 8px; }
+.air-plot-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; color: #688194; font-size: 14px; margin: 0 0 8px; }
 .air-plot-legend span:first-child { color: #2d89b4; }
 .air-plot-legend span:nth-child(2) { color: #b94858; }
 .air-plot svg { display: block; width: 100%; }
-.air-plot-label { fill: #648097; font: 11px system-ui, sans-serif; }
+.air-plot-label { fill: #648097; font: 14px system-ui, sans-serif; }
 .air-plot-grid { stroke: #dce7ee; stroke-width: 1; }
 .air-target-path, .air-missile-path { fill: none; stroke-width: 2; stroke-linecap: round; }
 .air-target-path { stroke: #2d89b4; }
@@ -225,54 +222,49 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .air-scale { fill: none; stroke: #93a8b8; stroke-width: 1; }
 .air-scrub { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
 .air-scrub input { flex: 1; min-width: 0; accent-color: #2d89b4; }
-.air-scrub output { color: #55778d; font-size: 12px; min-width: 42px; font-variant-numeric: tabular-nums; }
-.air-advice, .air-recovery { font-size: 12px; line-height: 1.85; color: #54758c; }
+.air-scrub output { color: #55778d; font-size: 14px; min-width: 42px; font-variant-numeric: tabular-nums; }
+.air-advice, .air-recovery { font-size: 14px; line-height: 1.85; color: #54758c; }
 .air-recovery:not(:empty) { border-left: 3px solid #c1d6e4; padding-left: 12px; }
 .air-recovery p { margin: 6px 0; }
 .air-parameters dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 14px 0; }
-.air-parameters dt { font-size: 12px; color: #637b8c; }
+.air-parameters dt { font-size: 14px; color: #637b8c; }
 .air-parameters dd { margin: 5px 0 0; color: #315a73; font-variant-numeric: tabular-nums; }
 .air-combat button:focus-visible, .air-combat input:focus-visible { outline: 2px solid #337da4; outline-offset: 3px; }
 @media (max-width: 900px) { .air-workspace { grid-template-columns: 1fr; } .air-parameters dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .air-controls { padding: 14px; } .air-result { padding: 14px; } .air-result dl { gap: 6px; } .air-result dd { font-size: 18px; } .air-compare { gap: 5px; } .air-compare button span { font-size: 11px; } .air-plot-label { font-size: 24px; } }
-.aircraft-toolbar { margin-bottom: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
-.aircraft-toolbar .hangar-picker-head { grid-column: 1 / -1; }
-.aircraft-toolbar .hangar-selection { margin: 0; }
-.aircraft-toolbar .hangar-aircraft-list { grid-column: 1 / -1; margin-top: 10px; }
-.aircraft-toolbar .hangar-aircraft-list:has(.hangar-weapon-empty) { display: none; }
+@media (max-width: 480px) { .air-controls { padding: 14px; } .air-result { padding: 14px; } .air-result dl { gap: 6px; } .air-result dd { font-size: 18px; } .air-compare { gap: 5px; } .air-compare button span { font-size: 14px; } .air-plot-label { font-size: 24px; } }
 .loadout-workspace { display:block; padding:10px 12px; border:1px solid #c4d8e4; border-radius:10px; background:#f8fcff; min-width:0; }
 .loadout-workspace .hangar-picker, .loadout-workspace .hangar-hud, .loadout-workspace .optimizer-panel { min-width:0; padding:5px 0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .loadout-workspace .hangar-hud { position:static; display:block; min-height:0; padding-top:0; }
 .loadout-summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; }
 .loadout-summary .hangar-result-grid { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; min-width:0; }
 .loadout-summary .hangar-result-primary, .loadout-summary .hangar-sorties { display:flex; align-items:baseline; gap:6px; min-height:0; padding:0; border:0; border-radius:0; background:none; }
-.loadout-summary .hangar-result-primary span, .loadout-summary .hangar-sorties span { margin:0; font-size:12px; letter-spacing:0; }
+.loadout-summary .hangar-result-primary span, .loadout-summary .hangar-sorties span { margin:0; font-size:14px; letter-spacing:0; }
 .loadout-summary #calcPresetDetail { order:2; flex-basis:100%; min-width:0; overflow-x:auto; border:1px solid #78b4cf; border-radius:6px; background:#e6f3fb; }
 .loadout-summary #calcPresetDetail[hidden] { display:none; }
 .loadout-summary .hangar-kicker { display:none; }
-.loadout-analysis dl > div { display:flex; align-items:baseline; gap:6px; font-size:11px; }
+.loadout-analysis dl > div { display:flex; align-items:baseline; gap:6px; font-size:14px; }
 .loadout-summary dd { margin:0; }
-.loadout-summary #calcPresetNote { margin:0; font-size:10px; }
-.loadout-workspace .hangar-fire { margin:4px 0 0; font-size:11px; }
+.loadout-summary #calcPresetNote { margin:0; font-size:14px; }
+.loadout-workspace .hangar-fire { margin:4px 0 0; font-size:14px; }
 .loadout-workspace .hangar-fire:empty { display:none; }
-.loadout-workspace .hangar-hint { margin:3px 0 0; padding:0; background:none; font-size:11px; }
-.loadout-workspace .hangar-hud-context { margin:0 0 6px; font-size:10px; letter-spacing:0; }
-.loadout-workspace #calcPresetTitle { margin:0; font-size:12px; max-width:100%; }
+.loadout-workspace .hangar-hint { margin:3px 0 0; padding:0; background:none; font-size:14px; }
+.loadout-workspace .hangar-hud-context { margin:0 0 6px; font-size:14px; letter-spacing:0; }
+.loadout-workspace #calcPresetTitle { margin:0; font-size:14px; max-width:100%; }
 .loadout-workspace .optimizer-panel { border-top:1px solid #d4e1e9; border-bottom:1px solid #d4e1e9; margin:4px 0 6px; }
 .loadout-workspace .calculator-pickers { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; }
 .loadout-workspace .calculator-pickers > .hangar-picker { display:contents; }
 .loadout-workspace .hangar-picker-head { margin-bottom:6px; gap:8px; }
-.loadout-workspace .hangar-picker-head h2 { font-size:12px; }
+.loadout-workspace .hangar-picker-head h2 { font-size:14px; }
 .loadout-workspace .hangar-selection { margin:0; }
 .loadout-workspace .hangar-aircraft-list { display:none; }
 .loadout-workspace .aircraft-toolbar:focus-within .hangar-aircraft-list:not(:has(.hangar-weapon-empty)) { display:grid; position:absolute; top:38px; left:0; z-index:4; width:min(640px,100%); max-height:min(360px,55vh); margin:0; padding:6px; border:1px solid #afc8d7; border-radius:7px; background:#f8fcff; box-shadow:0 6px 18px #284a6826; }
-.loadout-workspace .hangar-search input, .loadout-workspace .hangar-field select { min-height:34px; padding:6px 10px; border-radius:7px; font-size:12px; }
-.native-presets h2 { margin:0; font-size:12px; }
+.loadout-workspace .hangar-search input, .loadout-workspace .hangar-field select { min-height:34px; padding:6px 10px; border-radius:7px; font-size:14px; }
+.native-presets h2 { margin:0; font-size:14px; }
 .native-presets .loadout-scroll { max-height:440px; margin-top:6px; }
-#calcTargetThreshold { font-size:11px; letter-spacing:0; }
+#calcTargetThreshold { font-size:14px; letter-spacing:0; }
 .loadout-scroll { margin-top: 16px; overflow: auto; max-height: 440px; border: 1px solid #b7d0dd; border-radius: 10px; background: #e5f0f6; scrollbar-color: #9cbacb #e5f0f6; }
 .loadout-table-head, .loadout-row { display: grid; grid-template-columns: 200px minmax(390px, 1fr); width: 100%; min-width: 590px; }
-.loadout-table-head { position: sticky; top: 0; z-index: 2; background: #d6e7f0; color: #426a80; font-size: 10px; }
+.loadout-table-head { position: sticky; top: 0; z-index: 2; background: #d6e7f0; color: #426a80; font-size: 14px; }
 .loadout-table-head .loadout-row-name { padding: 8px 12px; }
 .loadout-row { border: 0; border-bottom: 1px solid #c4d8e4; padding: 0; text-align: left; color: #254a60; background: #edf5fa; font: inherit; cursor: pointer; }
 .loadout-row:last-child { border-bottom: 0; }
@@ -280,8 +272,8 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .loadout-row[aria-selected=true] { background: #fff0b6; box-shadow: inset 4px 0 #d8a820; }
 .loadout-row:focus-visible { position: relative; outline: 3px solid #2288cc; outline-offset: -3px; z-index: 1; }
 .loadout-row-name { display: flex; flex-direction: column; justify-content: center; position: sticky; left: 0; z-index: 1; padding: 12px; background: inherit; border-right: 1px solid #bfd4df; }
-.loadout-row-name strong { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.loadout-row-name small { color: #57768a; font-size: 10px; }
+.loadout-row-name strong { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.loadout-row-name small { color: #57768a; font-size: 14px; }
 .loadout-cells { display: grid; grid-template-columns: repeat(var(--tier-count), minmax(0, 1fr)); }
 .loadout-cell { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #cbdde7; background: rgba(68, 132, 166, .035); }
 .loadout-ruler > span { padding: 8px 0; text-align: center; border-right: 1px solid #bfd4df; }
@@ -292,10 +284,10 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .combination-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 560px) { .combination-row { grid-template-columns: minmax(0, 1fr) 70px; } .combination-row .hangar-clear { grid-column: 1 / -1; justify-self: end; } }
 .loadout-individual { margin-top: 16px; }
-.loadout-individual > summary { color: #376d89; font-size: 12px; cursor: pointer; padding: 7px 0; }
-.loadout-empty { padding: 24px; font-size: 13px; color: #5c7c8f; }
+.loadout-individual > summary { color: #376d89; font-size: 14px; cursor: pointer; padding: 7px 0; }
+.loadout-empty { padding: 24px; font-size: 14px; color: #5c7c8f; }
 #calcPresetTitle { margin: 0 0 16px; font-size: 19px; line-height: 1.4; }
-.preset-stats { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 12px; }
+.preset-stats { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 14px; }
 .preset-stats dt { color: #638091; }
 .preset-stats dd { margin: 0; font-weight: 800; color: #285d7c; text-align: right; }
 #calcPresetDetail { margin-top:14px; padding:14px 0; border-top:1px solid #c4d8e4; border-bottom:1px solid #c4d8e4; }
@@ -313,12 +305,12 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .loadout-workspace .hangar-picker { padding:8px 0; }
   .loadout-table-head, .loadout-row { grid-template-columns: 140px minmax(390px, 1fr); min-width: 530px; }
   .loadout-row-name { padding: 10px 8px; }
-  .loadout-row-name strong { font-size: 11px; }
+  .loadout-row-name strong { font-size: 14px; }
 }
 .custom-editor { margin-top:14px; border-top:1px solid #c4d8e4; padding:12px 0 0; }
 .custom-editor [hidden] { display:none !important; }
-.custom-editor-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:11px; color:#698497; }
-.custom-launch { display:inline-flex; align-items:center; gap:9px; padding:8px 12px; border:1px solid #bdcfdd; border-radius:9px; background:#eaf3f9; color:#295d7c; font:inherit; font-size:12px; font-weight:700; line-height:1.4; white-space:nowrap; cursor:pointer; }
+.custom-editor-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:14px; color:#698497; }
+.custom-launch { display:inline-flex; align-items:center; gap:9px; padding:8px 12px; border:1px solid #bdcfdd; border-radius:9px; background:#eaf3f9; color:#295d7c; font:inherit; font-size:14px; font-weight:700; line-height:1.4; white-space:nowrap; cursor:pointer; }
 .custom-launch:hover { background:#dfedf6; }
 .custom-launch[aria-expanded=true] { background:#fff0b8; border-color:#dec16b; color:#72571c; }
 .custom-launch-symbol { display:grid; place-items:center; flex:none; width:21px; height:21px; border-radius:5px; background:#fff9; }
@@ -328,62 +320,62 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 [data-custom-status][data-valid=true] { color:#42796a; }
 [data-custom-status][data-valid=false] { color:#9d5e29; }
 .custom-editor [data-custom-body] { margin-top:12px; padding:12px; border:1px solid #c6dbe7; border-radius:12px; background:#eef6fb; }
-.custom-rack-heading { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:10px; font-size:10px; color:#6d899b; }
-.custom-rack-heading strong { color:#335f79; font-size:12px; }
-.custom-text-button { margin-left:auto; border:0; background:none; padding:4px 0 4px 8px; font:inherit; font-size:11px; color:#397696; cursor:pointer; }
+.custom-rack-heading { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:10px; font-size:14px; color:#6d899b; }
+.custom-rack-heading strong { color:#335f79; font-size:14px; }
+.custom-text-button { margin-left:auto; border:0; background:none; padding:4px 0 4px 8px; font:inherit; font-size:14px; color:#397696; cursor:pointer; }
 .custom-slots { display:grid; grid-template-columns:repeat(var(--custom-columns),minmax(54px,1fr)); overflow-x:auto; gap:3px; padding:3px 2px 9px; scrollbar-width:thin; scrollbar-color:#9dbccd #e5f0f6; }
 .custom-slot { display:grid; grid-template-rows:16px 42px 23px; justify-items:center; min-width:0; padding:5px 2px; border:1px solid #bcd3e1; border-radius:5px; background:#f7fbfe; color:#537990; font:inherit; cursor:pointer; }
 .custom-slot:hover { background:#e1f0f9; border-color:#699fbf; }
 .custom-slot[data-filled=true] { background:#fff3ca; border-color:#dbbe6e; }
 .custom-slot[data-center=true] .custom-slot-number { border-bottom:2px solid #9bb9cd; }
 .custom-slot:disabled { cursor:default; opacity:.5; background:#e4edf3; border-style:dashed; }
-.custom-slot-number { font-size:10px; width:20px; line-height:14px; font-variant-numeric:tabular-nums; }
+.custom-slot-number { font-size:14px; width:24px; line-height:19px; font-variant-numeric:tabular-nums; }
 .custom-slot-icon { display:flex; align-items:center; justify-content:center; min-width:0; width:100%; overflow:hidden; }
 .custom-slot-icon .ordnance-icon { width:42px; min-width:0; height:42px; flex:0 1 auto; }
 .custom-slot-empty { font-size:24px; font-weight:300; color:#8aa9bb; }
-.custom-slot-caption { align-self:center; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; max-width:100%; font-size:9px; line-height:11px; }
+.custom-slot-caption { align-self:center; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; max-width:100%; font-size:14px; line-height:1.35; }
 .custom-mass { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:5px 0 10px; gap:8px; }
 .custom-mass > div { border-left:2px solid #c7dce7; padding-left:7px; min-width:0; }
-.custom-mass dt { color:#6b899d; font-size:10px; }
-.custom-mass dd { margin:3px 0 0; color:#315e79; font-size:11px; font-weight:650; overflow-wrap:anywhere; }
-.custom-errors { color:#a3642c; font-size:11px; padding-left:17px; margin:8px 0; line-height:1.5; }
+.custom-mass dt { color:#6b899d; font-size:14px; }
+.custom-mass dd { margin:3px 0 0; color:#315e79; font-size:14px; font-weight:650; overflow-wrap:anywhere; }
+.custom-errors { color:#a3642c; font-size:14px; padding-left:17px; margin:8px 0; line-height:1.5; }
 .custom-errors:empty { display:none; }
 .custom-errors li { margin:4px 0; }
-.custom-dependency-button { padding:6px 9px; border:1px solid #d9bd79; border-radius:6px; background:#fff5d6; color:#77571e; font:inherit; font-size:11px; cursor:pointer; }
-.custom-total { margin:10px 0; padding:9px 10px; border-radius:7px; background:#dfedf6; font-size:11px; line-height:1.6; color:#315f7b; }
+.custom-dependency-button { padding:6px 9px; border:1px solid #d9bd79; border-radius:6px; background:#fff5d6; color:#77571e; font:inherit; font-size:14px; cursor:pointer; }
+.custom-total { margin:10px 0; padding:9px 10px; border-radius:7px; background:#dfedf6; font-size:14px; line-height:1.6; color:#315f7b; }
 .custom-save-bar { display:flex; align-items:stretch; gap:7px; }
 .custom-save-bar label { flex:1; min-width:0; }
-.custom-save-bar input { width:100%; min-width:0; min-height:36px; padding:8px 10px; border:1px solid #bdd2df; border-radius:7px; background:#fff; font:inherit; font-size:12px; color:#315f7b; }
-.custom-save-button { flex:none; border:1px solid #dcb74d; border-radius:7px; background:#f8ce56; color:#584412; padding:8px 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.custom-save-bar input { width:100%; min-width:0; min-height:36px; padding:8px 10px; border:1px solid #bdd2df; border-radius:7px; background:#fff; font:inherit; font-size:14px; color:#315f7b; }
+.custom-save-button { flex:none; border:1px solid #dcb74d; border-radius:7px; background:#f8ce56; color:#584412; padding:8px 12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
 .custom-save-button:disabled { background:#e4ecf1; border-color:#cedce5; color:#8a9da9; cursor:not-allowed; }
-.custom-saved, .custom-requirements { margin-top:10px; color:#557a90; font-size:11px; line-height:1.7; }
+.custom-saved, .custom-requirements { margin-top:10px; color:#557a90; font-size:14px; line-height:1.7; }
 .custom-saved > summary, .custom-requirements > summary { cursor:pointer; }
-[data-custom-saved-count] { display:inline-block; padding:0 6px; margin-left:3px; border-radius:5px; background:#dceaf3; font-size:10px; }
+[data-custom-saved-count] { display:inline-block; padding:0 6px; margin-left:3px; border-radius:5px; background:#dceaf3; font-size:14px; }
 [data-custom-notice]:empty { display:none; }
 .custom-saved-row { display:flex; align-items:center; gap:8px; margin:6px 0; }
-.custom-saved-row button:first-child { flex:1; text-align:left; overflow-wrap:anywhere; margin:0; padding:6px 9px; font-size:11px; }
+.custom-saved-row button:first-child { flex:1; text-align:left; overflow-wrap:anywhere; margin:0; padding:6px 9px; font-size:14px; }
 .custom-picker { width:min(740px,calc(100vw - 32px)); max-height:calc(100dvh - 64px); margin:auto; padding:0; border:1px solid #a5c4d6; border-radius:18px; color:#2e5870; background:#f1f7fb; box-shadow:0 22px 80px #15394e55; font-family:inherit; }
 .custom-picker[open] { display:flex; flex-direction:column; }
 .custom-picker::backdrop { background:#17394d66; backdrop-filter:blur(3px); }
 .custom-picker-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:18px 20px 13px; flex:none; }
-.custom-picker-head p { font-size:11px; color:#7a91a0; margin:0 0 3px; }
+.custom-picker-head p { font-size:14px; color:#7a91a0; margin:0 0 3px; }
 .custom-picker-head h3 { font-size:19px; margin:0; color:#254d68; }
 .custom-picker-close { width:34px; height:34px; padding:0; border:1px solid #c6d9e4; border-radius:50%; background:#fff; color:#608295; font:inherit; font-size:24px; line-height:1; cursor:pointer; }
 .custom-picker-search { display:flex; align-items:center; gap:12px; padding:0 20px 14px; flex:none; }
 .custom-picker-search label { flex:1; min-width:0; }
-.custom-picker-search input { box-sizing:border-box; width:100%; min-width:0; padding:9px 11px; border:1px solid #bed2e0; border-radius:8px; background:#fff; color:#315f7b; font:inherit; font-size:12px; }
-[data-custom-picker-count] { font-size:11px; color:#7791a2; white-space:nowrap; }
+.custom-picker-search input { box-sizing:border-box; width:100%; min-width:0; padding:9px 11px; border:1px solid #bed2e0; border-radius:8px; background:#fff; color:#315f7b; font:inherit; font-size:14px; }
+[data-custom-picker-count] { font-size:14px; color:#7791a2; white-space:nowrap; }
 .custom-picker-options { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); align-content:start; gap:7px; padding:3px 20px 18px; overflow-y:auto; overscroll-behavior:contain; min-height:0; }
 .custom-choice { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-width:0; min-height:142px; padding:10px 8px 8px; border:1px solid #c8dbe6; border-radius:10px; background:#fff; color:#335f78; font:inherit; cursor:pointer; }
 .custom-choice:hover { background:#e5f1f9; border-color:#79a7c2; }
 .custom-choice[aria-pressed=true] { background:#fff0ba; border-color:#d7b34f; box-shadow:inset 0 0 0 1px #d7b34f; }
 .custom-choice-icon { display:flex; align-items:center; justify-content:center; gap:2px; flex:none; width:100%; height:58px; margin-bottom:6px; color:#9db6c5; font-size:35px; }
 .custom-choice-icon .ordnance-icon { flex:0 1 auto; width:58px; height:58px; min-width:0; }
-.custom-choice-name { font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
-.custom-choice-mass, .custom-choice-empty small { font-size:10px; color:#8397a4; margin-top:5px; }
-.custom-choice-limit { font-size:9px; color:#9b682f; background:#fbefd6; border-radius:4px; margin-top:5px; padding:2px 4px; }
-.custom-picker-empty { grid-column:1 / -1; text-align:center; font-size:12px; color:#7191a4; }
-.custom-picker-help { flex:none; padding:11px 20px; margin:0; border-top:1px solid #d2e2ec; background:#e9f2f8; color:#6b879a; font-size:11px; line-height:1.6; }
+.custom-choice-name { font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+.custom-choice-mass, .custom-choice-empty small { font-size:14px; color:#8397a4; margin-top:5px; }
+.custom-choice-limit { font-size:14px; color:#9b682f; background:#fbefd6; border-radius:4px; margin-top:5px; padding:2px 4px; }
+.custom-picker-empty { grid-column:1 / -1; text-align:center; font-size:14px; color:#7191a4; }
+.custom-picker-help { flex:none; padding:11px 20px; margin:0; border-top:1px solid #d2e2ec; background:#e9f2f8; color:#6b879a; font-size:14px; line-height:1.6; }
 .custom-editor button:focus-visible, .custom-editor input:focus-visible { outline:2px solid #258dbd; outline-offset:2px; }
 @media (max-width:640px) {
   .custom-editor [data-custom-body] { padding:9px; }
@@ -396,7 +388,7 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .custom-choice { min-height:130px; padding:8px 5px; }
   .custom-choice-icon { height:48px; }
   .custom-choice-icon .ordnance-icon { width:48px; height:48px; }
-  .custom-choice-name { font-size:10px; }
+  .custom-choice-name { font-size:14px; }
   .custom-picker-help { padding:9px 12px; }
 }
 
@@ -404,102 +396,82 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .optimizer-panel { margin:0; min-width:0; }
 .optimizer-panel[hidden], .optimizer-panel [hidden] { display:none !important; }
 .optimizer-heading { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
-.optimizer-panel h3 { margin:0; font-size:12px; color:#315f7b; }
+.optimizer-panel h3 { margin:0; font-size:14px; color:#315f7b; }
 .optimizer-modes { display:flex; gap:3px; padding:3px; border-radius:8px; background:#e5eef4; width:250px; max-width:100%; }
-.optimizer-modes button { flex:1; padding:7px 4px; border:0; border-radius:6px; background:none; color:#55778b; font:inherit; font-size:11px; cursor:pointer; }
+.optimizer-modes button { flex:1; padding:7px 4px; border:0; border-radius:6px; background:none; color:#55778b; font:inherit; font-size:14px; cursor:pointer; }
 .optimizer-modes button[aria-pressed=true] { background:#fff0b8; color:#715513; font-weight:700; }
-.optimizer-note, .optimizer-status { margin:4px 0; font-size:11px; line-height:1.6; color:#6e899a; }
+.optimizer-note, .optimizer-status { margin:4px 0; font-size:14px; line-height:1.6; color:#6e899a; }
 .optimizer-note:empty { display:none; }
 .optimizer-status { color:#347662; }
 .optimizer-panel[data-state=searching] .optimizer-status { color:#6e899a; }
-.optimizer-metrics { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; font-size:12px; color:#315f7b; }
+.optimizer-metrics { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; font-size:14px; color:#315f7b; }
 .optimizer-metrics strong { color:#9a701d; }
 .optimizer-stores { display:block; flex-basis:100%; width:100%; min-width:0; overflow-x:auto; margin:5px 0; border:1px solid #d7ba71; border-radius:6px; }
 .optimizer-preset-row, .optimizer-preset-row:hover { background:#fff7d6; cursor:default; }
-.optimizer-preset-row .loadout-cell small { font-size:10px; color:#315f7b; }
-.optimizer-plan { margin-top:5px; font-size:11px; line-height:1.65; color:#638091; }
+.optimizer-preset-row .loadout-cell small { font-size:14px; color:#315f7b; }
+.optimizer-plan { margin-top:5px; font-size:14px; line-height:1.65; color:#638091; }
 .optimizer-plan summary { cursor:pointer; }
 .optimizer-plan p { margin:3px 0; }
-.optimizer-plan h4 { margin:5px 0 3px; font-size:11px; color:#315f7b; }
+.optimizer-plan h4 { margin:5px 0 3px; font-size:14px; color:#315f7b; }
 .optimizer-zone-plan { display:flex; flex-wrap:wrap; gap:4px 14px; list-style:none; margin:0; padding:0; }
 .optimizer-zone-plan li { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px; min-width:0; padding:0; }
-.optimizer-zone-plan strong { color:#315f7b; font-size:11px; }
-.optimizer-zone-plan p { margin:0; color:#315f7b; font-size:11px; overflow-wrap:anywhere; }
+.optimizer-zone-plan strong { color:#315f7b; font-size:14px; }
+.optimizer-zone-plan p { margin:0; color:#315f7b; font-size:14px; overflow-wrap:anywhere; }
 .optimizer-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:5px; }
-.optimizer-actions button { padding:7px 10px; border:1px solid #dcbf67; border-radius:7px; background:#fff0b8; color:#715513; font:inherit; font-size:11px; cursor:pointer; }
+.optimizer-actions button { padding:7px 10px; border:1px solid #dcbf67; border-radius:7px; background:#fff0b8; color:#715513; font:inherit; font-size:14px; cursor:pointer; }
 .optimizer-actions [data-optimizer-retry] { background:#edf5fa; border-color:#c6dbe7; color:#537990; }
 .optimizer-panel button:focus-visible { outline:2px solid #258dbd; outline-offset:2px; }
 .combination-advanced > summary { cursor:pointer; font-size:14px; font-weight:700; color:#315f7b; }
-.combination-advanced > summary small { margin-left:8px; font-size:11px; font-weight:400; color:#718a9b; }
-.calculator-page .hangar-stage { padding-top:24px; }
-.calculator-heading { max-width:none; display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:0 16px; margin-bottom:18px; }
-.calculator-heading > .hangar-kicker { grid-column:1 / -1; margin:0 0 4px; }
-.calculator-page .calculator-heading h1 { font-size:30px; margin:0; }
-.calculator-page .calculator-heading .hangar-lede { font-size:13px; margin:6px 0 0; grid-column:1; }
-.calculator-heading > .tool-source { grid-column:2; grid-row:2 / 4; font-size:11px; margin:0; }
-.tool-directory { position:fixed; bottom:calc(12px + env(safe-area-inset-bottom)); right:12px; z-index:60; display:flex; align-items:center; gap:6px; max-width:calc(100vw - 24px); padding:5px; border:1px solid #c5d8e4; border-radius:14px; background:#f5faff; box-shadow:0 4px 18px #244a6030; }
-.tool-directory-toggle { display:block; margin-left:auto; padding:10px 16px; border:1px solid #ddbb5b; border-radius:999px; background:#fff0b8; color:#614a13; font:inherit; font-size:13px; font-weight:700; box-shadow:0 4px 18px #244a6030; cursor:pointer; }
-.tool-directory .tool-nav { display:none; position:absolute; bottom:50px; right:0; width:190px; max-height:calc(100dvh - 110px); overflow-y:auto; margin:0; padding:8px; border:1px solid #c5d8e4; border-radius:14px; background:#f5faff; box-shadow:0 6px 24px #244a6030; }
-.tool-directory-toggle[aria-expanded=true] + .tool-nav { display:grid; gap:3px; }
-.tool-directory .tool-nav a { padding:9px 10px; border:0; border-radius:7px; font-size:12px; }
-.tool-directory .tool-nav a[aria-current=location] { background:#fff0b8; color:#614a13; font-weight:700; }
-.tool-directory-toggle:focus-visible { outline:2px solid #2388bd; outline-offset:3px; }
-@media (min-width:1280px) {
-  .calculator-page .hangar-stage { width:min(var(--wrap),calc(100% - 212px)); margin-left:max(188px,calc((100% - var(--wrap)) / 2)); margin-right:24px; }
-  .tool-directory { display:block; top:100px; left:max(12px,calc((100vw - var(--wrap)) / 2 - 176px)); right:auto; bottom:auto; width:164px; max-height:calc(100dvh - 112px); padding:8px; overflow-y:auto; box-shadow:none; }
-  .tool-directory-toggle { display:none; }
-  .tool-directory .tool-nav { display:grid; position:static; width:100%; max-height:none; gap:3px; padding:0; border:0; box-shadow:none; }
-}
+.combination-advanced > summary small { margin-left:8px; font-size:14px; font-weight:400; color:#718a9b; }
 .calculator-context { grid-template-columns:minmax(0,1fr); gap:12px; padding:14px 16px; border-radius:14px; }
 .calculator-context [hidden] { display:none !important; }
 .context-field { min-width:0; }
-.context-label { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; color:#315b73; font-size:12px; font-weight:700; }
-.context-label small { font-size:10px; font-weight:400; color:#718a9b; }
+.context-label { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; color:#315b73; font-size:14px; font-weight:700; }
+.context-label small { font-size:14px; font-weight:400; color:#718a9b; }
 .context-label > span { flex-shrink:0; }
 .segment-scroll { overflow-x:auto; scrollbar-width:thin; border-radius:10px; }
 .segment-track { --segments:6; --selected-segment:0; position:relative; display:grid; grid-template-columns:repeat(var(--segments),minmax(0,1fr)); min-width:540px; padding:3px; border-radius:10px; background:#e5eef4; isolation:isolate; }
-.segment-thumb { position:absolute; top:3px; bottom:3px; left:3px; width:calc((100% - 6px) / var(--segments)); border:1px solid #e5c46a; border-radius:8px; background:#fff0b8; box-shadow:0 2px 5px #8b7b3920; transform:translateX(calc(var(--selected-segment) * 100%)); transition:transform .18s ease,width .18s ease; pointer-events:none; box-sizing:border-box; }
-.segment-track button { position:relative; z-index:1; display:grid; justify-items:center; align-content:center; gap:2px; min-height:44px; padding:6px 4px; border:0; border-radius:8px; background:none; color:#52738a; font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
-.segment-track button small { font-size:10px; color:#6b8291; }
+.segment-track button { position:relative; z-index:1; display:grid; justify-items:center; align-content:center; gap:2px; min-height:44px; padding:6px 4px; border:0; border-radius:8px; background:none; color:#52738a; font:inherit; font-size:14px; cursor:pointer; white-space:nowrap; }
+.segment-track button small { font-size:14px; color:#6b8291; }
 .segment-track button[aria-checked=true] { color:#614a13; font-weight:750; }
 .segment-track button[aria-checked=true] small { color:#80652c; }
 .segment-track button:focus-visible { outline:2px solid #2388bd; outline-offset:-2px; }
 .context-br-label { align-items:center; flex-wrap:wrap; }
 .base-mode-scroll { max-width:100%; margin-left:auto; }
 .segment-track.base-mode-track { min-width:0; }
-.segment-track.base-mode-track button { min-height:28px; padding:4px 10px; font-size:11px; white-space:normal; word-break:keep-all; text-wrap:balance; line-height:1.35; }
-.base-mode-note { margin:6px 0 0; color:#718a9b; font-size:10px; line-height:1.5; }
-.calculator-context .hangar-repair { padding:8px 11px; font-size:11px; display:flex; flex-wrap:wrap; gap:4px 10px; }
-.calculator-context .hangar-repair small { font-size:11px; }
+.segment-track.base-mode-track button { min-height:28px; padding:4px 10px; font-size:14px; white-space:normal; word-break:keep-all; text-wrap:balance; line-height:1.35; }
+.base-mode-note { margin:6px 0 0; color:#718a9b; font-size:14px; line-height:1.5; }
+.calculator-context .hangar-repair { padding:8px 11px; font-size:14px; display:flex; flex-wrap:wrap; gap:4px 10px; }
+.calculator-context .hangar-repair small { font-size:14px; }
 .aircraft-toolbar { display:block; padding:14px 16px; border-radius:14px; margin-bottom:12px; }
 .aircraft-toolbar .hangar-picker-head { margin-bottom:10px; gap:9px; }
 .aircraft-toolbar .hangar-picker-head h2 { font-size:15px; }
 .aircraft-toolbar .hangar-selection { flex:1; justify-content:flex-end; min-height:0; padding:0; border:0; background:none; gap:10px; }
 .aircraft-search-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .aircraft-search-bar > .hangar-search { flex:1; min-width:220px; }
-.calculator-page .aircraft-search-bar input { padding:9px 12px; min-height:38px; font-size:13px; }
+.calculator-page .aircraft-search-bar input { padding:9px 12px; min-height:38px; font-size:14px; }
 .aircraft-filter-group { display:flex; gap:6px; }
-.filter-chip { display:flex; align-items:center; justify-content:center; gap:4px; min-height:38px; padding:7px 11px; border:1px solid #c5d8e4; border-radius:8px; background:#f6fafd; color:#4f7187; font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
+.filter-chip { display:flex; align-items:center; justify-content:center; gap:4px; min-height:38px; padding:7px 11px; border:1px solid #c5d8e4; border-radius:8px; background:#f6fafd; color:#4f7187; font:inherit; font-size:14px; cursor:pointer; white-space:nowrap; }
 .filter-chip::before { content:""; width:6px; height:6px; border:1px solid #93adbd; border-radius:50%; margin-right:3px; }
 .filter-chip[aria-pressed=true] { background:#fff0b8; color:#715513; border-color:#e0be5b; }
 .filter-chip[aria-pressed=true]::before { border-color:#a17b23; background:#b58c2d; }
 .filter-chip:focus-visible { outline:2px solid #2388bd; outline-offset:2px; }
-#calcCustomCount { font-size:10px; opacity:.8; }
+#calcCustomCount { font-size:14px; opacity:.8; }
 .calculator-page .aircraft-toolbar .hangar-aircraft-list { display:grid; grid-template-columns:minmax(0,1fr); gap:1px; max-height:min(360px,55vh); margin-top:8px; background:#dce8ef; border-radius:8px; }
 .calculator-page .aircraft-toolbar .hangar-aircraft-list:has(.hangar-weapon-empty) { display:block; }
 .aircraft-toolbar .hangar-aircraft-list:has(.hangar-weapon-empty:only-child) { border:0; }
-.calculator-page .aircraft-toolbar .hangar-weapon { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; min-height:44px; gap:3px; padding:8px 10px; border:0; background:#f7fbfd; font-size:13px; }
+.calculator-page .aircraft-toolbar .hangar-weapon { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; min-height:44px; gap:3px; padding:8px 10px; border:0; background:#f7fbfd; font-size:14px; }
 .aircraft-toolbar .hangar-weapon-name { min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.5; }
-.aircraft-toolbar .hangar-weapon-kind { font-size:10px; letter-spacing:0; }
+.aircraft-toolbar .hangar-weapon-kind { font-size:14px; letter-spacing:0; }
 .aircraft-toolbar .hangar-weapon-empty { margin:0; padding:5px 0; background:#f7fbfd; }
 .calculator-page .aircraft-toolbar .hangar-weapon.is-selected { background:#fff2c6; }
 .hangar-aircraft-list .hangar-weapon.is-highlighted { outline:2px solid currentColor; outline-offset:-3px; }
 .tool-panel { margin-top:18px; padding:20px; border-radius:16px; scroll-margin-top:80px; }
 .tool-panel-head h2 { margin:2px 0 6px; font-size:21px; }
-.tool-panel-head > .hangar-kicker { margin:0 0 3px; font-size:10px; }
-.tool-panel-head > p:last-child { margin:4px 0 12px; font-size:12px; }
-.tool-note, .tool-source { font-size:12px; line-height:1.65; }
-.tool-details { padding:11px 0; font-size:12px; line-height:1.7; }
+.tool-panel-head > .hangar-kicker { margin:0 0 3px; font-size:14px; }
+.tool-panel-head > p:last-child { margin:4px 0 12px; font-size:14px; }
+.tool-note, .tool-source { font-size:14px; line-height:1.65; }
+.tool-details { padding:11px 0; font-size:14px; line-height:1.7; }
 .tool-details:first-of-type { margin-top:12px; }
 .tool-details p { margin-top:8px; }
 .tool-input-grid { margin:16px 0; gap:12px; }
@@ -520,39 +492,22 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .airport-diagram-heading h3, .airport-repair-panel > h3 { margin:0; color:#31566e; font-size:14px; }
 .airport-diagram-heading button { margin:0; padding:5px 9px; }
 .airport-comparison-panels { gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.airport-comparison-panels figcaption { font-size:11px; }
+.airport-comparison-panels figcaption { font-size:14px; }
 .airport-reference { margin:6px auto; border-radius:8px; }
-.airport-reference text { font-size:12px; }
+.airport-reference text { font-size:14px; }
 .airport-repair-panel > h3 { margin:10px 0; }
 .repair-controls { gap:8px; margin:12px 0; }
 .repair-controls .score-presets { margin:0; min-width:160px; }
 .repair-controls .score-presets button { min-height:34px; }
-.repair-result { padding:10px 12px; font-size:12px; margin:12px 0; }
-.airport-workspace .chart-legend { font-size:10px; gap:4px; }
+.repair-result { padding:10px 12px; font-size:14px; margin:12px 0; }
+.airport-workspace .chart-legend { font-size:14px; gap:4px; }
 .calculator-page .hangar-help { margin-top:12px; padding:12px 16px; }
-.calculator-page .hangar-aside { margin:10px 0; font-size:11px; }
-@media (prefers-reduced-motion:reduce) { .segment-thumb { transition:none; } }
+.calculator-page .hangar-aside { margin:10px 0; font-size:14px; }
 @media (max-width:900px) {
   .airport-workspace { grid-template-columns:minmax(0,1fr); gap:12px; }
   .airport-reference { max-width:260px; }
 }
 @media (max-width:640px) {
-  .calculator-page .site-header { position:static; flex-direction:row; align-items:center; padding:7px 9px; border-radius:14px; gap:6px; }
-  .calculator-page .site-header .nav-links a[href^="/#"] { display:none; }
-  .calculator-page .brand-mark { display:none; }
-  .calculator-page .site-header .brand img { width:28px; height:28px; }
-  .calculator-page .site-header .nav-links { gap:0; width:auto; }
-  .calculator-page .site-header .nav-links a { font-size:11px; padding:7px 8px; }
-  .calculator-page .hangar-stage { padding-top:18px; }
-  .calculator-heading { display:block; }
-  .calculator-page .calculator-heading h1 { font-size:25px; }
-  .calculator-heading > .tool-source { margin-top:6px; }
-  .calculator-context { padding:12px; gap:10px; }
-  .segment-track { min-width:480px; }
-  .segment-track button { font-size:11px; min-height:42px; }
-  .aircraft-toolbar { padding:12px; }
-  .aircraft-toolbar .hangar-selection { flex-direction:column; align-items:flex-end; gap:1px; margin:0; }
-  .aircraft-toolbar .hangar-selection strong { font-size:12px; }
   .aircraft-search-bar > .hangar-search { flex-basis:100%; }
   .aircraft-filter-group { width:100%; }
   .filter-chip { flex:1; padding:7px 8px; }
@@ -562,37 +517,22 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .tool-panel { padding:14px; margin-top:14px; scroll-margin-top:12px; }
   .tool-panel-head h2 { font-size:19px; }
   .airport-comparison-panels { gap:6px; }
-  .airport-reference text { font-size:12px; }
+  .airport-reference text { font-size:14px; }
 }
 /* Locale and recommendation controls share the compact calculator rhythm. */
-.directory-languages { display:grid; gap:3px; padding:2px 0 8px; margin-bottom:5px; border-bottom:1px solid #cbdde8; }
-.directory-languages button { display:flex; align-items:center; gap:9px; width:100%; padding:7px 10px; border:0; border-radius:7px; background:transparent; color:#225776; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
-.directory-languages button:hover, .directory-languages button:focus-visible { background:#dfeff9; }
-.directory-languages button:focus-visible { outline:2px solid #2388bd; outline-offset:-2px; }
-.directory-languages button[aria-pressed=true] { background:#fff0b8; color:#614a13; font-weight:700; }
-.directory-languages button:disabled { cursor:wait; opacity:.65; }
-.language-icon { display:grid; place-items:center; width:25px; height:25px; flex-shrink:0; border:1px solid currentColor; border-radius:6px; font-size:13px; font-weight:700; }
-@media (max-width:1279px) {
-  .calculator-page { padding-bottom:70px; }
-  .tool-directory .directory-languages { display:flex; gap:2px; margin:0; padding:0 5px 0 0; border-bottom:0; border-right:1px solid #cbdde8; }
-  .tool-directory .directory-languages button { width:auto; min-height:34px; padding:4px; }
-  .directory-languages button > span:last-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .tool-directory .tool-nav { bottom:calc(100% + 8px); width:min(240px,calc(100vw - 24px)); max-height:calc(100dvh - 100px); }
-  .tool-directory-toggle { margin:0; box-shadow:none; padding:8px 12px; }
-}
 .optimizer-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-top:6px; }
 .optimizer-filters { min-width:0; margin:0; padding:0; border:0; }
-.optimizer-filters legend, .optimizer-priority > span { color:#315f7b; font-weight:700; font-size:11px; }
-.optimizer-filter-help, [data-optimizer-priority-help] { display:block; margin:3px 0; color:#5c7f93; font-size:10px; line-height:1.6; }
+.optimizer-filters legend, .optimizer-priority > span { color:#315f7b; font-weight:700; font-size:14px; }
+.optimizer-filter-help, [data-optimizer-priority-help] { display:block; margin:3px 0; color:#5c7f93; font-size:14px; line-height:1.6; }
 .optimizer-filter-grid { display:flex; flex-wrap:wrap; gap:5px; }
 .optimizer-filter-grid button { display:flex; align-items:center; gap:6px; min-width:0; padding:5px 8px; border:1px solid #c4d8e4; border-radius:6px; background:#eaf0f4; color:#496b80; text-align:left; font:inherit; cursor:pointer; }
 .optimizer-filter-grid button[aria-checked=true] { background:#e7f3f8; border-color:#78adc3; color:#285d7c; }
-.optimizer-filter-grid strong { font-size:11px; font-weight:650; }
-.optimizer-filter-grid small { font-size:10px; }
+.optimizer-filter-grid strong { font-size:14px; font-weight:650; }
+.optimizer-filter-grid small { font-size:14px; }
 .optimizer-filter-grid button[aria-checked=true] small { color:#347662; }
 .optimizer-priority { --priority-index:0; display:grid; position:relative; grid-template-columns:repeat(4,minmax(0,1fr)); width:440px; max-width:100%; min-width:0; padding:2px; border-radius:8px; background:#e5eef4; isolation:isolate; }
 .optimizer-priority-thumb { display:block; position:absolute; z-index:-1; top:2px; bottom:2px; left:2px; width:calc((100% - 4px) / 4); border:1px solid #ddc270; border-radius:6px; background:#fff0b8; box-shadow:0 1px 3px #8b7b3920; transform:translateX(calc(var(--priority-index) * 100%)); transition:transform .18s ease; }
-.optimizer-priority label { display:grid; place-items:center; min-width:0; min-height:26px; padding:4px 6px; border-radius:6px; color:#55778b; font-size:11px; text-align:center; line-height:1.35; cursor:pointer; }
+.optimizer-priority label { display:grid; place-items:center; min-width:0; min-height:26px; padding:4px 6px; border-radius:6px; color:#55778b; font-size:14px; text-align:center; line-height:1.35; cursor:pointer; }
 .optimizer-priority label:has(input:checked) { color:#715513; font-weight:700; }
 .optimizer-priority label:has(input:focus-visible) { outline:2px solid #258dbd; outline-offset:-2px; }
 @media (prefers-reduced-motion:reduce) { .optimizer-priority-thumb { transition:none; } }
@@ -602,57 +542,49 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .loadout-workspace .hangar-result-primary strong, .loadout-workspace .hangar-sorties strong { font-size:26px; }
   #calcTargetThreshold { flex-basis:100%; }
 }
-.optimizer-warning { border-left:3px solid #e5ad25; padding:3px 7px; margin:3px 0; background:#fff4ce; font-size:11px; }
+.optimizer-warning { border-left:3px solid #e5ad25; padding:3px 7px; margin:3px 0; background:#fff4ce; font-size:14px; }
 
 /* One continuous loadout surface, with details disclosed only on demand. */
-.tool-nav-category { padding:8px 8px 2px; color:#6c8493; font-size:10px; letter-spacing:.04em; }
-.recommendation-state { padding:2px 6px; border:1px solid #d7bb67; border-radius:4px; background:#fff4cd; color:#856719; font-size:10px; white-space:nowrap; }
+.recommendation-state { padding:2px 6px; border:1px solid #d7bb67; border-radius:4px; background:#fff4cd; color:#856719; font-size:14px; white-space:nowrap; }
 .optimizer-panel[data-applied=true] .recommendation-state { border-color:#91c4ad; background:#e3f3eb; color:#2f7659; }
 .optimizer-panel [data-optimizer-apply]:disabled { opacity:.55; cursor:default; }
-.loadout-reward { display:flex; align-items:baseline; gap:6px; font-size:12px; color:#638091; }
+.loadout-reward { display:flex; align-items:baseline; gap:6px; font-size:14px; color:#638091; }
 .loadout-reward strong { font-size:20px; color:#9a701d; }
 .loadout-reward[hidden] { display:none; }
-.loadout-score { display:flex; align-items:baseline; gap:6px; max-width:100%; font-size:12px; color:#638091; }
+.loadout-score { display:flex; align-items:baseline; gap:6px; max-width:100%; font-size:14px; color:#638091; }
 .loadout-score strong { font-size:20px; color:#315f7b; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.loadout-analysis { font-size:11px; color:#77909f; }
+.loadout-analysis { font-size:14px; color:#77909f; }
 .loadout-analysis > summary { cursor:pointer; }
 .loadout-analysis { order:3; margin-left:auto; }
 .loadout-analysis[open] { order:3; flex-basis:100%; margin-left:0; }
 .loadout-analysis-content { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:6px; margin-top:6px; padding:8px; border:1px solid #cbdfe9; border-radius:6px; background:#edf5fa; }
 .loadout-analysis .preset-stats, .loadout-analysis .hangar-stats { display:contents; }
 .loadout-analysis-content dl > div { display:flex; flex-direction:column; justify-content:center; gap:3px; padding:7px 10px; border:0; border-radius:4px; background:#f9fcff; }
-.loadout-analysis-content dt { color:#638091; font-size:11px; }
-.loadout-analysis-content dd { margin:0; color:#285d7c; text-align:left; font-weight:700; font-size:13px; }
-.loadout-analysis .hangar-stats dt, .loadout-analysis .hangar-stats dd { padding:0; border:0; font-size:11px; }
-.loadout-analysis .hangar-stats dd { font-size:13px; font-weight:700; }
-.loadout-analysis .hangar-hud-context, .loadout-analysis .hangar-fire { grid-column:1/-1; margin:0; padding:2px; font-size:11px; font-weight:400; color:#638091; }
+.loadout-analysis-content dt { color:#638091; font-size:14px; }
+.loadout-analysis-content dd { margin:0; color:#285d7c; text-align:left; font-weight:700; font-size:14px; }
+.loadout-analysis .hangar-stats dt, .loadout-analysis .hangar-stats dd { padding:0; border:0; font-size:14px; }
+.loadout-analysis .hangar-stats dd { font-size:14px; font-weight:700; }
+.loadout-analysis .hangar-hud-context, .loadout-analysis .hangar-fire { grid-column:1/-1; margin:0; padding:2px; font-size:14px; font-weight:400; color:#638091; }
 .current-preset-row { background:#e6f3fb; cursor:default; border:0; box-shadow:inset 4px 0 #258dbd; }
 .loadout-summary #calcPresetDetail { margin-top:5px; padding:4px 0; }
 .current-preset-row .loadout-row-name > small { color:#24789b; font-weight:700; }
 .current-slot-area { min-width:0; }
 .current-slot-area #calcPresetDiagram[hidden] { display:none; }
 .loadout-workspace .current-slot-area .custom-editor { display:block; margin:0; padding:4px 6px; border:0; }
-.loadout-workspace .current-slot-area .custom-editor-toolbar { display:flex; font-size:10px; gap:5px; }
+.loadout-workspace .current-slot-area .custom-editor-toolbar { display:flex; font-size:14px; gap:5px; }
 .loadout-workspace .current-slot-area [data-custom-body] { margin:0; padding:0; }
 .loadout-workspace .current-slot-area .custom-slots { grid-template-columns:repeat(var(--custom-columns),minmax(44px,1fr)); }
-.loadout-workspace .current-slot-area .custom-slot-caption { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; }
-.current-loadout-options { margin-top:4px; font-size:10px; color:#64849a; }
+.loadout-workspace .current-slot-area .custom-slot-caption { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.current-loadout-options { margin-top:4px; font-size:14px; color:#64849a; }
 .current-loadout-options > summary { cursor:pointer; }
 .loadout-summary > .current-loadout-options { order:3; margin:0; }
 .loadout-summary > .current-loadout-options[open] { flex-basis:100%; }
 .loadout-summary:has([data-custom-body][hidden], #calcPresetDetail[hidden]) > .current-loadout-options { display:none; }
-.current-loadout-clear { align-self:flex-start; margin-top:5px; padding:3px 8px; border:1px solid #9fbfce; border-radius:5px; background:#f7fcff; color:#416c82; font:inherit; font-size:10px; cursor:pointer; }
+.current-loadout-clear { align-self:flex-start; margin-top:5px; padding:3px 8px; border:1px solid #9fbfce; border-radius:5px; background:#f7fcff; color:#416c82; font:inherit; font-size:14px; cursor:pointer; }
 .current-loadout-clear:hover { background:#fff0b8; border-color:#dcbf67; color:#715513; }
 #calcPresetDiagram { min-width:0; }
 #calcPresetDiagram > .loadout-cells { height:100%; }
 .loadout-workspace .calculator-pickers .hangar-picker-head { display:none; }
-.calculator-page .loadout-workspace .aircraft-toolbar .hangar-aircraft-list { display:none; }
-.calculator-page .loadout-workspace .aircraft-toolbar:focus-within .hangar-aircraft-list:not(:has(.hangar-weapon-empty)) { display:grid; position:absolute; top:36px; left:0; margin:0; }
-.loadout-workspace .aircraft-search-bar { display:flex; flex:1 1 340px; align-items:center; gap:5px; min-width:0; margin:0; }
-.loadout-workspace .aircraft-search-bar .hangar-search { flex:1; min-width:150px; }
-.loadout-workspace .aircraft-filter-group { flex:none; gap:4px; }
-.loadout-workspace .filter-chip { min-height:32px; padding:5px 7px; font-size:11px; }
-.loadout-workspace .aircraft-filter-group #calcCustomCount { display:none; }
 .loadout-workspace .hangar-weapon-filters { display:flex; flex:1 1 240px; align-items:center; gap:5px; min-width:0; margin:0; }
 .loadout-workspace .hangar-kind-field { flex:none; width:68px; margin:0; }
 .loadout-workspace .hangar-kind-field > span { display:none; }
@@ -660,7 +592,7 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .loadout-workspace .hangar-search input, .loadout-workspace .hangar-field select { width:100%; min-height:32px; padding:5px 8px; }
 .loadout-workspace .custom-editor { display:contents; }
 .loadout-workspace .custom-editor-toolbar { flex:none; gap:5px; }
-.loadout-workspace .custom-launch { min-height:32px; padding:4px 7px; gap:5px; border-radius:6px; font-size:11px; }
+.loadout-workspace .custom-launch { min-height:32px; padding:4px 7px; gap:5px; border-radius:6px; font-size:14px; }
 .loadout-workspace .custom-launch-symbol { width:17px; height:17px; }
 .loadout-workspace .custom-launch-chevron { width:12px; margin:0; }
 .loadout-workspace .custom-editor [data-custom-body] { order:1; flex-basis:100%; min-width:0; margin:2px 0; padding:6px 0; border:0; border-radius:0; background:none; }
@@ -671,22 +603,22 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .loadout-workspace .custom-mass { display:flex; flex-wrap:wrap; gap:4px 14px; margin:3px 0; }
 .loadout-workspace .custom-mass > div { display:flex; align-items:baseline; gap:5px; padding:0; border:0; }
 .loadout-workspace .custom-mass dd { margin:0; }
-.loadout-workspace .custom-total { margin:3px 0; padding:0; background:none; color:#7990a0; font-size:10px; }
+.loadout-workspace .custom-total { margin:3px 0; padding:0; background:none; color:#7990a0; font-size:14px; }
 .loadout-workspace .custom-save-bar { display:inline-flex; width:min(440px,100%); vertical-align:middle; margin:3px 12px 0 0; }
-.loadout-workspace .custom-save-bar input { min-height:30px; padding:4px 8px; font-size:11px; }
-.loadout-workspace .custom-save-button { padding:4px 8px; font-size:11px; }
+.loadout-workspace .custom-save-bar input { min-height:30px; padding:4px 8px; font-size:14px; }
+.loadout-workspace .custom-save-button { padding:4px 8px; font-size:14px; }
 .loadout-workspace .custom-saved, .loadout-workspace .custom-requirements { display:inline-block; margin:3px 10px 0 0; vertical-align:middle; }
 .loadout-workspace .custom-saved[open], .loadout-workspace .custom-requirements[open] { display:block; }
-.loadout-workspace .loadout-individual { order:2; margin:0; font-size:11px; }
-.loadout-workspace .loadout-individual > summary { padding:2px 0; font-size:11px; }
+.loadout-workspace .loadout-individual { order:2; margin:0; font-size:14px; }
+.loadout-workspace .loadout-individual > summary { padding:2px 0; font-size:14px; }
 .loadout-workspace .loadout-individual[open] { flex-basis:100%; }
 .loadout-workspace .native-presets .hangar-picker-head { display:flex; order:2; margin:0; }
 .loadout-workspace .native-presets .hangar-picker-head p { display:none; }
-.loadout-workspace .native-presets h2 { font-size:11px; font-weight:600; }
+.loadout-workspace .native-presets h2 { font-size:14px; font-weight:600; }
 .loadout-workspace #calcPresetPanel { order:3; flex-basis:100%; min-width:0; }
 .loadout-workspace .loadout-scroll { margin-top:2px; border-radius:6px; }
 .loadout-workspace .loadout-row-name { padding:5px 8px; }
-.loadout-workspace .loadout-row-name strong { font-size:11px; line-height:1.35; }
+.loadout-workspace .loadout-row-name strong { font-size:14px; line-height:1.35; }
 .loadout-workspace .loadout-cell { min-height:38px; }
 .loadout-workspace .loadout-cell .ordnance-icon { max-width:36px; }
 .loadout-workspace .loadout-table-head .loadout-row-name, .loadout-workspace .loadout-ruler > span { padding:4px 6px; }
@@ -699,14 +631,14 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .optimizer-modes, .optimizer-priority { width:100%; padding:2px; min-height:34px; }
 .optimizer-modes button { padding:5px 6px; }
 .optimizer-filters { display:block; margin:0; padding:0; min-width:0; }
-.optimizer-filters legend { float:none; padding:0 0 4px; font-size:11px; }
+.optimizer-filters legend { float:none; padding:0 0 4px; font-size:14px; }
 .optimizer-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
 .optimizer-filter-grid button { min-height:28px; padding:3px 6px; gap:4px; }
 .optimizer-filter-grid button strong { margin-right:auto; }
-.optimizer-filter-grid button small { font-size:10px; }
+.optimizer-filter-grid button small { font-size:14px; }
 .optimizer-panel [data-optimizer-result] { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
 .optimizer-panel[data-state=optimal] > .optimizer-status { display:none; }
-.optimizer-metrics { justify-content:flex-end; font-size:11px; }
+.optimizer-metrics { justify-content:flex-end; font-size:14px; }
 .optimizer-metrics [data-optimizer-context] { margin:0 auto 0 0; }
 .optimizer-metrics .optimizer-actions { margin-left:0; margin-top:0; }
 .optimizer-stores { margin:0; }
@@ -717,13 +649,13 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .optimizer-actions:not(:has(> button:not([hidden]))) { display:none; }
 .optimizer-actions:has(> button:not([hidden])) { margin-top:1px; }
 .optimizer-actions button { min-height:32px; padding:4px 10px; }
-.loadout-workspace .optimizer-explanation { grid-column:2; align-self:center; color:#79909f; font-size:11px; }
+.loadout-workspace .optimizer-explanation { grid-column:2; align-self:center; color:#79909f; font-size:14px; }
 .optimizer-explanation > summary { cursor:pointer; }
 .loadout-workspace .optimizer-explanation[open] { grid-column:1/-1; }
 .optimizer-explanation p { margin:3px 0; }
 .optimizer-slot-shares { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; padding:2px; }
 .optimizer-zone-share, .optimizer-zone-plan li { border:1px solid hsl(var(--zone-hue) 42% 63%); background:hsl(var(--zone-hue) 65% 94%); border-radius:4px; }
-.optimizer-preset-row .loadout-cell .optimizer-zone-share { padding:1px 3px; color:hsl(var(--zone-hue) 60% 28%); font-size:9px; white-space:nowrap; }
+.optimizer-preset-row .loadout-cell .optimizer-zone-share { padding:1px 3px; color:hsl(var(--zone-hue) 60% 28%); font-size:14px; white-space:nowrap; }
 .optimizer-zone-plan { gap:5px; }
 .optimizer-zone-plan li { padding:4px 7px; }
 .optimizer-zone-plan li strong, .optimizer-zone-plan li p { color:hsl(var(--zone-hue) 60% 28%); }
@@ -757,14 +689,14 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   .loadout-workspace .hangar-result-primary strong, .loadout-workspace .hangar-sorties strong, .loadout-reward strong, .loadout-score strong { font-size:18px; }
   .loadout-workspace .aircraft-search-bar, .loadout-workspace .hangar-weapon-filters { flex-basis:100%; }
 }
-.sim-score-panel { grid-column:1 / -1; min-width:0; padding:0; font-size:12px; color:#537990; }
+.sim-score-panel { grid-column:1 / -1; min-width:0; padding:0; font-size:14px; color:#537990; }
 .sim-score-panel > summary { cursor:pointer; }
 .sim-score-panel[open] > summary { margin-bottom:8px; }
 .sim-score-controls { display:flex; flex-wrap:wrap; gap:8px 18px; }
 .sim-score-controls .hangar-field { flex:1 1 180px; max-width:340px; }
 .sim-score-controls input, .sim-score-delivery input { width:100%; min-height:32px; padding:5px 8px; border:1px solid #c6dbe7; border-radius:6px; font:inherit; background:white; }
 .sim-score-panel .reward-stats { margin:6px 0; }
-.sim-score-delivery-details { font-size:12px; color:#537990; }
+.sim-score-delivery-details { font-size:14px; color:#537990; }
 .sim-score-delivery { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0; }
 .sim-score-delivery span { flex:1 1 180px; }
 .sim-score-delivery input { width:90px; }
@@ -772,50 +704,42 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .optimizer-modes button { min-width:0; overflow-wrap:anywhere; }
 .optimizer-target-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .optimizer-target-controls[hidden] { display:none; }
-.optimizer-target-controls label { display:flex; align-items:center; gap:8px; font-size:12px; }
+.optimizer-target-controls label { display:flex; align-items:center; gap:8px; font-size:14px; }
 .optimizer-target-controls input { width:80px; min-height:34px; padding:5px 8px; border:1px solid #bdd2df; border-radius:6px; font:inherit; }
-.optimizer-target-controls button { padding:6px 10px; border:1px solid #bdd2df; border-radius:6px; background:#eef6fb; font:inherit; font-size:12px; cursor:pointer; }
+.optimizer-target-controls button { padding:6px 10px; border:1px solid #bdd2df; border-radius:6px; background:#eef6fb; font:inherit; font-size:14px; cursor:pointer; }
 .optimizer-target-controls button[aria-pressed=true] { background:#fff3ca; border-color:#dbbe6e; }
 .optimizer-guidance-selection { --guidance-index:0; grid-column:1/-1; display:grid; position:relative; grid-template-columns:repeat(3,minmax(0,1fr)); min-width:0; padding:2px; border-radius:8px; background:#e5eef4; isolation:isolate; }
 .optimizer-guidance-thumb { position:absolute; z-index:-1; top:2px; bottom:2px; left:2px; width:calc((100% - 4px) / 3); border:1px solid #ddc270; border-radius:6px; background:#fff0b8; box-shadow:0 1px 3px #8b7b3920; transform:translateX(calc(var(--guidance-index) * 100%)); transition:transform .18s ease; }
-.optimizer-guidance-selection label { display:grid; place-items:center; position:relative; min-width:0; min-height:28px; padding:3px 5px; border-radius:6px; color:#55778b; font-size:11px; text-align:center; line-height:1.35; overflow-wrap:anywhere; cursor:pointer; }
+.optimizer-guidance-selection label { display:grid; place-items:center; position:relative; min-width:0; min-height:28px; padding:3px 5px; border-radius:6px; color:#55778b; font-size:14px; text-align:center; line-height:1.35; overflow-wrap:anywhere; cursor:pointer; }
 .optimizer-guidance-selection input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
 .optimizer-guidance-selection label:has(input:checked) { color:#715513; font-weight:700; }
 .optimizer-guidance-selection label:has(input:focus-visible) { outline:2px solid #258dbd; outline-offset:-2px; }
 @media (prefers-reduced-motion:reduce) { .optimizer-guidance-thumb { transition:none; } }
-.loadout-summary .aircraft-toolbar { position:relative; order:1; flex-basis:100%; width:100%; min-width:0; margin:4px 0 0; padding:0; border:0; border-radius:0; background:none; }
-.loadout-summary .aircraft-toolbar .hangar-picker-head { display:none; }
-.calculator-page .loadout-summary .aircraft-toolbar:focus-within .hangar-aircraft-list:not(:has(.hangar-weapon-empty)) { top:100%; }
-.tool-nav-group { display:grid; gap:3px; padding:5px; border:1px solid #c9dce8; border-radius:10px; background:#eaf3f9; }
-.tool-nav-group + .tool-nav-group { margin-top:7px; }
-.tool-nav-group .tool-nav-category { display:block; margin:0 4px 3px; padding:5px 4px 7px; border-bottom:1px solid #c1d7e5; color:#395e76; font-size:11px; font-weight:750; }
-.tool-directory .tool-nav-group a { background:#f8fcff; }
-.tool-directory .tool-nav-group a:hover { background:#dceef9; }
 .loadout-workspace .optimizer-panel { width:100%; min-width:0; border:0; }
 .loadout-summary > .optimizer-panel { order:2; flex-basis:100%; }
 .optimizer-panel[data-available=false] > :not(.loadout-comparison), .optimizer-panel[data-available=false] .loadout-comparison > :not(.current-loadout-block) { display:none; }
 .loadout-comparison { min-width:0; display:grid; gap:0; overflow:hidden; border:1px solid #bdd5e2; border-radius:10px; }
 .current-loadout-block { min-width:0; background:#eaf5fc; border-bottom:1px solid #bdd5e2; }
 .current-loadout-metrics, .loadout-comparison .optimizer-metrics { display:flex; justify-content:flex-start; align-items:baseline; flex-wrap:wrap; gap:3px 12px; padding:5px 8px; }
-.loadout-metrics-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; color:#638091; font-size:10px; line-height:1.2; }
-.loadout-metrics-heading > strong { color:#24789b; font-size:11px; font-weight:750; }
+.loadout-metrics-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; color:#638091; font-size:14px; line-height:1.2; }
+.loadout-metrics-heading > strong { color:#24789b; font-size:14px; font-weight:750; }
 .optimizer-metrics .loadout-metrics-heading > strong { color:#9a701d; }
 .loadout-metrics-target { font-weight:650; color:#315f7b; }
 .loadout-metric-grid { display:contents; }
 .current-loadout-metrics .hangar-result-grid { display:contents; }
 .loadout-comparison .loadout-metric { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:4px; min-width:0; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:none; color:#315f7b; }
-.loadout-comparison .loadout-metric-label { display:block; margin:0; font-size:11px; font-weight:500; line-height:1.4; letter-spacing:0; color:#527186; }
+.loadout-comparison .loadout-metric-label { display:block; margin:0; font-size:14px; font-weight:500; line-height:1.4; letter-spacing:0; color:#527186; }
 .loadout-comparison .loadout-metric-value { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; max-width:100%; }
 .loadout-comparison .loadout-metric-value strong { font-size:17px; font-weight:750; line-height:1.2; color:#157bb1; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .loadout-comparison [data-loadout-metric=score] .loadout-metric-value strong { color:#c84421; }
 .loadout-comparison [data-loadout-metric=reward] .loadout-metric-value strong { color:#956700; }
 .loadout-comparison [data-loadout-metric=required] .loadout-metric-value strong, .loadout-comparison [data-loadout-metric=targets] .loadout-metric-value strong { color:#08775a; }
-.loadout-comparison .loadout-metric-value span { margin:0; font-size:11px; font-weight:400; color:#638091; }
+.loadout-comparison .loadout-metric-value span { margin:0; font-size:14px; font-weight:400; color:#638091; }
 .loadout-metric[data-loadout-metric=score] { order:1; }
 .loadout-metric[data-loadout-metric=reward] { order:2; }
 .loadout-metric[data-loadout-metric=sorties] { order:3; }
 .loadout-metric[data-loadout-metric=required], .loadout-metric[data-loadout-metric=targets] { order:4; }
-.loadout-metrics-note { order:5; margin:0; font-size:10px; line-height:1.4; color:#638091; }
+.loadout-metrics-note { order:5; margin:0; font-size:14px; line-height:1.4; color:#638091; }
 .current-loadout-block .hangar-result-primary[data-quantity=sorties] { display:none; }
 .loadout-summary .loadout-comparison #calcPresetDetail { margin:0; padding:0; border:0; border-radius:0; background:inherit; }
 .loadout-comparison [data-optimizer-result] { min-width:0; gap:0; background:#fff9e8; }
@@ -825,7 +749,7 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .loadout-comparison .optimizer-metrics > :not(.loadout-metrics-heading):not(.loadout-metric-grid) { order:5; }
 .loadout-comparison .optimizer-metrics [data-optimizer-context] { margin:0; }
 .optimizer-panel[data-state=optimal] .optimizer-metrics .optimizer-status { display:none; }
-.loadout-comparison .optimizer-metrics .optimizer-status { margin:0; font-size:10px; }
+.loadout-comparison .optimizer-metrics .optimizer-status { margin:0; font-size:14px; }
 .loadout-comparison .optimizer-metrics [data-optimizer-context]:empty { display:none; }
 .loadout-comparison [data-optimizer-result] > .optimizer-status, .loadout-comparison [data-optimizer-result] > [data-optimizer-context] { margin:0; padding:3px 8px; }
 .loadout-comparison [data-optimizer-result] > [data-optimizer-context]:empty { display:none; }
@@ -839,9 +763,9 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 .loadout-comparison .loadout-metrics-heading .recommendation-state { margin:0; padding:0; border:0; background:none; }
 .loadout-comparison .loadout-row-name { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; align-content:flex-start; gap:4px 6px; padding:4px 7px; }
 .loadout-comparison .optimizer-preset-row .optimizer-actions { display:contents; margin:0; }
-.loadout-comparison .optimizer-preset-row .optimizer-actions button { min-height:28px; padding:3px 7px; font-size:10px; line-height:1.4; }
+.loadout-comparison .optimizer-preset-row .optimizer-actions button { min-height:28px; padding:3px 7px; font-size:14px; line-height:1.4; }
 .loadout-comparison .current-loadout-clear { align-self:auto; margin:0; min-height:28px; padding:3px 7px; line-height:1.4; }
-.loadout-comparison .current-preset-row h2 { margin:0; font-size:12px; line-height:1.4; }
+.loadout-comparison .current-preset-row h2 { margin:0; font-size:14px; line-height:1.4; }
 .loadout-comparison .current-preset-row .tool-note:empty { display:none; }
 .loadout-comparison .current-preset-row { min-width:0; grid-template-columns:200px minmax(0,1fr); }
 @media (max-width:640px) {
@@ -862,20 +786,20 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 #sortieTools .workflow-nav a { position: relative; display: grid; grid-template-columns: 25px 1fr; align-content: center; gap: 3px 9px; padding: 14px 12px; min-height: 52px; box-sizing: border-box; text-decoration: none; background: #f9fcff; color: #254962; border: 1px solid #bdd3df; border-radius: 11px; }
 #sortieTools .workflow-nav a:hover { border-color: #4585a3; background: #edf8fd; }
 #sortieTools .workflow-nav a[aria-current] { background: #fff1b7; border-color: #d2b857; box-shadow: inset 0 0 0 1px #f9e694; }
-#sortieTools .workflow-number { grid-row: span 2; align-self: start; font: 700 11px/1.8 ui-monospace, monospace; color: #8a7130; }
+#sortieTools .workflow-number { grid-row: span 2; align-self: start; font: 700 14px/1.8 ui-monospace, monospace; color: #8a7130; }
 #sortieTools .workflow-nav strong { font-size: 14px; line-height: 1.4; }
 #sortieTools > .tool-panel { margin-top: 16px; scroll-margin-top: 88px; }
 #sortieTools .workflow-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 18px; }
 #sortieTools .workflow-actions > .tool-note { flex: 1 1 220px; }
-#sortieTools .conversion-use { min-height: 42px; padding: 8px 12px; font-size: 13px; line-height: 1.5; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+#sortieTools .conversion-use { min-height: 42px; padding: 8px 12px; font-size: 14px; line-height: 1.5; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 #sortieTools .conversion-use:disabled { opacity: .5; cursor: not-allowed; }
-#sortieTools .workflow-evidence { width: fit-content; margin: 12px 0; padding: 6px 10px; border: 1px solid #d3e1e8; border-radius: 6px; background: #eef5f8; color: #486578; font-size: 12px; line-height: 1.6; }
-#sortieTools .workflow-callout { margin: 14px 0; padding: 13px 15px; border-left: 3px solid #b99430; border-radius: 0 8px 8px 0; background: #fff9e7; color: #64572f; font-size: 13px; line-height: 1.8; }
+#sortieTools .workflow-evidence { width: fit-content; margin: 12px 0; padding: 6px 10px; border: 1px solid #d3e1e8; border-radius: 6px; background: #eef5f8; color: #486578; font-size: 14px; line-height: 1.6; }
+#sortieTools .workflow-callout { margin: 14px 0; padding: 13px 15px; border-left: 3px solid #b99430; border-radius: 0 8px 8px 0; background: #fff9e7; color: #64572f; font-size: 14px; line-height: 1.8; }
 #sortieTools .workflow-module-guide { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
-#sortieTools .workflow-module-guide > div { display: grid; gap: 4px; padding: 10px 12px; background: #edf5fa; border-radius: 7px; font-size: 12px; color: #527080; }
-#sortieTools .workflow-module-guide strong { color: #244c62; font-size: 13px; }
+#sortieTools .workflow-module-guide > div { display: grid; gap: 4px; padding: 10px 12px; background: #edf5fa; border-radius: 7px; font-size: 14px; color: #527080; }
+#sortieTools .workflow-module-guide strong { color: #244c62; font-size: 14px; }
 #sortieTools .workflow-chart-details[open] { padding-bottom: 8px; }
-#sortieTools .workflow-field-error { color: #a34c30; font-size: 12px; text-transform: none; line-height: 1.5; }
+#sortieTools .workflow-field-error { color: #a34c30; font-size: 14px; text-transform: none; line-height: 1.5; }
 #sortieTools input[aria-invalid="true"] { border-color: #bc6143; box-shadow: 0 0 0 2px #ffe3d6; }
 #sortieTools .workflow-fuel-conclusion { margin: 0 0 17px; color: inherit; font-size: clamp(21px, 3vw, 27px); font-variant-numeric: tabular-nums; line-height: 1.5; }
 #sortieTools .fuel-measurement { padding: 12px 16px; background: #f3f8fc; border: 1px solid #d4e2eb; border-radius: 10px; }
@@ -890,11 +814,11 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
 #sortieTools .conversion-side > .conversion-use { margin-top: 0; margin-bottom: 9px; }
 @media (max-width: 760px) {
   #sortieTools .workflow-nav { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
-  #sortieTools .workflow-nav a { padding: 11px 10px; min-height: 76px; grid-template-columns: 20px 1fr; gap: 3px 6px; }
+  #sortieTools .workflow-nav a { padding: 11px 10px; min-height: 46px; grid-template-columns: 20px 1fr; gap: 3px 6px; }
   #sortieTools > .tool-panel { padding: 18px 14px; border-radius: 14px; }
   #sortieTools .tool-input-grid { gap: 14px 10px; }
   #sortieTools input, #sortieTools select { font-size: 16px; }
-  #sortieTools .repair-controls .score-presets button, #sortieTools .air-presets button { min-height: 42px; }
+  #sortieTools .repair-controls .score-presets button, #sortieTools .air-presets button { min-height: 44px; }
   #sortieTools .air-controls { padding: 14px; }
   #sortieTools .workflow-comparison { max-height: none; overflow: visible; }
   #sortieTools #compareTable, #sortieTools #compareTable tbody { display: block; min-width: 0; }
@@ -904,9 +828,9 @@ body.calculator-page { font-family:"Bomana Flags", "Noto Sans SC", "Microsoft Ya
   #sortieTools #compareTable tr[data-selected="true"] { border-color: #7aafc7; background: #eaf5fc; }
   #sortieTools #compareTable td { display: block; padding: 0; border: 0; white-space: normal; font-size: 15px; font-weight: 600; }
   #sortieTools #compareTable td:first-child { grid-column: 1 / -1; }
-  #sortieTools #compareTable td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #6a8494; font-size: 11px; font-weight: 400; }
+  #sortieTools #compareTable td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #6a8494; font-size: 14px; font-weight: 400; }
   #sortieTools #compareTable td:first-child::before { content: none; }
-  #sortieTools #compareTable button { min-height: 42px; min-width: 0; }
+  #sortieTools #compareTable button { min-height: 44px; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   #sortieTools * { scroll-behavior: auto; }
@@ -921,50 +845,15 @@ body.calculator-page {
   background: linear-gradient(180deg,#daedfb,#f1f6fa 490px) fixed;
   font-variant-numeric: tabular-nums;
 }
-.calculator-page .calculator-heading {
-  color: #fff; margin-bottom: 14px; padding: 19px 24px;
-  border-radius: 15px; align-items: center;
-  background: repeating-radial-gradient(ellipse 350px 240px at 68% 210%, transparent 0 18px, #a9d9ff16 19px 20px),
-    linear-gradient(115deg,#0c2c47,#18527a);
-}
-.calculator-page .calculator-heading > .hangar-kicker {
-  display:flex; align-items:center; gap:9px; color: #c0e0f6;
-  font: bold 11px/1.3 var(--mono); letter-spacing:.14em;
-}
 .calculator-heading .hangar-kicker::before {
   content:""; width:24px; height:11px; transform:skew(-24deg);
   background:repeating-linear-gradient(90deg,#ffc730 0 5px, transparent 5px 9px);
 }
-.calculator-page .calculator-heading h1 { color: #fff; font-size: 26px; font-weight: 750; }
-.calculator-page .calculator-heading .tool-source { color:#e6f5ff; font-size: 12px; font-weight: 600; }
 .calculator-page .calculator-context, .calculator-page .tool-panel, .calculator-page .hangar-panel {
   background: #fff; border: 1px solid #cfdfeb; border-radius: 14px; box-shadow: var(--shadow);
 }
 .calculator-page .tool-panel { scroll-margin-top: 98px; }
-.calculator-page .segment-track { background: #eaf1f7; border-radius: 9px; }
-.calculator-page .segment-track button { color: #355974; }
-.calculator-page .segment-track button small { color: #52738a; }
-.calculator-page .segment-thumb {
-  background:#ffcf47; border-color:#f0b527; box-shadow:0 2px 4px #966b1017; border-radius:7px;
-}
-.calculator-page .segment-track button[aria-checked=true],
-.calculator-page .segment-track button[aria-checked=true] small { color: #1d3346; }
-.calculator-page .tool-directory { background:#fff; border-color:#c8dce9; box-shadow:0 6px 18px #16385009; }
-.calculator-page .tool-directory .tool-nav { background:white; }
-.calculator-page .tool-nav-group { border:0; background:none; padding:0; gap:1px; }
-.calculator-page .tool-nav-category { color:#567185; margin:0; border-color:#e1ebf2; letter-spacing:.08em; }
-.calculator-page .tool-nav-group a { background:transparent; color:#193d58; padding:8px; }
-.calculator-page .tool-nav-group a[aria-current=location] { background:#143a59; color:white; box-shadow:inset 4px 0 #ffc730; }
-.calculator-page .tool-nav-group a:hover { background:#e1eff9; color:#123750; }
-.calculator-page .tool-directory-toggle { background:#ffcc38; border-color:#ffcc38; color:#173956; border-radius:9px; box-shadow:none; }
-@media (max-width:760px) {
-  .calculator-page .calculator-heading { display:block; padding:14px 16px; }
-  .calculator-page .calculator-heading h1 { font-size:22px; }
-  .calculator-page .calculator-heading .tool-source { margin-top:5px; font-size:11px; }
-}
 
-.loadout-workspace .aircraft-filter-group .filter-chip,
-.loadout-workspace #calcAircraftSearch { min-height:40px; font-size:13px; }
 .aircraft-filter-group #calcAircraftClear::before { display:none; }
 .aircraft-filter-group #calcCustomOnly::before {
   width:28px; height:16px; border-radius:3px; border:0;
@@ -992,7 +881,7 @@ body.calculator-page {
 }
 #loadoutOptimizer .optimizer-heading { border-radius:9px 9px 0 0; padding-bottom:6px; }
 #loadoutOptimizer .optimizer-heading h3,
-#loadoutOptimizer .optimizer-filters legend { color:#d8eafa; font-size:12px; font-weight:700; letter-spacing:.04em; }
+#loadoutOptimizer .optimizer-filters legend { color:#d8eafa; font-size:14px; font-weight:700; letter-spacing:.04em; }
 #loadoutOptimizer .optimizer-filters legend { padding:0 0 6px; }
 #loadoutOptimizer .optimizer-controls { border-radius:0 0 9px 9px; padding-top:2px; margin-bottom:8px; }
 #loadoutOptimizer :is(.optimizer-guidance-selection,.optimizer-priority,.optimizer-modes) {
@@ -1002,7 +891,7 @@ body.calculator-page {
   padding:2px;
 }
 #loadoutOptimizer :is(.optimizer-guidance-selection label,.optimizer-priority label,.optimizer-modes button) {
-  color:#bed5e7; font-size:12px; min-height:34px; border-radius:3px; line-height:1.35;
+  color:#bed5e7; font-size:14px; min-height:34px; border-radius:3px; line-height:1.35;
 }
 #loadoutOptimizer :is(.optimizer-guidance-thumb,.optimizer-priority-thumb,.optimizer-modes button[aria-pressed=true]) {
   background:linear-gradient(#ffe08a,var(--signal)); border:none; border-radius:3px;
@@ -1017,8 +906,8 @@ body.calculator-page {
   padding:6px 10px; border:1px solid #37566c; border-radius:5px;
   color:#b9cad8; background:#0d2436; touch-action:manipulation;
 }
-#loadoutOptimizer .optimizer-filter-grid strong { font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
-#loadoutOptimizer .optimizer-filter-grid small { font-size:11px; font-weight:600; color:#a8bdcc; grid-column:2; grid-row:1; }
+#loadoutOptimizer .optimizer-filter-grid strong { font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
+#loadoutOptimizer .optimizer-filter-grid small { font-size:14px; font-weight:600; color:#a8bdcc; grid-column:2; grid-row:1; }
 #loadoutOptimizer .optimizer-filter-grid button[aria-checked=true] {
   color:#f5fbff; background:linear-gradient(105deg,#274962,#1d3c54); border-color:var(--edge);
 }
@@ -1042,11 +931,11 @@ body.calculator-page {
   border-left:2px solid #b5ffeb; border-bottom:2px solid #b5ffeb;
 }
 #loadoutOptimizer button[data-optimizer-reset] {
-  display:flex; justify-content:center; font-size:13px; font-weight:650; color:var(--signal); border-color:#ad8a4c;
+  display:flex; justify-content:center; font-size:14px; font-weight:650; color:var(--signal); border-color:#ad8a4c;
 }
 #loadoutOptimizer button[data-optimizer-reset]::before { content:"↺"; font-size:19px; }
 #loadoutOptimizer button[data-optimizer-reset][aria-disabled=true] { color:#a9bfce; border-color:#395770; cursor:default; }
-#loadoutOptimizer [data-optimizer-count] { margin-left:auto; font:600 12px/1.25 ui-monospace,monospace; white-space:nowrap; }
+#loadoutOptimizer [data-optimizer-count] { margin-left:auto; font:600 14px/1.25 ui-monospace,monospace; white-space:nowrap; }
 #loadoutOptimizer :is(button:focus-visible,label:has(input:focus-visible)) { outline:2px solid #64d5ff; outline-offset:1px; }
 @media (hover:hover) {
   #loadoutOptimizer .optimizer-filter-grid button:not([aria-disabled=true]):hover { border-color:#a1dcff; }
@@ -1064,45 +953,20 @@ body.calculator-page {
   #loadoutOptimizer .optimizer-filter-grid button { grid-template-columns:minmax(0,1fr) auto; gap:4px; padding:6px; }
   #loadoutOptimizer .optimizer-filter-grid small { display:none; }
   #loadoutOptimizer .optimizer-switch-track { grid-column:2; }
-  #loadoutOptimizer .optimizer-filter-grid strong { font-size:12px; }
-  #loadoutOptimizer button[data-optimizer-reset] { font-size:12px; }
+  #loadoutOptimizer .optimizer-filter-grid strong { font-size:14px; }
+  #loadoutOptimizer button[data-optimizer-reset] { font-size:14px; }
   #loadoutOptimizer button[data-optimizer-reset]::before { display:none; }
 }
 
-body.calculator-page {
-  --mono: var(--instrument);
-  --shadow: 0 3px 8px #13263010;
-  background-color: #e3e9e9;
-  background-image: linear-gradient(#38525709 1px,transparent 1px),linear-gradient(90deg,#38525709 1px,transparent 1px);
-  background-size: 32px 32px;
-}
-.calculator-page .calculator-heading {
-  background: repeating-linear-gradient(116deg,transparent 0 12px,#acc8ca0a 12px 16px),
-    linear-gradient(106deg,#101c21,#2b4247);
-  border-radius: 4px;
-  border-left: 4px solid #ffb748;
-}
-.calculator-page .calculator-heading > .hangar-kicker {
-  color: #ffca79; font: 700 15px/1.2 var(--callsign); letter-spacing: .12em;
-}
-.calculator-page :is(.tool-panel,.hangar-panel,.tool-directory,.calculator-context,.segment-track,.segment-thumb) {
-  border-radius: 4px;
-}
-.calculator-page .tool-nav-group a { border-radius: 2px; font-weight: 600; }
-.calculator-page .tool-nav-group a[aria-current=location] { background:#1b3037; box-shadow:inset 4px 0 #ffb748; }
-.calculator-page .tool-nav-group a[href$="radar-lab.html"] {
-  font: 700 16px var(--callsign); color:#194f50; border-left:3px solid #308887;
-}
 .calculator-page :is(.fuel-plan-result dd,output,.tool-table td:not(:first-child)) { font-family:var(--instrument); }
-.calculator-page .tool-panel-head h2 { color:#193239; letter-spacing:.035em; }
-#airframeView:not([hidden]) {display:flex;align-items:center;gap:4px;flex:none;padding:0 6px;border:0;color:#78e4d0;background:#142e3a;border-radius:5px;font:600 11px var(--instrument);cursor:zoom-in}
+#airframeView:not([hidden]) {display:flex;align-items:center;gap:4px;flex:none;padding:0 6px;border:0;color:#78e4d0;background:#142e3a;border-radius:5px;font:600 14px var(--instrument);cursor:zoom-in}
 #airframeView canvas {width:48px;height:38px}
 #calcAircraftList .hangar-weapon:has(canvas) {grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:9px}
 #calcAircraftList canvas {grid-row:1/3;width:64px;height:46px;background:linear-gradient(125deg,#1f4051,#0b1d2b);border-radius:4px;pointer-events:none}
 #airframeDialog {width:min(700px,94vw);padding:20px;border:1px solid #436274;border-radius:9px;background:#0d222e;color:#e4faff}
 #airframeDialog::backdrop {background:#00121fbb}
 #airframeDialog button {float:right;color:inherit;border:1px solid #40667a;background:#132f41;font-size:21px;width:36px;height:36px;cursor:pointer}
-#airframeDialog p {margin:10px 0;color:#82d8d0;font:13px var(--instrument)}
+#airframeDialog p {margin:10px 0;color:#82d8d0;font:14px var(--instrument)}
 :is(#airframeLearn,#airframeMatch):not([hidden]) {display:inline-flex;margin:4px 4px 0 0;align-items:center;min-height:38px;padding:7px 14px;background:#ffbf60;color:#14222c;font-weight:700;text-decoration:none;border-radius:4px}
 #airframeMatch:hover {background:#ffda93}
 #airframeLearn:not([hidden]) {background:#76e2d0}
@@ -1112,14 +976,373 @@ body.calculator-page {
 .aam-deck {padding:14px;background:#10232d;color:#dcf0f2;border-top:3px solid #57c3b4;margin:15px 0}
 .aam-filter,.aam-pair,.aam-columns {display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px}
 .aam-filter {grid-template-columns:1fr .55fr 1fr}
-.aam-deck label {display:block;min-width:0;font:600 13px var(--instrument);color:#b7d6da}
+.aam-deck label {display:block;min-width:0;font:600 14px var(--instrument);color:#b7d6da}
 .aam-deck :is(select,input) {margin:5px 0 0;padding:8px;width:100%;min-width:0;background:#193642;color:white;border:1px solid #38606d;font-size:14px;height:42px}
-.aam-deck :is(p,summary) {font-size:13px;color:#b3d0d9;line-height:1.6;margin:7px 0}
+.aam-deck :is(p,summary) {font-size:14px;color:#b3d0d9;line-height:1.6;margin:7px 0}
 .aam-deck summary {cursor:pointer}
 #aamPreview {display:block;width:100%;height:100%;min-height:236px;touch-action:none;cursor:grab;background:repeating-linear-gradient(90deg,#2b485340 0 1px,transparent 1px 32px),#091820}
-#aamStats {display:grid;grid-template-columns:.85fr 1fr 1fr;align-content:center;min-width:0;font:13px/1.4 var(--instrument)}
+#aamStats {display:grid;grid-template-columns:.85fr 1fr 1fr;align-content:center;min-width:0;font:14px/1.4 var(--instrument)}
 #aamStats>* {padding:6px 3px;border-bottom:1px solid #29414d;overflow-wrap:anywhere}
 #aamStats b:nth-child(3n+2),#aamNote,#aamCount,.aam-pair label:first-child {color:#70e1d1}
 #aamStats b:nth-child(3n),.aam-pair label:last-child {color:#ffae83}
 #airCombat.inventory-only :is(.air-workspace,.tool-details),#airCombat.inventory-only>.workflow-callout:has([data-i18n="workflow.airBoundary"]) {display:none}
 @media(max-width:880px){.aam-columns,.aam-pair {grid-template-columns:minmax(0,1fr)}.aam-filter {grid-template-columns:1fr .65fr}.aam-filter label:last-child {grid-column:1/-1}.aam-deck {padding:10px}#aamPreview {height:236px}}
+
+body.calculator-page {
+  --mono: var(--instrument);
+  --ink: #122f49;
+  --muted: #516d83;
+  --line: #cfdee9;
+  --shadow: 0 4px 14px #13375908;
+  background: #eff5fa;
+}
+.calculator-page #content {
+  width: min(1350px, 95%);
+  margin: 24px auto 0;
+  display: grid;
+  grid-template-columns: 202px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.calculator-page .hangar-stage { width: 100%; min-width: 0; max-width: none; margin: 0; padding-top: 0; }
+.calculator-page .calculator-heading {
+  display: grid; max-width: none; align-content: center; gap: 6px;
+  padding: 18px 30px; min-height: 152px; margin: 0 0 16px;
+  background: linear-gradient(90deg, #092751 0%, #092751 37%, transparent 62%),
+              #092751 url("./flight.webp") right 43% / 63% auto no-repeat;
+  color: white; border-radius: 16px; box-shadow: var(--shadow);
+}
+.calculator-page .calculator-heading > .hangar-kicker {
+  color: #ffda72; font: 700 14px/1.2 var(--callsign); letter-spacing: .13em;
+  margin: 0; display: flex; gap: 9px; align-items: center;
+}
+.calculator-page .calculator-heading h1 {
+  margin: 0; color: white; max-width: 55%; font-size: clamp(26px, 2.3vw, 34px);
+  line-height: 1.25; letter-spacing: .01em;
+}
+.calculator-page .calculator-heading .tool-source { max-width: 60%; margin: 0; color: #dcf0ff; font-size: 14px; }
+.desk-icon {
+  width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.tool-directory {
+  position: sticky; top: 84px; z-index: 55; display: flex; flex-direction: column;
+  max-height: calc(100dvh - 100px); overflow: auto; padding: 12px;
+  border-radius: 16px; background: white; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.tool-directory .tool-nav { display: grid; gap: 13px; margin: 0; }
+.tool-nav-group { display: grid; gap: 2px; }
+.tool-nav-category { margin: 0; padding: 4px 10px 6px; font-size: 14px; color: #61798e; font-weight: 600; letter-spacing: .04em; }
+.calculator-page .tool-nav-group a {
+  display: flex; gap: 10px; align-items: center; color: #294861; border-radius: 9px;
+  padding: 10px; font-size: 14px; line-height: 1.4; font-weight: 600;
+}
+.tool-nav-group a .desk-icon { color: #618098; }
+.calculator-page .tool-nav-group a:hover { background: #eef6fc; color: #13598a; }
+.calculator-page .tool-nav-group a[aria-current=location] { color: white; background: #113b61; }
+.tool-nav-group a[aria-current=location] .desk-icon { color: #ffcf46; }
+.tool-directory-toggle { display: none; cursor: pointer; }
+.directory-languages { display: flex; padding: 3px; gap: 3px; background: #eff4f9; margin-bottom: 13px; border-radius: 9px; }
+.directory-languages button { flex: 1; min-width: 42px; min-height: 34px; border: 0; border-radius: 7px; background: none; color: #44647f; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.directory-languages button[aria-pressed=true] { color: #124775; background: white; box-shadow: 0 1px 5px #12395724; }
+.directory-languages button > span:last-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:1279px) {
+  .calculator-page bomana-site-header { position: static; }
+  .calculator-page #content { grid-template-columns: minmax(0,1fr); max-width: 1120px; margin-top: 0; gap: 6px; }
+  .tool-directory {
+    top: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 0; background: #eff5fa; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  }
+  .tool-directory .tool-nav { display: none; }
+  .tool-directory-toggle { display: block; padding: 8px 16px; border: 0; border-radius: 9px; color: white; background: #123a5c; font: inherit; font-size: 14px; font-weight: 600; }
+  .tool-directory-toggle[aria-expanded=true] + .tool-nav {
+    position: absolute; top: 100%; right: 0; display: grid; width: min(100%, 540px);
+    grid-template-columns: repeat(3,1fr); align-items: start; padding: 12px;
+    background: white; border: 1px solid var(--line); border-radius: 14px;
+    max-height: calc(100dvh - 140px); overflow: auto; box-shadow: 0 12px 36px #08284526;
+  }
+  .directory-languages { margin: 0; background: #dae8f3; }
+  .calculator-page :is(#calcForm,.tool-panel) { scroll-margin-top: 66px; }
+}
+.calculator-page #calcForm { scroll-margin-top: 86px; }
+.calculator-page .calculator-context {
+  gap: 10px; padding: 16px 20px; margin: 0 0 16px; border-radius: 16px;
+}
+.aircraft-row { min-width: 0; }
+.aircraft-row .hangar-field { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; }
+.aircraft-row .hangar-field span { font-size: 14px; color: var(--muted); letter-spacing: 0; }
+.calculator-page .aircraft-row select { min-height: 44px; width: auto; padding: 6px 14px; font-size: 14px; border-radius: 9px; }
+.aircraft-row .aircraft-toolbar { position: relative; min-width: 0; padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent; }
+.aircraft-toolbar .hangar-picker-head, #calcCustomCount { display: none; }
+.aircraft-search-bar .hangar-search { position: relative; margin: 0; min-width: 100px; }
+.aircraft-search-bar .desk-icon { position: absolute; top: 50%; transform: translateY(-50%); left: 13px; color: #60839d; pointer-events: none; }
+.calculator-page #calcAircraftSearch { padding: 7px 14px 7px 42px; min-height: 44px; font-size: 16px; border-radius: 9px; }
+#airframeView:not([hidden]) { min-height: 44px; padding-inline: 9px; border-radius: 9px; background: #113957; color: #a4ebff; }
+.aircraft-filter-group .filter-chip { min-height: 44px; font-size: 14px; border-radius: 9px; }
+.calculator-page .aircraft-toolbar #calcAircraftList {
+  position: absolute; z-index: 40; display: none; left: 0; top: calc(100% + 5px);
+  width: min(100%, 610px); max-height: min(400px,47dvh); margin: 0; padding: 5px;
+  border: 1px solid #bad0e1; border-radius: 12px; box-shadow: 0 14px 36px #0b2b4730; background: white;
+}
+.calculator-page .aircraft-toolbar #calcAircraftList:not([hidden]) { display: grid; }
+#calcAircraftList .hangar-weapon { padding: 7px 10px; border-radius: 8px; }
+#calcAircraftList .hangar-weapon-name { font-size: 14px; font-weight: 650; }
+#calcAircraftList .hangar-weapon-kind { font-size: 14px; color: var(--muted); }
+.context-label { align-items: center; font-size: 15px; color: var(--ink); margin-bottom: 8px; }
+.context-label small, .base-mode-note { color: #58758b; font-size: 14px; }
+#calcAircraftBrNote { margin: -3px 0 0; }
+.calculator-page .segment-track { min-width: 0; gap: 6px; padding: 0; background: none; }
+.calculator-page .segment-track button {
+  min-height: 51px; font-size: 14px; color: #324e65; font-weight: 600; white-space: normal;
+  border: 1px solid #d9e5ef; background: #f5f9fd; border-radius: 9px;
+}
+.calculator-page .segment-track button:hover { background: #e8f3ff; border-color: #77a9cc; }
+.calculator-page .segment-track button small { font-size: 14px; font-weight: 400; color: #57738b; }
+.calculator-page .segment-track button[aria-checked=true] { color: #0c5084; background: #e2f1ff; border-color: #3285c5; box-shadow: inset 0 0 0 .5px #3285c5; }
+.calculator-page .segment-track button[aria-checked=true] small { color: #155780; }
+.calculator-page .base-mode-track { background: #edf3f8; padding: 3px; gap: 2px; }
+.calculator-page .base-mode-track button { font-size: 14px; min-height: 30px; border: 0; background: none; font-weight: 500; border-radius: 7px; }
+.calculator-page .base-mode-track button[aria-checked=true] { background: #fff; box-shadow: 0 1px 4px #173f6121; font-weight: 700; }
+#calcTargetSegments button { min-height: 43px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#calcTargetSegments button[aria-checked=true] { color: white; background: #164c79; border-color: #164c79; box-shadow: none; }
+.calculator-page .loadout-workspace {
+  background: white; border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
+}
+#loadoutOptimizer .optimizer-heading {
+  grid-template-columns: auto minmax(0, .88fr) minmax(0, 1.15fr) auto;
+  gap: 10px; padding: 12px; border-radius: 11px; --deck: #12395a;
+}
+#loadoutOptimizer .optimizer-heading h3 { color: white; font-size: 15px; }
+#loadoutOptimizer .optimizer-heading :is(.optimizer-priority,.optimizer-modes) { background: #0b2b46; border-radius: 8px; }
+#loadoutOptimizer .optimizer-heading :is(button,label) { font-size: 14px; }
+#loadoutOptimizer .optimizer-heading :is(.optimizer-priority-thumb,button[aria-pressed=true]) { background: #ffd056; border-radius: 6px; box-shadow: none; }
+.filter-toggle {
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+  background: #214c70; color: white; border: 1px solid #6083a2; font: inherit; border-radius: 8px; padding: 5px 10px;
+}
+.filter-toggle:hover, .filter-toggle[aria-expanded=true] { background: #326187; }
+.filter-toggle [data-optimizer-count] { color: #c0e2ff; font-size: 14px; }
+#loadoutOptimizer .optimizer-controls { padding: 12px; margin: 0; border-radius: 10px; }
+.optimizer-filters legend { position: absolute; clip-path: inset(50%); }
+#loadoutOptimizer .optimizer-target-controls { border-radius: 9px; }
+#loadoutOptimizer > :is(.optimizer-controls,.optimizer-target-controls,.loadout-comparison) { margin-top: 10px; }
+#loadoutOptimizer[data-available=false] .loadout-comparison { margin-top: 0; }
+.loadout-comparison :is(.current-loadout-metrics,.optimizer-metrics) { padding: 12px 14px; gap: 8px 20px; align-items: center; }
+.loadout-comparison .loadout-metrics-heading > strong { font-size: 14px; }
+.loadout-comparison .loadout-metric-label { font-size: 14px; }
+.loadout-comparison .loadout-metric-value strong { font-size: 22px; }
+.loadout-comparison .loadout-metrics-note, .loadout-comparison [data-optimizer-context], .loadout-comparison .optimizer-metrics .optimizer-status { font-size: 14px; }
+.loadout-workspace :is(.loadout-analysis,.optimizer-explanation,.current-loadout-options,.sim-score-panel) > summary { font-size: 14px; padding: 6px 0; color: #355b77; }
+.calculator-page .loadout-row-name { font-size: 14px; }
+.calculator-page .loadout-row-name .tool-note { font-size: 14px; line-height: 1.5; }
+.calculator-page .loadout-workspace :is(.hangar-weapon-filters input,.hangar-kind-field select) { min-height: 39px; font-size: 14px; }
+.calculator-page .tool-panel { border-radius: 15px; }
+.calculator-page .tool-panel-head h2 { color: var(--ink); font-size: 22px; }
+.calculator-page .tool-panel-head .hangar-kicker { color: #246991; }
+.calculator-page .tool-panel .hangar-field > span:first-child { font-size: 14px; letter-spacing: .01em; }
+#sortieTools .workflow-nav a { border-radius: 10px; font-size: 14px; }
+#sortieTools .workflow-nav a[aria-current=location] { color: white; background: #164970; border-color: #164970; box-shadow: none; }
+#sortieTools .workflow-nav a[aria-current=location] .workflow-number { color: #ffda73; }
+.calculator-page .hangar-help { border-radius: 14px; }
+@media (max-width: 980px) {
+  #loadoutOptimizer .optimizer-heading { grid-template-columns: 1fr auto; gap: 8px; }
+  .optimizer-heading-label { grid-column: 1; }
+  .filter-toggle { grid-row: 1; grid-column: 2; }
+  .optimizer-heading :is(.optimizer-priority,.optimizer-modes) { grid-column: 1/-1; width: 100%; }
+  .aircraft-row .hangar-field span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .calculator-page .calculator-heading { min-height: 124px; padding: 16px 22px; background-size: auto, 78% auto; }
+}
+@media (max-width: 760px) {
+  .calculator-page #content { width: 94%; }
+  .tool-directory-toggle[aria-expanded=true] + .tool-nav { width: min(100%,340px); grid-template-columns: 1fr; }
+  .calculator-page .calculator-heading {
+    min-height: 110px; padding: 14px 16px; margin-bottom: 12px; gap: 5px; border-radius: 13px;
+    background-size: auto, 100% auto;
+    background-image: linear-gradient(90deg,#072851 0%,#072851d9 27%, transparent 70%),url("./flight.webp");
+  }
+  .calculator-page .calculator-heading h1 { font-size: clamp(19px,5vw,25px); }
+  .calculator-page .calculator-heading > .hangar-kicker { font-size: 14px; letter-spacing: .08em; }
+  .calculator-page .calculator-heading .tool-source { font-size: 14px; max-width: 100%; text-shadow: 0 1px 4px #002144; }
+  .calculator-page .calculator-context { padding: 11px; gap: 8px; margin-bottom: 12px; }
+  .calculator-page .segment-track:not(.base-mode-track) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+  .calculator-page .segment-track button { font-size: 14px; min-height: 43px; padding: 4px 2px; line-height: 1.25; }
+  .calculator-page .segment-track button small { font-size: 14px; }
+  .calculator-page .base-mode-track button { font-size: 14px; min-height: 38px; }
+  .context-br-label { flex-wrap: wrap; gap: 5px; }
+  .base-mode-scroll { width: 100%; }
+  .context-label { font-size: 14px; }
+  .context-label small { font-size: 14px; text-align: right; }
+  .base-mode-note { font-size: 14px; line-height: 1.4; }
+  #calcBaseModeNote { margin-top: 4px; }
+  #calcTargetSegments button { gap: 4px; min-height: 40px; }
+  #calcTargetSegments .desk-icon { width: 16px; height: 16px; }
+  .calculator-page .loadout-workspace { padding: 9px; }
+  #loadoutOptimizer .optimizer-heading { padding: 9px; gap: 5px; }
+  #loadoutOptimizer .optimizer-heading :is(button,label) { font-size: 14px; }
+  .filter-toggle { min-height: 34px; }
+  .loadout-comparison :is(.current-loadout-metrics,.optimizer-metrics) { gap: 6px 12px; padding: 10px; }
+  .loadout-comparison .loadout-metric-grid { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .loadout-comparison .loadout-metric-value strong { font-size: 18px; }
+  .loadout-comparison .loadout-metric-label { font-size: 14px; }
+  #sortieTools .workflow-nav a { font-size: 14px; }
+}
+@media (max-width: 640px) {
+  .aircraft-filter-group .filter-chip { min-height: 36px; padding-inline: 4px; font-size: 14px; }
+  .calculator-page .aircraft-row select { min-height: 36px; font-size: 14px; padding-inline: 5px; max-width: 30vw; }
+  .aircraft-search-bar { gap: 7px; }
+  .calculator-page #calcAircraftSearch { min-width: 0; }
+  .aircraft-row .hangar-field { gap: 4px; }
+  .calculator-page .calculator-heading { background-position: center, right 45%; }
+}
+@media (max-width: 380px) {
+
+  .calculator-page .calculator-heading { padding: 10px 12px; min-height: 94px; }
+  .aircraft-filter-group #calcCustomOnly::before { display: none; }
+}
+
+.calculator-page #content :is(button,select,input:not([type=radio],[type=checkbox],[type=hidden],[type=range]),summary,.workflow-actions a,.workflow-callout a),
+.calculator-page #loadoutOptimizer :is(.optimizer-priority,.optimizer-guidance-selection) label,
+.calculator-page .custom-picker :is(button,input) {
+  min-height: 44px;
+}
+.calculator-page #content :is(button,select,summary), .calculator-page .custom-picker button { min-width: 44px; }
+.calculator-page #content :is(input:not([type=radio],[type=checkbox]),select) { font-size: 16px; }
+.calculator-page #content #rewardScore { font-size: 36px; }
+.calculator-page #content :is(summary,.workflow-callout a) {
+  padding-block: 10px; font-weight: 600; font-size: 15px; line-height: 1.55;
+}
+.calculator-page #content .workflow-callout a { display: inline-block; }
+.calculator-page #content summary { cursor: pointer; color: #174d76; }
+.calculator-page #content summary:hover { color: #0275b1; }
+.calculator-page #content :is(button,summary,a):focus-visible { outline: 3px solid #178cca; outline-offset: -3px; }
+.calculator-page #content :is(.tool-nav-group a,.context-label,.filter-chip,.tool-note,.loadout-row-name strong,.loadout-metric-label,.custom-option-name,.tool-panel-head > p:last-child) { font-size: 15px; }
+.calculator-page #content :is(.context-label > span,.native-presets h2,.loadout-metrics-heading > strong,#calcPresetTitle) { font-size: 16px; }
+.calculator-page #content :is(.base-mode-note,.context-label small,.loadout-metrics-note,#calcPresetNote,.custom-editor-toolbar) {
+  font-size: 14px; color: #48657d; line-height: 1.5;
+}
+.calculator-page #content .segment-track:not(.base-mode-track) button { font-size: 15px; }
+.calculator-page #content :is(.hangar-weapon-name,.aircraft-filter-group button,.loadout-comparison button) { font-size: 15px; }
+.calculator-page #content :is(.tool-details,.hangar-help,.combination-advanced) > summary { width: 100%; }
+.calculator-page #content :is(.tool-details,.hangar-help,.combination-advanced):not([open]) { padding-block: 4px; }
+.calculator-page #content .loadout-row-name { padding: 9px 12px; gap: 7px; }
+.calculator-page #content :is(.current-loadout-clear,[data-optimizer-apply]) {
+  padding: 7px 10px; border-radius: 8px; line-height: 1.4; order: -1;
+}
+.calculator-page #content .loadout-comparison .loadout-row-name { align-content: start; }
+.calculator-page #content #calcPresetNote:not(:empty) { padding: 4px 10px 8px; margin: 0; }
+.calculator-page #content .aam-deck summary { color: #d3edff; }
+.calculator-page #content .hangar-field > span { font-size: 14px; letter-spacing: .01em; }
+.calculator-page #content #fieldGuide .tool-details a { display: inline-flex; align-items: center; min-height: 44px; }
+.calculator-page #content .tool-nav-group a { min-height: 44px; }
+.calculator-page #content input[type=range] { min-height: 44px; }
+#airframeDialog button { min-width: 44px; min-height: 44px; }
+:is(#airframeLearn,#airframeMatch):not([hidden]) { min-height: 44px; }
+.calculator-page #content :is(.current-preset-row h2,.optimizer-preset-row strong) { order: 1; }
+.calculator-page #content .loadout-comparison .loadout-metric-value strong { font-size: 24px; }
+#calcPresetList { max-height: 500px; }
+#calcPresetList .loadout-row { min-height: 54px; }
+#calcPresetList .loadout-cell { min-height: 52px; }
+#calcPresetList .loadout-cell .ordnance-icon { max-width: 44px; }
+#calcPresetList .loadout-row[aria-selected=true] { color: #573c02; background: #fff2c5; box-shadow: inset 4px 0 #f0ac11; }
+#calcPresetList .loadout-row[aria-selected=true] .loadout-row-name { border-left: 4px solid #ecae17; }
+#calcPresetList .loadout-ruler > span { padding: 7px 3px; }
+.loadout-workspace .optimizer-panel { padding: 0; }
+.loadout-workspace .loadout-analysis { margin: 0; }
+.loadout-summary > .sim-score-panel { order: 3; }
+.loadout-summary > .sim-score-panel[open] { flex-basis: 100%; }
+.loadout-summary > .optimizer-explanation { order: 3; }
+.loadout-summary > .optimizer-explanation[open] { flex-basis: 100%; }
+#loadoutOptimizer:is([hidden],[data-available=false]) + .optimizer-explanation { display: none; }
+.calculator-page #content .conversion-quantity label > span { font-size: 14px; }
+.calculator-page #content #calcTargetThreshold { text-wrap: balance; }
+.calculator-page #content .loadout-summary { gap: 8px; }
+.calculator-page #content .loadout-workspace .calculator-pickers { margin-top: 10px; }
+.calculator-page #content .hangar-kind-field { width: 110px; }
+.calculator-page #content .optimizer-filters legend { min-height: 0; }
+.calculator-page #content .custom-slot { line-height: 1.4; }
+.loadout-workspace :is(.loadout-analysis,.sim-score-panel,.optimizer-explanation,.current-loadout-options) > summary {
+  border-radius: 8px; background: #eff5fa; padding-inline: 13px;
+}
+.loadout-workspace .optimizer-explanation > summary { width: fit-content; }
+.loadout-workspace .optimizer-explanation small { font-size: 14px; line-height: 1.7; }
+.loadout-workspace .current-slot-area .custom-slots { grid-template-columns: repeat(var(--custom-columns),minmax(74px,1fr)); gap: 6px; }
+.loadout-workspace .custom-slot { grid-template-rows: 20px 44px 39px; padding: 5px; }
+.loadout-workspace .custom-slot .ordnance-icon { height: 42px; width: 42px; }
+.loadout-workspace .current-slot-area .custom-slot-caption { white-space: normal; line-height: 1.35; }
+.custom-picker .custom-picker-close { flex-shrink: 0; }
+.calculator-page .custom-picker .custom-option { min-height: 110px; }
+#loadoutOptimizer .optimizer-heading :is(button,label) { font-size: 15px; }
+#loadoutOptimizer .optimizer-heading { grid-template-columns: auto minmax(0,.88fr) minmax(0,1.25fr) auto; }
+#loadoutOptimizer .optimizer-heading-label h3 { font-size: 16px; }
+#loadoutOptimizer .optimizer-filter-grid button { font-size: 15px; }
+#loadoutOptimizer .optimizer-filter-grid button strong { font-size: 15px; }
+#loadoutOptimizer .filter-toggle { min-width: 44px; }
+.tool-directory .results-link { display: none; }
+.results-link[href="#calcForm"] svg { transform: rotate(180deg); }
+#loadoutSection { scroll-margin-top: 85px; }
+@media (max-width: 1279px) {
+  .tool-directory { gap: 4px; padding-block: 5px; }
+  .tool-directory .results-link {
+    color: #0e5185; background: #dfedfa; display: flex; align-items: center; justify-content: center;
+    gap: 4px; border-radius: 9px; min-width: 44px; min-height: 44px; padding-inline: 14px; font-size: 15px; font-weight: 600; margin-left: auto;
+  }
+  .tool-directory-toggle { padding-inline: 12px; font-size: 15px; }
+  #loadoutSection { scroll-margin-top: 64px; }
+}
+@media (max-width: 1100px) {
+  #loadoutOptimizer .optimizer-heading { grid-template-columns: 1fr auto; gap: 8px; }
+  #loadoutOptimizer .optimizer-heading-label { grid-column: 1; }
+  .filter-toggle { grid-row: 1; grid-column: 2; }
+  .optimizer-heading :is(.optimizer-priority,.optimizer-modes) { grid-column: 1/-1; width: 100%; }
+}
+@media (max-width: 760px) {
+  .aircraft-search-bar .aircraft-filter-group { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+  .calculator-page #content .aircraft-filter-group :is(button,select) { font-size: 14px; padding-inline: 3px; white-space: normal; width: 100%; }
+  #calcCustomOnly::before { display: none; }
+  #calcCustomOnly[aria-pressed=true] { background: #185785; color: #fff; border-color: #185785; }
+  .calculator-page #content .loadout-comparison .loadout-metric-value strong { font-size: 21px; }
+  .calculator-page #content :is(.base-mode-note,.context-label small,.loadout-metrics-note,#calcPresetNote,.custom-editor-toolbar) { font-size: 14px; }
+  #loadoutOptimizer .optimizer-heading :is(button,label) { font-size: 14px; }
+  .loadout-comparison .loadout-metric-grid { gap: 7px; }
+  .loadout-workspace .custom-picker-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .loadout-comparison .optimizer-preset-row { grid-template-columns: minmax(0,1fr); min-width: 0; }
+  .loadout-comparison .optimizer-preset-row .loadout-row-name { position: static; border-right: 0; }
+  .loadout-comparison .optimizer-preset-row .recommended-slot-area, #calcPresetDiagram { overflow-x: auto; }
+  .loadout-comparison .loadout-cells { grid-template-columns: repeat(var(--tier-count),minmax(44px,1fr)); }
+  #calcTargetSegments button { flex-direction: column; gap: 2px; padding: 7px 2px; }
+  #calcTargetSegments .desk-icon { display: block; width: 19px; height: 19px; }
+  .tool-directory-toggle[aria-expanded=true] + .tool-nav { max-height: calc(100dvh - 160px); }
+  #loadoutOptimizer .optimizer-priority { grid-template-columns: 1fr 1fr; }
+  #loadoutOptimizer .optimizer-priority-thumb { display: none; }
+  #loadoutOptimizer .optimizer-priority label:has(:checked) { background: #ffcf55; border-radius: 6px; }
+  .calculator-page #content .calculator-heading .tool-source { font-size: 14px; width: fit-content; padding: 0 5px; margin-left: -5px; border-radius: 5px; background: #072851ad; }
+  .calculator-page #content .calculator-heading > .hangar-kicker { font-size: 14px; letter-spacing: .025em; }
+}
+@media (max-width: 470px) {
+  .tool-directory .results-link { padding-inline: 6px; gap: 2px; font-size: 14px; }
+  .directory-languages { padding: 0; gap: 0; }
+  .tool-directory-toggle { padding: 5px 8px; font-size: 14px; }
+  #loadoutOptimizer .optimizer-heading { padding: 7px; }
+  .loadout-workspace .current-slot-area .custom-slots { scroll-snap-type: x proximity; }
+  .custom-slot { scroll-snap-align: start; }
+  .calculator-page #content .loadout-comparison .loadout-metric-label { font-size: 14px; }
+  .calculator-page #content .loadout-comparison .loadout-cells { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); counter-reset: station; }
+  .loadout-comparison .loadout-cell { padding: 4px 0; border-bottom: 1px solid #c1d4df; }
+  .loadout-comparison .loadout-cell::before { counter-increment: station; content: counter(station); font: 600 14px/1.25 var(--instrument); color: #456179; }
+  #calcPresetList .loadout-table-head, #calcPresetList .loadout-row { grid-template-columns: 120px minmax(390px,1fr); }
+}
+@media (max-width: 380px) {
+  .results-link svg { display: none; }
+  .tool-directory-toggle, .tool-directory .results-link { padding-inline: 4px; overflow-wrap: anywhere; }
+  .calculator-page .calculator-heading { background-position: center, right 15%; }
+  .calculator-page #content .calculator-heading .tool-source { line-height: 1.4; }
+  .calculator-page #content .calculator-heading { min-height: 99px; }
+  .calculator-page #content #calcTargetThreshold { text-wrap: pretty; }
+  .calculator-page #content .hangar-kind-field { width: 93px; }
+  .calculator-page #content .segment-track:not(.base-mode-track) button { font-size: 14px; }
+  .calculator-page .base-mode-track { grid-template-columns: 1fr 1fr; }
+  .calculator-page .base-mode-track button:first-child { grid-column: 1/-1; }
+  .calculator-page .base-mode-track button { overflow-wrap: anywhere; }
+  .loadout-comparison .loadout-metric-grid { grid-template-columns: 1fr; }
+  .loadout-comparison .loadout-metric-grid .loadout-metric { justify-content: space-between; }
+}

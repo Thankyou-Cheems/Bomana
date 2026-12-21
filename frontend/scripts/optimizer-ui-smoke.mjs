@@ -22,6 +22,7 @@ try {
     assert.equal(await page.locator('#loadoutOptimizer').getAttribute('data-applied'), 'true', 'The recommendation is the current loadout');
   };
   await waitResult();
+  await page.locator('.filter-toggle').click();
   const guidedOnly = page.locator('[data-optimizer-guided-only]');
   const guidanceFilters = ['noLaser', 'noOptical', 'noSatellite', 'noManual'];
   await guidedOnly.click();
@@ -52,6 +53,7 @@ try {
   await waitResult();
   assert.equal(await switches.nth(1).getAttribute('aria-checked'), 'false');
   await page.setViewportSize({width:390,height:844});
+  await page.locator('.filter-toggle').click();
   await guidedOnly.click();
   assert.ok((await switches.first().boundingBox()).height >= 44);
   await resetFilters.click();

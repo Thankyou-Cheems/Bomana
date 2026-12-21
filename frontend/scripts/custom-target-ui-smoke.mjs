@@ -22,6 +22,7 @@ try {
  const reloadAircraft=async()=>{
   const selected=await page.locator('#calcAircraftSelection').innerText();
   await page.reload();await page.locator('#calcPresetList [data-preset-id]').first().waitFor();
+  await page.locator('.filter-toggle').click();
   assert.equal(await page.locator('#calcAircraftSelection').innerText(),selected,'Reload preserves the current aircraft rather than the old Pe-8 boot default');
   await wait();
  };
@@ -44,6 +45,7 @@ try {
  await page.locator('[data-optimizer-target-count]').fill('1.5');await wait();assert.equal(await page.locator('#loadoutOptimizer').getAttribute('data-state'),'invalid');
  assert.match(await page.locator('[data-optimizer-status]').textContent(),/正整数/);
  await page.locator('[data-optimizer-target-preset="3"]').click();await wait();assert.equal(await page.locator('[data-optimizer-target-count]').getAttribute('aria-invalid'),'false');
+ await page.locator('.filter-toggle').click();
  await page.locator('[data-optimizer-unguided-only]').click();await wait();
  await checkFamilies(false);assert.equal(await allowed('noMissiles'),'false');
  // Native radio keys move the slider without turning the selected choice off.

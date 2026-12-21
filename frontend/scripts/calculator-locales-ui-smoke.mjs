@@ -31,6 +31,7 @@ try {
   assert.equal(await page.locator('[data-custom-body]').isVisible(),true);
   await page.locator('[data-calculator-language="en"]').click();
   await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.locator('.filter-toggle').click();
   for (const filter of ['noOptical','noHighDrag','noRockets']) {
     await page.locator(`[data-optimizer-filter="${filter}"]`).click();
     assert.equal(await page.locator(`[data-optimizer-filter="${filter}"]`).getAttribute('aria-checked'),'false');
