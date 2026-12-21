@@ -50,6 +50,7 @@ export function mountWebShell(header: HTMLElement, flightPanel: HTMLElement): vo
               ${glyph('<path d="M6 6l12 12M6 18L18 6"/>')}
             </button>
           </div>
+          <bomana-account-notice></bomana-account-notice>
           <bomana-site-header compact new-tab data-web-menu></bomana-site-header>
         </div>
       </div>

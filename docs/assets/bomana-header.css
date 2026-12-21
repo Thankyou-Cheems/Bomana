@@ -33,7 +33,24 @@
   :host([compact]) .main-nav a { min-height:25px; padding:2px 0; font-size:9px; }
   :host([compact]) .main-nav a[aria-current=page]::after { left:5px; right:5px; bottom:0; height:2px; }
 
-:host(:not([compact])) {
+:host(bomana-account-notice) {
+  position: static; width: 100%; margin: 0; background: #11344e; color: #f3f9fc;
+}
+:host(bomana-account-notice) div {
+  display: flex; align-items: center; justify-content: center; padding: 0 6px 0 12px;
+  gap: 8px; font: 500 13px/1.45 system-ui, "Microsoft YaHei UI", sans-serif;
+}
+:host(bomana-account-notice) span { padding: 6px 0; }
+:host(bomana-account-notice) svg { flex: none; color: #ffd063; }
+:host(bomana-account-notice) button {
+  flex: none; width: 34px; height: 34px; background: none; border: 0; color: #c6dfed;
+  font: 20px/1 system-ui; cursor: pointer; border-radius: 6px;
+}
+:host(bomana-account-notice) button:is(:hover,:focus-visible) {
+  background: #ffffff1c; color: white; outline-offset: -3px;
+}
+
+:host(bomana-site-header:not([compact])) {
   width: 100%; margin: 0; top: 0; background: #f7fcffed;
   border-bottom: 1px solid #183e601a; backdrop-filter: blur(18px);
   color: #163955;

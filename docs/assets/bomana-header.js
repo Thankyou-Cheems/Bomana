@@ -24,6 +24,39 @@ const resourceIcons = [
 
 // CheemsPay also renders Shell in Node during its server-rendered UI tests.
 if (typeof customElements !== 'undefined') {
+  const noticeKey = 'cheemspay.inactivity-notice.v1';
+  const noticeText = {
+    'zh-CN': ['CheemsPay 将清理长期不活跃的账号。', '关闭公告'],
+    'zh-Hant': ['CheemsPay 將清理長期不活躍的帳號。', '關閉公告'],
+    en: ['CheemsPay will remove accounts that have been inactive for a long time.', 'Dismiss announcement'],
+  };
+  class AccountNotice extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({mode:'open'});
+      root.innerHTML = `<link rel="stylesheet"><div role="note"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h5l11-5v16L9 14H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2ZM9 8v6m-4 0 2 7h4l-2-7"/></svg><span></span><button type="button">×</button></div>`;
+      root.querySelector('link').href = styleUrl;
+      root.querySelector('button').onclick = () => {
+        this.remove();
+        try { sessionStorage.setItem(noticeKey, '1'); } catch {}
+      };
+      this.onLanguage = () => {
+        const [message, close] = noticeText[document.documentElement.lang] || noticeText['zh-CN'];
+        root.querySelector('span').textContent = message;
+        root.querySelector('button').setAttribute('aria-label', close);
+      };
+    }
+    connectedCallback() {
+      try { if (sessionStorage.getItem(noticeKey) === '1') return this.remove(); } catch {}
+      this.onLanguage();
+      document.addEventListener('calculator:language', this.onLanguage);
+    }
+    disconnectedCallback() {
+      document.removeEventListener('calculator:language', this.onLanguage);
+    }
+  }
+  customElements.define('bomana-account-notice', AccountNotice);
+
   class BomanaSiteHeader extends HTMLElement {
     static observedAttributes = ['active', 'base', 'lang', 'new-tab', 'compact'];
     constructor() {

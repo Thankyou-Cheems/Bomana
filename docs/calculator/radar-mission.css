@@ -9,6 +9,7 @@ body {
   --grid: #243440;
   color-scheme: dark;
 }
+body:has(> bomana-account-notice:defined) { --notice-height: 34px; }
 #labModes {
   display: flex;
   gap: 4px;
@@ -56,7 +57,7 @@ body.offline #copyMoment {
 #mission {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(356px, 28.8vw, 440px);
-  height: calc(100dvh - 65px);
+  height: calc(100dvh - 65px - var(--notice-height, 0px));
   min-height: 676px;
   background: #09111a;
 }
