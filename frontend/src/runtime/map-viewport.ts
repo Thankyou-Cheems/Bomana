@@ -9,17 +9,49 @@ export class MapViewport {
   readonly #redraw: () => void;
   readonly #events = new AbortController();
   readonly #controls: HTMLDivElement;
+  #layers: HTMLSelectElement | undefined;
+
+  setLayersAvailable(available: boolean): void {
+    if (!available) {
+      this.#layers?.remove();
+      this.#layers = undefined;
+      return;
+    }
+    if (this.#layers) return;
+    const layers = this.#layers = this.#canvas.ownerDocument.createElement("select");
+    layers.setAttribute("aria-label", "地图底图");
+    layers.title = "切换主图与悬浮窗底图";
+    for (const [value, text] of [["official", "官方"], ["relief", "地形"], ["blend", "混合"]] as const) {
+      const option = this.#canvas.ownerDocument.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      layers.append(option);
+    }
+    layers.value = this.basemap;
+    layers.addEventListener("change", () => {
+      this.basemap = layers.value;
+      try { localStorage.setItem("bomana.map.basemap", this.basemap); } catch { /* Session only. */ }
+      this.#redraw();
+    });
+    this.#controls.prepend(layers);
+  }
+
+  basemap = "official";
 
   constructor(canvas: HTMLCanvasElement, fitRect: () => MapViewportRect, redraw: () => void,
     select: (event: PointerEvent, pressDurationMs: number) => void) {
     this.#canvas = canvas; this.#fitRect = fitRect; this.#redraw = redraw;
+    try {
+      const mode = localStorage.getItem("bomana.map.basemap");
+      if (mode === "relief" || mode === "blend") this.basemap = mode;
+    } catch { /* Storage unavailable. */ }
     const signal = this.#events.signal;
     canvas.tabIndex = 0;
     canvas.style.touchAction = "none";
     canvas.title = "滚轮 / 双指缩放，拖动平移，双击或按 0 显示全图";
     const controls = this.#controls = canvas.ownerDocument.createElement("div");
     controls.className = "map-controls";
-    controls.setAttribute("role", "group"); controls.setAttribute("aria-label", "地图缩放");
+    controls.setAttribute("role", "group"); controls.setAttribute("aria-label", "地图显示");
     for (const [text, label, action] of [
       ["+", "放大地图", () => this.zoomBy(1.5)], ["−", "缩小地图", () => this.zoomBy(1 / 1.5)],
       ["全图", "适配全图", () => this.reset()],

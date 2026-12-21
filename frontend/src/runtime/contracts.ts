@@ -79,6 +79,7 @@ export type SolverWorkerRequest =
       readonly x: number;
       readonly y: number;
     }
+  | { readonly type: "terrain-relief"; readonly requestId: number }
   | { readonly type: "terrain-clear"; readonly requestId: number }
   | {
       readonly type: "solve-guided";
@@ -99,6 +100,7 @@ export type SolverWorkerRequest =
 export type SolverWorkerResponse =
   | { readonly type: "terrain-corridor-result"; readonly requestId: number; readonly corridor: import("./landing-terrain-types").LandingTerrainCorridor | null }
   | { readonly type: "terrain-preview-result"; readonly requestId: number; readonly mesh: TerrainPreviewMesh | null }
+  | { readonly type: "terrain-relief-result"; readonly requestId: number; readonly image: ImageData | null }
   | { readonly type: "terrain-clear-result"; readonly requestId: number }
   | {
       readonly type: "terrain-load-result";
