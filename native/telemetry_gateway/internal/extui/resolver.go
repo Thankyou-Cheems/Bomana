@@ -6,11 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"mime"
 	"net/netip"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 )
@@ -32,6 +30,7 @@ var ErrClosed = errors.New("ExtUI resolver is closed")
 type ReadFunc func(context.Context, *url.URL, int64) ([]byte, string, error)
 
 type Options struct {
+	PreferActive     bool
 	Candidates       []*url.URL
 	Read             ReadFunc
 	Now              func() time.Time
@@ -64,6 +63,9 @@ type Selection struct {
 func (selection *Selection) Generation() uint64 { return selection.generation }
 
 type Resolver struct {
+	preferActive     bool
+	monitor          monitor
+	review           *discovery
 	candidates       []*url.URL
 	read             ReadFunc
 	now              func() time.Time
@@ -124,7 +126,7 @@ func NewResolver(options Options) (*Resolver, error) {
 	if discoveryTimeout <= 0 {
 		discoveryTimeout = defaultDiscoveryTimeout
 	}
-	return &Resolver{candidates: candidates, read: options.Read, now: now, retryDelay: retryDelay, discoveryTimeout: discoveryTimeout}, nil
+	return &Resolver{preferActive: options.PreferActive, candidates: candidates, read: options.Read, now: now, retryDelay: retryDelay, discoveryTimeout: discoveryTimeout}, nil
 }
 
 func (resolver *Resolver) Resolve(ctx context.Context) (*Selection, error) {
@@ -185,8 +187,12 @@ func (resolver *Resolver) Close() {
 	resolver.closed = true
 	resolver.selected = nil
 	resolver.lastError = ErrClosed
-	flight := resolver.discovery
+	flight, review := resolver.discovery, resolver.review
 	resolver.mu.Unlock()
+	if review != nil {
+		review.cancel()
+		<-review.done
+	}
 	if flight != nil {
 		flight.cancel()
 		<-flight.done // Never wait while holding the resolver mutex.
@@ -196,14 +202,22 @@ func (resolver *Resolver) Close() {
 func (resolver *Resolver) discover(ctx context.Context, cancel context.CancelFunc, flight *discovery) {
 	defer cancel()
 	var selected *url.URL
+	var health Health
+	best := -1
 	for _, candidate := range resolver.candidates {
 		if ctx.Err() != nil {
 			break
 		}
-		if err := resolver.verify(ctx, candidate); err == nil {
-			if ctx.Err() == nil {
-				selected = candidate
-			}
+		source := resolver.inspect(ctx, candidate, resolver.preferActive)
+		if !source.Verified {
+			continue
+		}
+		if score := source.Health.rank(); score > best {
+			best = score
+			selected = candidate
+			health = source.Health
+		}
+		if !resolver.preferActive || source.Health.Complete() {
 			break
 		}
 	}
@@ -211,12 +225,16 @@ func (resolver *Resolver) discover(ctx context.Context, cancel context.CancelFun
 	defer resolver.mu.Unlock()
 	if resolver.closed {
 		flight.err = ErrClosed
-	} else if selected != nil && ctx.Err() == nil {
-		resolver.generation++
-		flight.selection = &Selection{URL: *selected, generation: resolver.generation}
-		resolver.selected = flight.selection
-		resolver.nextProbe = time.Time{}
-		resolver.lastError = nil
+	} else if selected != nil {
+		resolver.selectSource(selected)
+		if resolver.preferActive {
+			for i, signal := range health {
+				if signal != Ready {
+					resolver.monitor.weakSince[i] = resolver.now()
+				}
+			}
+		}
+		flight.selection = resolver.selected
 	} else {
 		flight.err = errors.New("War Thunder ExtUI is unavailable")
 		if ctx.Err() != nil {
@@ -236,6 +254,9 @@ func (resolver *Resolver) Invalidate(candidate *Selection) bool {
 	resolver.mu.Lock()
 	defer resolver.mu.Unlock()
 	if resolver.selected != nil && resolver.selected.generation == candidate.generation && resolver.selected.Scheme == candidate.Scheme && resolver.selected.Host == candidate.Host {
+		if resolver.review != nil {
+			resolver.review.cancel()
+		}
 		resolver.selected = nil
 		resolver.nextProbe = time.Time{}
 		resolver.lastError = nil
@@ -256,73 +277,18 @@ func (resolver *Resolver) Snapshot() Snapshot {
 	return Snapshot{State: StateIdle}
 }
 
-func (resolver *Resolver) verify(ctx context.Context, candidate *url.URL) error {
-	for _, path := range []string{"/map_info.json", "/indicators"} {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if err := resolver.verifyJSON(ctx, candidate, path); err != nil {
-			return err
-		}
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	return resolver.verifyFont(ctx, candidate)
-}
-
-func (resolver *Resolver) verifyJSON(ctx context.Context, candidate *url.URL, path string) error {
-	probeURL := *candidate
-	probeURL.Path = path
-	body, contentType, err := resolver.read(ctx, &probeURL, maxProbeJSONBytes)
-	if err != nil {
-		return err
-	}
-	if !contentTypeIs(contentType, "application/json") {
-		return fmt.Errorf("%s did not return ExtUI JSON", path)
-	}
-	if len(body) > maxProbeJSONBytes {
-		return fmt.Errorf("%s response exceeded the probe limit", path)
-	}
-	var object map[string]json.RawMessage
-	if err := json.Unmarshal(body, &object); err != nil {
-		return fmt.Errorf("%s response is invalid JSON", path)
-	}
-	var valid bool
-	if raw, ok := object["valid"]; !ok || json.Unmarshal(raw, &valid) != nil {
-		return fmt.Errorf("%s response lacks a boolean valid field", path)
-	}
-	if valid && path == "/map_info.json" && !validMapInfo(object) {
-		return errors.New("map_info.json lacks the ExtUI map descriptor")
-	}
-	if valid && path == "/indicators" {
-		var army string
-		if raw, ok := object["army"]; !ok || json.Unmarshal(raw, &army) != nil || strings.TrimSpace(army) == "" {
-			return errors.New("indicators lacks the ExtUI army field")
-		}
-	}
-	return nil
-}
-
 func validMapInfo(object map[string]json.RawMessage) bool {
 	for _, key := range []string{"map_min", "map_max", "grid_steps"} {
 		if !finitePair(object[key]) {
 			return false
 		}
 	}
-	var hudType float64
-	if raw, ok := object["hud_type"]; !ok || json.Unmarshal(raw, &hudType) != nil || math.IsNaN(hudType) || math.IsInf(hudType, 0) {
-		return false
-	}
-	return true
+	return number(object["hud_type"])
 }
 
 func finitePair(raw json.RawMessage) bool {
-	var values []float64
-	if len(raw) == 0 || json.Unmarshal(raw, &values) != nil || len(values) != 2 {
-		return false
-	}
-	return !math.IsNaN(values[0]) && !math.IsInf(values[0], 0) && !math.IsNaN(values[1]) && !math.IsInf(values[1], 0)
+	var values []json.RawMessage
+	return json.Unmarshal(raw, &values) == nil && len(values) == 2 && number(values[0]) && number(values[1])
 }
 
 func (resolver *Resolver) verifyFont(ctx context.Context, candidate *url.URL) error {

@@ -120,7 +120,8 @@ func main() {
 	extUITransport := http.DefaultTransport.(*http.Transport).Clone()
 	extUITransport.Proxy = nil
 	extUIResolver, err := extui.NewResolver(extui.Options{
-		Candidates: extui.DefaultCandidates(),
+		Candidates:   extui.DefaultCandidates(),
+		PreferActive: true,
 		Read: extuihttp.NewReader(&http.Client{
 			Transport: extUITransport,
 			Timeout:   750 * time.Millisecond,
@@ -329,6 +330,12 @@ func (gateway *relay) ServeHTTP(response http.ResponseWriter, request *http.Requ
 		started := time.Now()
 		body, contentType, upstreamBase, err := gateway.fetchExtUI(request.Context(), definition)
 		if err == nil {
+			if resolver, ok := gateway.upstream.(*extui.Resolver); ok && request.Context().Err() == nil {
+				resolver.Observe(upstreamBase, definition.upstreamPath, body)
+				response.Header().Set("Access-Control-Expose-Headers", "X-Bomana-ExtUI-Port, X-Bomana-ExtUI-Generation")
+				response.Header().Set("X-Bomana-ExtUI-Port", upstreamBase.Port())
+				response.Header().Set("X-Bomana-ExtUI-Generation", strconv.FormatUint(upstreamBase.Generation(), 10))
+			}
 			gateway.diagnostics.recovered(definition.upstreamPath, upstreamBase, time.Since(started))
 			response.Header().Set("Content-Type", contentType)
 			response.WriteHeader(http.StatusOK)
@@ -341,7 +348,11 @@ func (gateway *relay) ServeHTTP(response http.ResponseWriter, request *http.Requ
 			gateway.diagnostics.failed(definition.upstreamPath, upstreamBase, time.Since(started), relayErrorKind(callerError, true), false)
 			return
 		}
-		invalidated := gateway.upstream.Invalidate(upstreamBase)
+		invalidated := false
+		switch definition.upstreamPath {
+		case "/state", "/indicators", "/map_info.json", "/map_obj.json":
+			invalidated = gateway.upstream.Invalidate(upstreamBase)
+		}
 		kind := relayErrorKind(err, false)
 		if upstreamBase == nil {
 			if kind == "upstream_timeout" {

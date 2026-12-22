@@ -756,6 +756,8 @@
     "native/telemetry_gateway/cmd/bridge_diagnostics/main_test.go",
     "native/telemetry_gateway/go.mod",
     "native/telemetry_gateway/go.sum",
+    "native/telemetry_gateway/internal/extui/health.go",
+    "native/telemetry_gateway/internal/extui/health_test.go",
     "native/telemetry_gateway/internal/extui/resolver.go",
     "native/telemetry_gateway/internal/extui/resolver_test.go",
     "native/telemetry_gateway/internal/extuihttp/reader.go",

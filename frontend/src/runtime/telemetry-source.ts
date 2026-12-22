@@ -62,6 +62,8 @@ export class TelemetrySource {
   #mapInfoSampledAtMs: number | null = null;
   #mapInfoFetchedAtMs = Number.NEGATIVE_INFINITY;
   #mapInfoPending = false;
+  #sourceKey = "";
+  #sourceEpoch = 0;
   #gameChat: readonly unknown[] | null = null;
   #chatFetchedAtMs = Number.NEGATIVE_INFINITY;
   #chatPending = false;
@@ -120,6 +122,7 @@ export class TelemetrySource {
       const failedAtMs = this.#now();
       return this.#applyHoldover(emptyFrame(failedAtMs, false, this.#mapInfo, this.#mapInfoSampledAtMs), failedAtMs);
     }
+    const frameEpoch = this.#sourceEpoch;
     this.#refreshAuxiliary(attemptStartedAtMs, this.#auxiliaryController.signal);
     const [indicatorObservation, stateObservation, mapObjectObservation] = await Promise.all([
       this.#readOptionalTimedObject("api/v1/8111/indicators", 262_144, signal),
@@ -148,6 +151,7 @@ export class TelemetrySource {
       if (!bridgeReachable) forgetBridgeEndpoint(bridgeBase);
     }
     signal?.throwIfAborted();
+    if (frameEpoch !== this.#sourceEpoch) return emptyFrame(completedAtMs, true, null, null);
     return this.#applyHoldover(Object.freeze({
       sampledAtMs,
       receivedAtMs: completedAtMs,
@@ -328,6 +332,7 @@ export class TelemetrySource {
   }
 
   async #fetchJson(path: string, maxBytes: number, signal: AbortSignal): Promise<unknown> {
+    const requestEpoch = this.#sourceEpoch;
     const baseURL = await discoverBridgeEndpoint(this.#fetch, this.#configuredURL, signal);
     signal.throwIfAborted();
     const response = await fetchBridgeResource(this.#fetch, new URL(path, baseURL), {
@@ -342,6 +347,19 @@ export class TelemetrySource {
     if (!response.ok) throw new TelemetryUnavailableError(`8111 relay returned ${response.status}`);
     const text = await response.text();
     signal.throwIfAborted();
+    if (requestEpoch !== this.#sourceEpoch) throw new TelemetryUnavailableError("ExtUI source changed");
+    const generation = response.headers?.get("X-Bomana-ExtUI-Generation");
+    if (generation) {
+      const key = `${baseURL.origin}/${response.headers.get("X-Bomana-ExtUI-Port")}/${generation}`;
+      if (this.#sourceKey && this.#sourceKey !== key) {
+        this.#sourceEpoch++;
+        this.cancelPending();
+        this.#mapInfo = null;
+        this.#mapInfoSampledAtMs = null;
+        this.#lastState = this.#lastIndicators = this.#lastMapObjects = null;
+      }
+      this.#sourceKey = key;
+    }
     if (text.length > maxBytes) throw new TelemetryUnavailableError("8111 response is too large");
     try {
       return JSON.parse(text) as unknown;

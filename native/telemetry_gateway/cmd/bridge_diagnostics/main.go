@@ -29,7 +29,7 @@ const (
 	officialOrigin  = "https://bomana.ruikang.wang"
 	latestBridgeURL = "https://bomana.ruikang.wang/downloads/bridge-release.json"
 	requestTimeout  = 4 * time.Second
-	maxJSONBytes    = 512 * 1024
+	maxJSONBytes    = 2 * 1024 * 1024
 )
 
 type capabilities struct {
@@ -48,7 +48,8 @@ type httpCheck struct {
 	Status      int
 	Elapsed     time.Duration
 	ContentType string
-	JSONKeys    []string
+	Port        string
+	Generation  string
 	Error       string
 }
 
@@ -70,7 +71,10 @@ type bridgePortCheck struct {
 	Capabilities httpCheck
 	Identity     capabilities
 	Preflight    preflightCheck
-	Relay8111    httpCheck
+	Relay        extui.Health
+	Routes       [4]httpCheck
+	Changed      bool
+	SourcePort   string
 }
 
 type releaseCheck struct {
@@ -87,8 +91,7 @@ type diagnosticSnapshot struct {
 	EdgeVersion  string
 	EdgePolicies []string
 	Ports        []bridgePortCheck
-	GameExtUI    httpCheck
-	ExtUI        extui.Snapshot
+	Sources      []extui.Source
 	Latest       releaseCheck
 }
 
@@ -142,19 +145,13 @@ func collectDiagnostics() diagnosticSnapshot {
 		Read:       extuihttp.NewReader(extUIClient),
 		RetryDelay: time.Second,
 	})
-	var gameCheck httpCheck
-	extUISnapshot := extui.Snapshot{State: extui.StateUnavailable}
-	if resolverErr != nil {
-		gameCheck.Error = compactError(resolverErr)
-	} else if base, err := resolver.Resolve(context.Background()); err != nil {
-		gameCheck.Error = compactError(err)
-	} else {
-		gameCheck = inspectJSON(client, base.JoinPath("state").String(), "")
+	var sources []extui.Source
+	if resolverErr == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		sources = resolver.Inspect(ctx)
+		cancel()
+		resolver.Close()
 	}
-	if resolver != nil {
-		extUISnapshot = resolver.Snapshot()
-	}
-
 	ports := make([]bridgePortCheck, bridgePortEnd-bridgePortStart+1)
 	var wait sync.WaitGroup
 	for port := bridgePortStart; port <= bridgePortEnd; port++ {
@@ -175,8 +172,7 @@ func collectDiagnostics() diagnosticSnapshot {
 		EdgeVersion:  edgeVersion(),
 		EdgePolicies: edgePolicyFacts(),
 		Ports:        ports,
-		GameExtUI:    gameCheck,
-		ExtUI:        extUISnapshot,
+		Sources:      sources,
 		Latest:       inspectLatestRelease(client),
 	}
 }
@@ -196,7 +192,22 @@ func inspectBridgePort(client *http.Client, port int) bridgePortCheck {
 	base := "http://" + address
 	result.Capabilities, result.Identity = inspectCapabilities(client, base+"/api/v1/capabilities")
 	result.Preflight = inspectPreflight(client, base+"/api/v1/capabilities")
-	result.Relay8111 = inspectJSON(client, base+"/api/v1/8111/state", officialOrigin)
+	if validBridgeIdentity(result) {
+		var generation string
+		for i, path := range routeNames {
+			check, body := requestBytes(client, http.MethodGet, base+"/api/v1/8111/"+path, officialOrigin, nil)
+			result.Routes[i] = check
+			result.Relay[i] = extui.Unavailable
+			if check.Error != "" || check.Status != http.StatusOK {
+				continue
+			}
+			result.Relay[i] = extui.Assess(extui.Channel(i), body)
+			if generation != "" && (generation != check.Generation || result.SourcePort != check.Port) {
+				result.Changed = true
+			}
+			result.SourcePort, generation = check.Port, check.Generation
+		}
+	}
 	return result
 }
 
@@ -234,25 +245,7 @@ func inspectPreflight(client *http.Client, rawURL string) preflightCheck {
 	return result
 }
 
-func inspectJSON(client *http.Client, rawURL, origin string) httpCheck {
-	check, body := requestBytes(client, http.MethodGet, rawURL, origin, nil)
-	if check.Error != "" || check.Status != http.StatusOK {
-		return check
-	}
-	var value any
-	if err := json.Unmarshal(body, &value); err != nil {
-		check.Error = "response is not JSON"
-		return check
-	}
-	if object, ok := value.(map[string]any); ok {
-		check.JSONKeys = make([]string, 0, len(object))
-		for key := range object {
-			check.JSONKeys = append(check.JSONKeys, key)
-		}
-		sort.Strings(check.JSONKeys)
-	}
-	return check
-}
+var routeNames = [...]string{"state", "indicators", "map-info", "map-objects"}
 
 func requestBytes(client *http.Client, method, rawURL, origin string, headers map[string]string) (httpCheck, []byte) {
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
@@ -274,6 +267,14 @@ func requestBytes(client *http.Client, method, rawURL, origin string, headers ma
 	}
 	defer response.Body.Close()
 	check.Status = response.StatusCode
+	if gen, err := strconv.ParseUint(response.Header.Get("X-Bomana-ExtUI-Generation"), 10, 64); err == nil {
+		check.Generation = strconv.FormatUint(gen, 10)
+		for _, candidate := range extui.DefaultCandidates() {
+			if port := candidate.Port(); port == response.Header.Get("X-Bomana-ExtUI-Port") {
+				check.Port = port
+			}
+		}
+	}
 	check.ContentType = response.Header.Get("Content-Type")
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxJSONBytes+1))
 	if err != nil {
@@ -337,32 +338,52 @@ func diagnose(snapshot diagnosticSnapshot) diagnosis {
 			Actions: []string{"将本报告发送给 Bomana 开发者。"},
 		}
 	}
-	if snapshot.ExtUI.State != extui.StateReady {
-		return diagnosis{
-			Code:    "GAME_8111_UNAVAILABLE",
-			Summary: "Bridge 正常，但未在 8111、9222 或 10333 发现 War Thunder ExtUI。",
-			Actions: []string{"进入实际对局后重新运行诊断。", "检查安全软件是否阻止战雷本机 ExtUI。"},
+	var verified, active bool
+	var healthy string
+	for _, s := range snapshot.Sources {
+		if !s.Verified {
+			continue
+		}
+		verified = true
+		if s.Health.Complete() {
+			healthy = s.Port
+			break
+		}
+		if s.Health[extui.Flight] != extui.Inactive || s.Health[extui.Instruments] != extui.Inactive || s.Health[extui.MapInfo] != extui.Inactive || s.Health[extui.Objects] == extui.Ready {
+			active = true
 		}
 	}
-	if snapshot.GameExtUI.Status != http.StatusOK || snapshot.GameExtUI.Error != "" {
-		return diagnosis{
-			Code:    "GAME_EXTUI_STATE_UNAVAILABLE",
-			Summary: fmt.Sprintf("已在端口 %s 发现 War Thunder ExtUI，但 /state 当前不可用。", fallback(snapshot.ExtUI.Port, "--")),
-			Actions: []string{"进入实际对局后重新运行诊断。", "若其他 ExtUI 页面正常，请将本报告发送给 Bomana 开发者。"},
+	if !verified {
+		return diagnosis{"GAME_8111_UNAVAILABLE", "三个候选端口都未通过战雷 ExtUI 身份校验。", []string{"进入对局后重试，检查游戏是否已启动。"}}
+	}
+	if bridge.Changed {
+		return diagnosis{"EXTUI_SOURCE_CHANGED", "采样期间 Bridge 切换了数据源。", []string{"保持对局运行，稍后重新诊断。"}}
+	}
+	if healthy == "" {
+		if bridge.Relay.Complete() {
+			return diagnosis{"EXTUI_CHANGED", "直连采样时数据不全，随后转发已完整。", []string{"若仍有异常，请在飞行中复测。"}}
 		}
-	}
-	if bridge.Relay8111.Status != http.StatusOK || bridge.Relay8111.Error != "" {
-		return diagnosis{
-			Code:    "BRIDGE_8111_RELAY_FAILED",
-			Summary: "战雷 ExtUI 正常，但 Bridge 固定转发路由失败。",
-			Actions: []string{"将 BomanaBridge.exe 加入安全软件允许列表。", "将本报告发送给 Bomana 开发者。"},
+		if !active {
+			return diagnosis{"GAME_EXTUI_IDLE", "未发现活动中的飞行，机库或重生期间可能出现此状态。", []string{"进入座舱后再检查。"}}
 		}
+		return diagnosis{"GAME_EXTUI_PARTIAL", "已识别战雷，但直连未找到四项数据完整的飞行实例。", []string{"查看下方各端口的缺项。若在飞行中持续缺失，请正常退出多余的游戏实例，再进入对局复测。"}}
 	}
-	return diagnosis{
-		Code:    "LOCAL_CHAIN_OK",
-		Summary: "Bridge、战雷 ExtUI、转发与 Edge 预检均正常；故障位于 Edge 页面侧。",
-		Actions: []string{"检查 edge://policy 中的 LocalNetwork/Loopback 策略。", "暂时禁用会代理本机请求的 Edge 扩展或 VPN 后重试。", "将本报告发送给 Bomana 开发者。"},
+	if !bridge.Relay.Complete() {
+		if bridge.SourcePort != "" && bridge.SourcePort != healthy {
+			return diagnosis{"BRIDGE_SOURCE_MISMATCH", fmt.Sprintf("端口 %s 数据完整，Bridge 当前使用的 %s 数据不全。", healthy, bridge.SourcePort), []string{"保持导航运行 15 秒后复测，若未恢复请更新 Bridge。"}}
+		}
+		return diagnosis{"BRIDGE_8111_RELAY_FAILED", "直连有完整飞行数据，Bridge 转发采样有缺项。", []string{"确认仅运行一个最新版 Bridge，保持导航开启后复测。"}}
 	}
+	return diagnosis{"LOCAL_CHAIN_OK", "本次采样中，战雷直连、Bridge 转发和浏览器预检均正常。", []string{"若页面仍缺数据，请在故障出现时复测，并检查浏览器的本地网络权限。"}}
+}
+
+func describeHealth(h extui.Health) string {
+	labels := map[extui.Signal]string{extui.Ready: "正常", extui.Inactive: "未激活", extui.Invalid: "格式异常", extui.Partial: "飞行字段不全", extui.NoPlayer: "缺玩家位置", extui.Empty: "空列表", extui.Unavailable: "请求失败", "": "未检查"}
+	var parts []string
+	for i, path := range routeNames {
+		parts = append(parts, path+"="+labels[h[i]])
+	}
+	return strings.Join(parts, "  ")
 }
 
 func validBridgeIdentity(port bridgePortCheck) bool {
@@ -410,11 +431,18 @@ func formatReport(snapshot diagnosticSnapshot, result diagnosis) string {
 			fallback(port.Identity.BridgeVersion, "--"), fallback(port.Identity.AppWebVersion, "--"), port.Identity.SchemaVersion,
 			port.Identity.BridgeProtocol, port.Identity.CacheProtocol, fallback(port.Identity.BuildProvenance, "--"), port.Identity.Authenticode)
 		fmt.Fprintf(&report, "  preflight=%s allow_origin=%q allow_private_network=%q\n", describePreflight(port.Preflight), port.Preflight.AllowOrigin, port.Preflight.AllowPrivateNetwork)
-		fmt.Fprintf(&report, "  relay_8111=%s\n", describeHTTP(port.Relay8111))
+		if validBridgeIdentity(port) {
+			fmt.Fprintf(&report, "  转发来源=%s  %s\n", fallback(port.SourcePort, "未知（旧版或无响应）"), describeHealth(port.Relay))
+			for i, route := range port.Routes {
+				fmt.Fprintf(&report, "    %s port=%s generation=%s %s\n", routeNames[i], fallback(route.Port, "--"), fallback(route.Generation, "--"), describeHTTP(route))
+			}
+		}
 	}
 
 	fmt.Fprintln(&report, "\nExtUI 与线上版本")
-	fmt.Fprintf(&report, "- game_extui_port=%s state=%s request=%s\n", fallback(snapshot.ExtUI.Port, "--"), snapshot.ExtUI.State, describeHTTP(snapshot.GameExtUI))
+	for _, s := range snapshot.Sources {
+		fmt.Fprintf(&report, "- game_extui_port=%s verified=%t  %s\n", s.Port, s.Verified, describeHealth(s.Health))
+	}
 	fmt.Fprintf(&report, "- latest_bridge=%s sha256=%s request=%s\n", fallback(snapshot.Latest.Version, "--"), shortHash(snapshot.Latest.SHA256), describeHTTP(snapshot.Latest.HTTPCheck))
 
 	fmt.Fprintln(&report, "\nEdge 策略（只报告是否存在，不记录 URL 列表）")
@@ -427,7 +455,7 @@ func formatReport(snapshot diagnosticSnapshot, result diagnosis) string {
 	}
 
 	fmt.Fprintln(&report, "\n隐私说明")
-	fmt.Fprintln(&report, "本报告不保存账号、配对码、授权头、游戏字段值、地图、聊天或 8111 原始正文；JSON 仅记录字段名。")
+	fmt.Fprintln(&report, "本报告不保存账号、配对码、授权头、游戏字段值、地图、聊天或 8111 原始正文。遥测仅记录可用性与请求状态。")
 	return report.String()
 }
 
@@ -435,9 +463,6 @@ func describeHTTP(check httpCheck) string {
 	parts := []string{fmt.Sprintf("status=%d", check.Status), "elapsed=" + duration(check.Elapsed)}
 	if check.ContentType != "" {
 		parts = append(parts, "type="+check.ContentType)
-	}
-	if len(check.JSONKeys) > 0 {
-		parts = append(parts, "json_keys="+strings.Join(check.JSONKeys, ","))
 	}
 	if check.Error != "" {
 		parts = append(parts, "error="+check.Error)
