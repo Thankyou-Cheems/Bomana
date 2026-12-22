@@ -15,6 +15,7 @@ export function bindSoundCueStatus(sound: SoundCues, parent: HTMLElement): () =>
     const preset = (select?.value ?? "classic") as SoundCuePreset;
     void sound.enable().then(() => {
       if (cue === "timer" || cue === "zone") sound.preview(cue === "timer" ? "timer" : "zone-destroyed", preset);
+      else if (cue === "terrain") sound.preview("terrain", "classic");
       else sound.preview("overspeed", "classic", cue === "critical");
     }).catch(() => update());
   };
@@ -26,10 +27,10 @@ export function bindSoundCueStatus(sound: SoundCues, parent: HTMLElement): () =>
     button.disabled = !sound.enabled || sound.ready;
     button.dataset.ready = String(sound.ready);
     for (const item of auditions) {
-      const speed = item.dataset.soundPreview === "warning" || item.dataset.soundPreview === "critical";
-      item.disabled = !sound.enabled || sound.alarmActive || (!speed && sound.airRealistic);
-      item.title = !sound.enabled ? "开启提示音后可试听" : sound.alarmActive ? "超速告警结束后可试听"
-        : item.disabled ? "空历模式仅保留超速提示" : "";
+      const alarm = item.dataset.soundPreview === "terrain" || item.dataset.soundPreview === "warning" || item.dataset.soundPreview === "critical";
+      item.disabled = !sound.enabled || sound.alarmActive || (!alarm && sound.airRealistic);
+      item.title = !sound.enabled ? "开启提示音后可试听" : sound.alarmActive ? "告警结束后可试听"
+        : item.disabled ? "空历模式暂停计时和战区提示" : "";
     }
   };
   const removeStatus = sound.observeStatus(update);

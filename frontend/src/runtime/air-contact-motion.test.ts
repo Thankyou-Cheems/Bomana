@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AirContactMotionEstimator, airContactClosingLabel, airContactColor } from "./air-contact-motion";
+import { AirContactMotionEstimator, airContactClosingLabel, airContactColor, priorityEncounter } from "./air-contact-motion";
 import { airRealisticSituation } from "./air-realistic-model";
 import { PublicRuntime } from "./public-runtime";
 import { editionPolicy } from "./edition-policy";
@@ -109,6 +109,30 @@ describe("current-contact map motion", () => {
       observe(estimator, sample(0, [[1000, -3000]]));
       expect(observe(estimator, change(sample(1000, [[1100, -3000]]))).every(v => v.velocity === null && v.closingMps === null && v.groundSpeedMps === null)).toBe(true);
     }
+  });
+  it("prioritizes a converging contact over nearer parallel and offset tracks, then clears on passing", () => {
+    const estimator = new AirContactMotionEstimator();
+    const frame = (t: number) => sample(t, [[500, -t * .2], [900, 1100 - t * .4], [0, 1200 - t * .4]], [.5, .5 - t * .2 / 50000]);
+    observe(estimator, frame(0));
+    expect(priorityEncounter(observe(estimator, frame(500)))).toBe(-1);
+    const moving = observe(estimator, frame(1000));
+    expect(moving.filter(v => v.encounter)).toHaveLength(1);
+    expect(priorityEncounter(moving)).toBe(1);
+    expect(moving[1]!.encounter?.seconds).toBeCloseTo(5);
+    expect(moving[1]!.encounter?.urgent).toBe(false);
+    expect(observe(estimator, frame(2500)).some(v => v.encounter?.urgent)).toBe(true);
+    for (let t = 3000; t < 6500; t += 500) observe(estimator, frame(t));
+    expect(priorityEncounter(observe(estimator, frame(6500)))).toBe(-1);
+  });
+  it("keeps a fast formation distinct from suspected AI and excludes a drifting neighbor", () => {
+    const estimator = new AirContactMotionEstimator();
+    let result: ReturnType<typeof observe> = [];
+    for (let t = 0; t <= 9000; t += 250) {
+      const x = t * .25;
+      result = observe(estimator, sample(t, [[x, -3500], [x + 600, -3500], [x + 300, -4000], [x + 600 + t * .026, -2600]]));
+    }
+    expect(result.filter(v => v.inFormation)).toHaveLength(3);
+    expect(result.some(v => v.suspectedGroup)).toBe(false);
   });
   it("flags only sustained compact slow co-moving groups, with one uncertain label", () => {
     const estimator = new AirContactMotionEstimator();

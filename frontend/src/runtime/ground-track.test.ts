@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { GroundTrackEstimator, targetGroundTrackGeometry } from "./ground-track";
 
 describe("GroundTrackEstimator", () => {
+  it("retains enough time for a fit when frames arrive faster than 30 Hz", () => {
+    const estimator = new GroundTrackEstimator();
+    for (let atMs = 0; atMs <= 400; atMs += 16) {
+      const result = estimator.update({ atMs, x: .25 + atMs * .000002, y: .25, scale: [100000, 50000] });
+      if (atMs >= 100) expect(result.groundSpeedMps).toBeCloseTo(200);
+    }
+  });
   it("adapts to slower positions without extending a frozen or disconnected track indefinitely", () => {
     const estimator = new GroundTrackEstimator();
     const scale = [100000, 100000] as const;

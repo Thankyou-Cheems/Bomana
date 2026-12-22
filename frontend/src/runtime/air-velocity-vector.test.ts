@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AirVelocityVectorEstimator } from "./air-velocity-vector";
+import { AirVelocityVectorEstimator, airVelocityGuide } from "./air-velocity-vector";
 import { PublicRuntime } from "./public-runtime";
 import { editionPolicy } from "./edition-policy";
 import type { EditionSnapshot } from "./runtime-types";
@@ -17,6 +17,28 @@ function established() {
 }
 
 describe("ownship horizontal velocity vector", () => {
+  it("marks a metric straight-line position or switches to bearing only at extreme scales", () => {
+    expect(airVelocityGuide(200, .02, 0, 140, 100)).toEqual({ seconds: 10, length: 40 });
+    expect(airVelocityGuide(300, .04, 0, 140, 100)).toEqual({ seconds: 5, length: 60 });
+    expect(airVelocityGuide(300, .04, Math.PI / 2, 140, 100)).toEqual({ seconds: 10, length: 120 });
+    expect(airVelocityGuide(400, .08, 0, 140, 100)).toEqual({ seconds: 2, length: 64 });
+    expect(airVelocityGuide(90, .002, 0, 140, 100).seconds).toBeNull();
+    expect(airVelocityGuide(200, .044, 0, 140, 100, 5).seconds).toBe(5);
+    expect(airVelocityGuide(200, .038, 0, 140, 100, 5).seconds).toBe(10);
+  });
+
+  it("does not smooth a northward turn through south or append history on redraw", () => {
+    const estimator = new AirVelocityVectorEstimator();
+    for (const at of [0,100,200,300,400]) {
+      const frame = sample(at, .5 + Math.abs(at - 200) * .0000002, .5 - at * .000004);
+      const vector = estimator.observe(frame, at);
+      if (at >= 200) {
+        expect(Math.abs(vector!.relativeDeg)).toBeLessThan(6);
+        expect(estimator.observe(frame, at + 40)?.trail).toEqual(vector?.trail);
+      }
+    }
+  });
+
   it("shows eastward motion despite a north-facing nose and handles heading wrap", () => {
     const estimator = established();
     const vector = estimator.observe(sample(200), 200)!;
@@ -32,6 +54,15 @@ describe("ownship horizontal velocity vector", () => {
     expect(result?.headingDeg).toBeCloseTo(0);
     expect(result?.relativeDeg).toBeCloseTo(10);
     expect(result?.groundSpeedMps).toBeCloseTo(200);
+  });
+
+  it("keeps a vector across 50 Hz updates and a map receipt later than the instrument midpoint", () => {
+    const estimator = new AirVelocityVectorEstimator();
+    for (let at = 0; at <= 400; at += 20) {
+      const frame = { ...sample(at), sampledAtMs: at - 7, speedSampledAtMs: at - 7, receivedAtMs: at + 1 };
+      const vector = estimator.observe(frame, frame.sampledAtMs);
+      if (at >= 120) expect(vector?.groundSpeedMps).toBeCloseTo(200);
+    }
   });
 
   it("cannot create a vector by repainting one position, or from stopped/teleported positions", () => {

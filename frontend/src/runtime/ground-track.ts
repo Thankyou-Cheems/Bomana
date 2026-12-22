@@ -116,9 +116,12 @@ export class GroundTrackEstimator {
   #estimate(atMs: number): GroundTrackEstimate {
     const latest = this.#samples.at(-1);
     if (!latest) return EMPTY_ESTIMATE;
-    let selected = this.#samples
-      .filter((sample) => sample.atMs >= latest.atMs - FIT_WINDOW_MS)
-      .slice(-MAX_SAMPLES);
+    const recent = this.#samples.filter(sample => sample.atMs >= latest.atMs - FIT_WINDOW_MS);
+    let selected = recent.slice(-MAX_SAMPLES);
+    if (recent.length > MAX_SAMPLES && latest.atMs - selected[0]!.atMs < MIN_SPAN_MS) {
+      const start = recent.findLastIndex(sample => latest.atMs - sample.atMs >= 140);
+      selected = recent.slice(Math.max(0, start));
+    }
     // Official 8111 normally supplies three observations inside the nominal
     // 10 Hz window. Keep a bounded three-sample fallback for older recordings
     // and repeated source-side positions; it never reaches beyond HISTORY_MS.

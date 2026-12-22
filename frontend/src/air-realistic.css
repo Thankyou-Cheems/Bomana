@@ -9,62 +9,53 @@
 .ar-map, .ar-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ar-header {
   position: absolute; z-index: 2; inset: 0 0 auto;
-  display: flex; align-items: center; gap: 5px;
-  height: 26px; padding-inline: 4px; white-space: nowrap;
-  background: #0b202ceb; font: 700 clamp(10px, 3.1cqw, 12px)/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  display: flex; align-items: center; gap: clamp(3px, 1.25cqw, 9px);
+  height: 24px; padding-inline: 4px; white-space: nowrap;
+  background: #071b27ee; font: 700 clamp(10px, 3.1cqw, 12px)/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
-.air-realistic-instruments .ar-header > button { flex: none; height: 22px; font: inherit; background: #102d3b; border-color: #3a5969; }
-.ar-scale { flex: 1; text-align: right; color: #a9d3dc; font-family: Consolas, monospace; }
-.ar-status { color: #ffce79; }
+.ar-header .flight-mode-switch { border: none; padding: 0; }
+.air-realistic-instruments .ar-header > button { flex: none; height: 20px; font: inherit; background: transparent; border-color: transparent; }
+.ar-header .ar-velocity-toggle[aria-pressed="true"] { color: #ffe16a; }
+.ar-heading { margin-left: auto; color: #93eddb; font: 700 clamp(11px, 3.35cqw, 14px)/1 Consolas, monospace; }
 .ar-map { background: radial-gradient(ellipse at center, #17405399, #06222fb5 67%, #02141eeb); }
 .ar-telemetry {
-  position: absolute; z-index: 2; inset: 26px 0 auto;
-  display: flex; align-items: center; gap: 2cqw; padding: 0 2cqw;
-  height: 23px; background: linear-gradient(90deg,#091d2af5,#0d2837cd);
-  border-bottom: 1px solid #386070; white-space: nowrap;
-  font: 700 clamp(10px, 3.05cqw, 13px)/1 Consolas, "Microsoft YaHei UI", monospace;
+  position: absolute; z-index: 2; inset: 24px 0 auto; white-space: nowrap;
+  display: flex; align-items: center; gap: 4px; padding-inline: 4px;
+  height: 21px; font: 700 clamp(10px, 3.05cqw, 13px)/1 Consolas, "Microsoft YaHei UI", monospace;
 }
-.ar-heading { color: #93eddb; padding-right: 2cqw; border-right: 1px solid #527a87; }
+.ar-telemetry > span { background: #071b27cf; padding: 3px 5px; border-radius: 2px; }
+.ar-scale { margin-left: auto; color: #b3dbe3; }
+.ar-status { color: #ffce79; }
 .ar-config { display: flex; gap: 4px; pointer-events: none; position: absolute; top: 100%; left: 3px; }
 .ar-velocity-readout { color: #ffe16a; }
-@container (height < 220px) {
-  .ar-telemetry { background: transparent; border: none; padding: 2px 4px; gap: 4px; font-size: 10px; align-items: start; }
-  .ar-heading, .ar-velocity-readout { background: #071923ed; padding: 3px; border: 0; }
-  .ar-velocity-readout { margin-left: auto; }
-  .ar-config { top: 18px; }
-}
-@container (height < 220px) and (width < 520px) {
-  .ar-velocity-readout { max-width: 34%; white-space: normal; text-wrap: balance; text-align: right; font-size: 9px; line-height: 1.2; }
-}
-.ar-velocity-readout[hidden] { display: none; }
-.air-realistic-instruments .ar-velocity-toggle[aria-pressed="true"] { color: #8ae9d6; border-color: #428a83; }
+.ar-track:not(:empty) { margin-right: 6px; }
 .ar-config span { background: #071923e0; padding: 3px 4px; font-size: 10px; text-shadow: 0 1px 3px #000; }
-.air-realistic-instruments .ar-speed { position: absolute; bottom: 0; left: 0; right: 0; height: 40px; padding: 0; border: 0; margin: 0; background: linear-gradient(transparent, #071923ed 40%); box-shadow: none !important; pointer-events: none; }
-.ar-speed > .ar-speed-values { position: absolute; bottom: 14px; left: 10px; white-space: nowrap; }
-.ar-speed-state { position: absolute; left: 0; bottom: 17px; }
-.ar-speed-values { display: flex; gap: 8px; align-items: center; font: 700 clamp(11px, 3.25cqw, 14px)/1.15 Consolas, "Microsoft YaHei", monospace; text-shadow: 0 1px 3px #000; }
-.ar-energy { font-weight: 700; }
+.ar-encounter { font-size: 12px; color: #ffce79; border-left: 3px solid; }
+.ar-encounter[data-tone="urgent"] { background: #812c25f5; color: #fff; border-left-color: #ff8071; }
+.ar-telemetry:has(.ar-pull:not([hidden])) :is(.ar-velocity-readout, .ar-encounter),
+.ar-telemetry:has(.ar-status:not([hidden])) .ar-velocity-readout { display: none; }
+.air-realistic-instruments .ar-speed {
+  position: absolute; inset: auto 0 0; height: 21px; padding: 0 7px; border: 0; margin: 0;
+  display: flex; align-items: center; gap: 9px; background: #071b27ee; box-shadow: none;
+  font: 700 clamp(11px, 3.4cqw, 14px)/1 Consolas, "Microsoft YaHei UI", monospace;
+  white-space: nowrap;
+}
+.ar-speed-values { display: flex; align-items: center; gap: 5px; }
+.ar-speed-state { margin-left: auto; color: #a9c6d0; }
 .ar-energy[data-tone="up"] { color: #8ee7c4; }
 .ar-energy[data-tone="down"] { color: #ffb067; }
-.ar-speed-track { position: absolute; bottom: 6px; left: 10px; right: 10px; height: 5px; border-radius: 2px; background: linear-gradient(90deg, #205f55 0 var(--speed-caution,40%), #266982 var(--speed-caution,40%) var(--speed-warning,65%), #9b783c var(--speed-warning,65%) var(--speed-limit,95%), #a84343 var(--speed-limit,95%) 100%); }
+.ar-speed-track { position: relative; height: 4px; flex: 1; background: #365360; }
 .ar-speed-fill { display: block; height: 100%; border-radius: inherit; background: #80d9c3; }
-.ar-speed-node { position: absolute; top: -4px; width: 2px; height: 13px; transform: translateX(-50%); box-shadow: 0 0 0 1px #071923; background: currentColor; }
-.ar-speed-node span { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 clamp(9px, 2.8cqw, 12px)/1 Consolas, sans-serif; text-shadow: 0 1px 3px #000; }
-@container (height < 150px) {
-  .air-realistic-instruments .ar-speed { height: 21px; background: #071923da; }
-  .air-realistic-instruments .ar-speed > .ar-speed-values { bottom: 6px; }
-  .ar-speed .ar-speed-track { height: 3px; bottom: 2px; }
-  .ar-speed .ar-speed-node span { bottom: 11px; }
-}
-.ar-speed-values { pointer-events: auto; }
+.ar-speed-node { position: absolute; top: -2px; width: 2px; height: 8px; transform: translateX(-50%); background: currentColor; }
 .ar-speed-node.caution { color: #77d4ff; }
 .ar-speed-node.warning { color: #ffdf7e; }
 .ar-speed-node.critical { color: #ff9792; width: 3px; }
 .ar-speed[data-level="caution"] .ar-speed-fill { background: #58b9e9; }
 .ar-speed[data-level="warning"] .ar-speed-fill { background: #f8d66f; }
 .ar-speed[data-level="critical"] .ar-speed-fill { background: #ff827d; }
-.ar-speed-values[data-level="warning"] .ar-speed-state { color: #f8d66f; }
-.ar-speed-values[data-level="critical"] .ar-speed-state { color: #ff827d; }
+.ar-speed[data-level="caution"] .ar-speed-state { color: #77d4ff; }
+.ar-speed[data-level="warning"] .ar-speed-state { color: #f8d66f; }
+.ar-speed[data-level="critical"] .ar-speed-state { color: #ff827d; }
 .air-realistic-instruments [data-tone="unknown"] { color: #899faa; }
 .air-realistic-instruments :is([data-tone="warning"], [data-tone="near-limit"]) { color: #f8d66f; }
 .air-realistic-instruments [data-tone="over-limit"] { color: #ff827d; }
@@ -74,3 +65,45 @@
 .desktop-view.air-realistic-mode .air-realistic-instruments { background: transparent; }
 .desktop-view.air-realistic-mode .air-realistic-instruments > * { opacity: var(--desktop-foreground-opacity); }
 .desktop-view.air-realistic-mode :is(.desktop-drag, #desktop-compute-mode) { display: none; }
+.ar-height, .ar-pull { display: flex; flex: none; align-items: baseline; white-space: nowrap; }
+.ar-height { margin-left: auto; gap: 3px; color: #9ef3dc; font-size: 11px; }
+.ar-metres { font: 800 clamp(14px, 4.5cqw, 18px)/1 Consolas, monospace; font-variant-numeric: tabular-nums; }
+.ar-datum { font: 700 11px/1 "Microsoft YaHei UI", sans-serif; margin-right: 1px; }
+.ar-profile { align-self: center; width: 52px; height: 18px; margin-right: 4px; }
+.ar-ray { stroke: #fff; stroke-width: 1; stroke-dasharray: 3 2; }
+.ar-surface { fill: currentColor; fill-opacity: .28; stroke: currentColor; stroke-width: 1.35; }
+.ar-pull { font: 800 clamp(13px, 4cqw, 17px)/1 Consolas, "Microsoft YaHei UI", monospace; }
+.ar-telemetry > .ar-pull { position: absolute; left: 50%; transform: translateX(-50%); padding-block: 0; }
+.ar-pull[hidden] { display: none; }
+[data-terrain="unknown"] .ar-height { color: #aec0cc; }
+:is([data-terrain="margin"], [data-terrain="caution"]) :is(.ar-height, .ar-pull) { color: #ffda76; }
+[data-terrain="caution"] .ar-telemetry { background: #473211f5; box-shadow: inset 0 -2px #ffbf4e; }
+[data-terrain="danger"] .ar-telemetry { background: #a51f2d; box-shadow: inset 0 -2px #ff9a85; }
+[data-terrain="danger"] :is(.ar-height, .ar-heading, .ar-pull) { color: #fff; }
+[data-terrain="danger"] .ar-map::after, [data-terrain="caution"] .ar-map::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 2px #fbb342, inset 0 0 18px #ffac3026;
+}
+[data-terrain="danger"] .ar-map::after { box-shadow: inset 0 0 0 3px #ff554c, inset 0 0 27px #fa382c60; }
+[data-terrain="margin"] .ar-pull { background: #473211f5; }
+:is([data-terrain="caution"], [data-terrain="danger"]) .ar-pull { background: transparent; }
+@container (width < 410px) {
+  .ar-profile { width: 32px; margin-right: 0; }
+  .ar-header .flight-mode-switch > button[data-mode] { padding-inline: 4px; }
+  .ar-header > .ar-height { gap: 2px; }
+}
+@container (width < 355px) {
+  .ar-profile { display: none; }
+  .ar-header .ar-heading { font-size: 10px; }
+}
+@container (width < 300px) {
+  .ar-heading, .ar-track { display: none; }
+}
+@container (width < 520px) {
+  .ar-telemetry:has(.ar-encounter:not([hidden])) .ar-velocity-readout { display: none; }
+}
+@container (width >= 900px) {
+  .ar-velocity-readout { position: absolute; left: 50%; transform: translateX(-50%); top: -21px; }
+  .ar-telemetry .ar-velocity-readout { background: transparent; }
+  .ar-heading { margin-left: 1cqw; }
+}

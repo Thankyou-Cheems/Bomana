@@ -38,7 +38,16 @@ export interface TerrainPreviewMesh {
   /** False when only the known prefix of the prediction ray is available. */
   readonly profileComplete?: boolean;
 }
+export interface AirTerrainPath {
+  readonly impactS: number | null;
+  readonly riseM: number;
+  readonly minimumM: number;
+  readonly speedMps: number;
+  readonly profile: readonly (readonly [seconds: number, clearanceM: number])[];
+}
+
 export interface TerrainAwarenessSnapshot {
+  readonly airPath?: AirTerrainPath | null;
   readonly state: "checking" | "ready" | "partial" | "unavailable";
   readonly mesh: TerrainPreviewMesh | null;
   readonly altitudeM: number;

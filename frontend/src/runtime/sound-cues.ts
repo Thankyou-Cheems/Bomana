@@ -1,3 +1,4 @@
+import { airTerrainAlert } from "./air-realistic-model";
 import type { EditionSnapshot } from "./runtime-types";
 import { soundClip, timerSound, type SoundClip, type SoundCueKind, type SoundCuePreset } from "./sound-cue-design";
 
@@ -82,6 +83,8 @@ export class SoundCues {
   #lastOverspeedAtMs = Number.NEGATIVE_INFINITY;
   #lastOverspeedCritical = false;
   #critical = false;
+  #lastTerrainAtMs = Number.NEGATIVE_INFINITY;
+  #lastTerrainUrgent = false;
   #knownDestroyedZones = new Set<string>();
   #airRealistic = false;
   readonly #voices = new Map<AudioBufferSourceNode, { kind: SoundCueKind; preview: boolean; gain: GainNode }>();
@@ -139,7 +142,7 @@ export class SoundCues {
   }
 
   preview(kind: SoundCueKind, preset: SoundCuePreset, critical = false): void {
-    if (!this.enabled || this.alarmActive || !this.ready || (this.#airRealistic && kind !== "overspeed")) return;
+    if (!this.enabled || this.alarmActive || !this.ready || (this.#airRealistic && kind !== "overspeed" && kind !== "terrain")) return;
     this.#stopVoices((_, preview) => preview, true);
     if (kind === "timer") {
       for (const [seconds, delay] of [[30, 0], [5, .48], [1, .84]] as const) {
@@ -150,7 +153,7 @@ export class SoundCues {
   }
 
   get alarmActive(): boolean {
-    return this.#critical || [...this.#voices.values()].some(v => v.kind === "overspeed" && !v.preview);
+    return this.#critical || [...this.#voices.values()].some(v => (v.kind === "overspeed" || v.kind === "terrain") && !v.preview);
   }
 
   get airRealistic(): boolean { return this.#airRealistic; }
@@ -158,10 +161,30 @@ export class SoundCues {
   setAirRealistic(enabled: boolean): void {
     if (enabled === this.#airRealistic) return;
     this.#airRealistic = enabled;
+    this.#lastTerrainAtMs = Number.NEGATIVE_INFINITY;
+    this.#lastTerrainUrgent = false;
+    this.#stopVoices(kind => kind === "terrain");
     if (enabled) {
       this.#stopVoices(kind => kind === "timer" || kind === "zone-destroyed");
     }
     this.#notifyStatus();
+  }
+
+  updateTerrain(snapshot: EditionSnapshot, elapsedMs = 0): boolean {
+    if (!this.#airRealistic || !this.enabled || !this.ready) return false;
+    const eta = airTerrainAlert(snapshot, elapsedMs)?.eta;
+    if (eta == null || eta > 7) return false;
+    const urgent = eta <= 4;
+    if (!urgent && snapshot.flight.overspeed.level === "critical") return false;
+    const gap = snapshot.sampledAtMs - this.#lastTerrainAtMs;
+    const interval = urgent ? (eta <= 2 ? 800 : 1350) : 3200;
+    if (gap < 0 || gap >= interval || (urgent && !this.#lastTerrainUrgent && gap >= 500)) {
+      this.#lastTerrainAtMs = snapshot.sampledAtMs;
+      this.#lastTerrainUrgent = urgent;
+      this.#stopVoices((kind, preview) => preview || kind === "terrain" || kind === "overspeed", true);
+      this.#playCue("terrain", "classic", { pitch: urgent ? 1.13 : 1, volume: urgent ? 1 : .78 });
+    }
+    return urgent || snapshot.sampledAtMs - this.#lastTerrainAtMs < 450;
   }
 
   update(snapshot: EditionSnapshot, airRealistic = this.#airRealistic): void {
@@ -192,10 +215,11 @@ export class SoundCues {
       const timer = !critical && !airRealistic && this.#preferences.timerEnabled && warn && remaining !== this.#lastTimerSecond;
       const zone = !critical && !airRealistic && this.#preferences.zoneDestroyedEnabled && newlyDestroyed;
       const interval = critical ? 1100 : level === "warning" ? 2200 : 0;
-      const alarm = interval > 0 && ((critical && !this.#lastOverspeedCritical)
+      const terrainPriority = this.updateTerrain(snapshot);
+      const alarm = !terrainPriority && interval > 0 && ((critical && !this.#lastOverspeedCritical)
         || snapshot.sampledAtMs - this.#lastOverspeedAtMs >= interval);
       if (alarm || timer || zone || critical) {
-        this.#stopVoices((kind, preview) => preview || (critical && kind !== "overspeed") || (alarm && kind === "overspeed"), true);
+        this.#stopVoices((kind, preview) => preview || (critical && kind !== "overspeed" && kind !== "terrain") || (alarm && kind === "overspeed"), true);
       }
       if (alarm) {
         this.#lastOverspeedAtMs = snapshot.sampledAtMs;
@@ -227,7 +251,7 @@ export class SoundCues {
     gain.gain.value = options.volume ?? 1;
     source.connect(gain).connect(context.destination);
     this.#voices.set(source, { kind, gain, preview: !!options.preview });
-    const liveAlarm = kind === "overspeed" && !options.preview;
+    const liveAlarm = (kind === "overspeed" || kind === "terrain") && !options.preview;
     source.onended = () => {
       this.#voices.delete(source); source.disconnect(); gain.disconnect();
       if (liveAlarm && !this.#critical) this.#notifyStatus();

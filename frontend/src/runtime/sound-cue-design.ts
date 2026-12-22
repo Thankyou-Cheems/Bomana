@@ -1,5 +1,5 @@
 export type SoundCuePreset = "classic" | "chime" | "low";
-export type SoundCueKind = "timer" | "zone-destroyed" | "overspeed";
+export type SoundCueKind = "timer" | "zone-destroyed" | "overspeed" | "terrain";
 export type SoundClip = SoundCueKind | "count" | "last" | "critical";
 
 const rate = 32000;
@@ -12,11 +12,11 @@ const timbres = {
 };
 
 function renderClip(context: BaseAudioContext, clip: SoundClip, preset: SoundCuePreset): AudioBuffer {
-  const length = { timer: .36, count: .21, last: .36, "zone-destroyed": .75, overspeed: .49, critical: .62 }[clip];
+  const length = { timer: .36, count: .21, last: .36, "zone-destroyed": .75, overspeed: .49, critical: .62, terrain: .40 }[clip];
   const buffer = context.createBuffer(1, Math.round(rate * length), rate);
   const pcm = buffer.getChannelData(0);
   const voice = timbres[preset];
-  const alarm = clip === "overspeed" || clip === "critical";
+  const alarm = clip === "terrain" || clip === "overspeed" || clip === "critical";
   const urgent = clip === "critical";
 
   function strike(at: number, hz: number, duration: number, volume: number) {
@@ -67,6 +67,11 @@ function renderClip(context: BaseAudioContext, clip: SoundClip, preset: SoundCue
     case "overspeed":
       strike(0, 740, .18, .072);
       strike(.22, 493.88, .26, .078);
+      break;
+    case "terrain":
+      strike(0, 440, .10, .104);
+      strike(.115, 660, .10, .108);
+      strike(.23, 880, .16, .115);
       break;
     case "critical":
       for (const at of [0, .324]) {

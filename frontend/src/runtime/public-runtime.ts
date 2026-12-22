@@ -470,8 +470,11 @@ export class PublicRuntime {
       edition: this._edition,
       revision: this._revision,
       sampledAtMs: frame.sampledAtMs,
+      receivedAtMs: frame.receivedAtMs,
       mapObjectsSampledAtMs: zoneObservedAtMs,
       mapObjectsFresh: frame.availability.mapObjects && frame.holdover?.mapObjects !== true,
+      altitudeSampledAtMs: frame.availability.state && !frame.holdover?.state && frame.state?.valid !== false
+        && stateNumber(["H, m", "H", "altitude"]) !== null ? frame.stateSampledAtMs ?? frame.sampledAtMs : null,
       speedSampledAtMs: speedStateFresh && observedIas !== null && observedIas >= 0
         ? Math.min(frame.stateSampledAtMs ?? frame.sampledAtMs, frame.indicatorsSampledAtMs ?? frame.sampledAtMs) : null,
       connected: frame.availability.indicators && frame.availability.state && frame.availability.mapObjects,
@@ -1470,7 +1473,7 @@ function parseTelemetry(frame: Official8111Frame): ParsedTelemetry {
   const state = frame.state ?? {};
   const aircraft = textField(indicators, ["type", "unit", "aircraft", "aircraft_type", "vehicle", "model", "name"]);
   const iasKmh = numericField(state, ["IAS, km/h", "IAS", "ias"], 0);
-  const verticalSpeedMps = numericField(state, ["Vy, m/s", "Vy", "vy"], 0);
+  const verticalSpeedMps = numericField(state, ["Vy, m/s", "Vy", "vy", "vertical_speed"], 0);
   const fuelKg = numericField(state, ["Mfuel, kg", "Mfuel", "fuel"], 0);
   const altitudeM = numericField(state, ["H, m", "H", "altitude"], 0);
   const stateValid = state.valid !== false && ["IAS, km/h", "Vy, m/s", "Mfuel, kg", "H, m"].every((key) => finiteValue(state[key]) !== null);

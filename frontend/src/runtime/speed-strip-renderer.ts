@@ -7,6 +7,7 @@ export interface SpeedStripPresentation {
   readonly stateText: string;
   readonly valueText: string;
   readonly machText: string;
+  readonly percent: number;
   readonly detail: string;
   readonly limitsKnown: boolean;
   readonly fillPercent: number;
@@ -59,6 +60,7 @@ export function speedStripPresentation(snapshot: EditionSnapshot, nowMs = snapsh
     stateText,
     valueText,
     machText,
+    percent,
     detail,
     limitsKnown: matched,
     fillPercent: matched ? Math.min(100, projection.fillRatio * 100) : 0,

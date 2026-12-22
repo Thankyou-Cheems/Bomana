@@ -8,7 +8,9 @@ type Profile = [number, number, string, number];
 const table = profiles as unknown as Record<string, Profile>;
 
 export function ownshipProfile(code: string) {
-  const id = code.toLowerCase().replace(/[\s_-]/g, "");
+  const name = code.toLowerCase().split(/[·|]/, 1)[0]!.trim();
+  const exact = name.replace(/[\s_-]/g, "");
+  const id = Object.hasOwn(table, exact) ? exact : name.replace(/\bphantom\s+ii\b/g, "").replace(/[\s_-]/g, "");
   const row = Object.hasOwn(table, id) ? table[id] : null;
   const [length, span, type, engines] = row ?? [1, .76, "unknown", 1];
   const shape = type !== "jet" ? type
@@ -20,33 +22,34 @@ export function ownshipProfile(code: string) {
 }
 
 type Point = [number, number, number];
-type Face = { points: Point[]; depth: number; light: number };
+type Face = { points: Point[]; depth: number; light: number; shade: number };
 const radians = Math.PI / 180;
 const angleDelta = (a: number, b: number) => ((a - b) % 360 + 540) % 360 - 180;
 
-function makeModel(code: string) {
-  const profile = ownshipProfile(code);
+function makeModel(code: string, fallback = false) {
+  const resolved = ownshipProfile(code);
+  const profile = fallback && resolved.shape === "unknown" ? { ...resolved, shape: "single" } : resolved;
   const faces = profile.shape === "unknown" ? [] : airframeMesh(profile);
   const points = new Map<Point, Point>();
   const panels: Face[] = faces.map(([light, vertices]) => ({
-    light, depth: 0, points: vertices.map(p => {
+    light, shade: light, depth: 0, points: vertices.map(p => {
       if (!points.has(p)) points.set(p, [0, 0, 0]);
       return points.get(p)!;
     }),
   }));
-  return { panels, points, span: profile.length ? profile.span / profile.length : .82 };
+  return { panels, points, shape: resolved.shape, span: profile.length ? profile.span / profile.length : .82 };
 }
 
 const paint = Array.from({ length: 101 }, (_, light) =>
   `hsl(${193 - light * .1} ${24 + light * .22}% ${9 + light * .86}%)`);
 
-const mapPaint = Array.from({ length: 101 }, (_, light) => `hsl(174 76% ${39 + light * .61}%)`);
+const mapPaint = Array.from({ length: 101 }, (_, light) => `hsl(${202 - light * .34} 70% ${Math.max(14, light * 1.1 - 6)}%)`);
 
 function drawModel(ctx: CanvasRenderingContext2D, model: ReturnType<typeof makeModel>,
   width: number, height: number, roll: number, pitch: number, map = false): void {
-  const bank = roll * radians, elevation = (map ? 70 : pitch + chaseDepressionDeg) * radians;
+  const bank = roll * radians, elevation = (map ? 69 + Math.min(15, Math.max(-15, pitch * .65)) : pitch + chaseDepressionDeg) * radians;
   const cb = Math.cos(bank), sb = Math.sin(bank), cp = Math.cos(elevation), sp = Math.sin(elevation);
-  const size = map ? 26 / Math.max(1, model.span / 1.18) : Math.min(width * .68 / model.span, height * .81 / Math.max(.73, Math.abs(sp), model.span * Math.abs(sb)));
+  const size = map ? width / Math.max(1, model.span / 1.18) : Math.min(width * .68 / model.span, height * .81 / Math.max(.73, Math.abs(sp), model.span * Math.abs(sb)));
   for (const [[x, y, z], p] of model.points) {
     const up = y * cb - x * sb;
     const depth = up * sp - z * cp;
@@ -56,19 +59,20 @@ function drawModel(ctx: CanvasRenderingContext2D, model: ReturnType<typeof makeM
     p[2] = depth;
   }
   for (const face of model.panels) {
-    let depth = 0;
-    for (const p of face.points) depth += p[2];
+    let depth = 0, lateral = 0;
+    for (const p of face.points) { depth += p[2]; lateral += p[0]; }
     face.depth = depth / face.points.length;
+    if (map) face.shade = face.light + 12 * face.depth - 52 * lateral / (size * face.points.length);
   }
   model.panels.sort((a, b) => a.depth - b.depth);
   ctx.lineJoin = "round";
   for (let pass = 1; pass >= 0; pass--) {
     ctx.lineWidth = pass ? (map ? 3 : 2) : .62;
-    for (const { points, light } of model.panels) {
+    for (const { points, shade } of model.panels) {
       ctx.beginPath();
       for (const [x, y] of points) ctx.lineTo(x, y);
       ctx.closePath();
-      ctx.strokeStyle = pass ? "#041923" : (map ? mapPaint : paint)[Math.max(0, Math.min(100, Math.round(light)))]!;
+      ctx.strokeStyle = pass ? "#041923" : (map ? mapPaint : paint)[Math.max(0, Math.min(100, Math.round(shade)))]!;
       if (!pass) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
       ctx.stroke();
     }
@@ -86,25 +90,21 @@ function drawModel(ctx: CanvasRenderingContext2D, model: ReturnType<typeof makeM
 /** Map coordinates are supplied by the host. The nose always stays on its heading ray. */
 export class MapOwnship {
   #code = "";
-  #model = makeModel("");
+  #model = makeModel("", true);
 
-  draw(ctx: CanvasRenderingContext2D, code: string, roll: number): void {
+  get shape() { return this.#model.shape; }
+
+  draw(ctx: CanvasRenderingContext2D, code: string, roll: number, pitch = 0, size = 26): void {
     if (this.#code !== code) {
-      this.#model = makeModel(code);
+      this.#model = makeModel(code, true);
       this.#code = code;
     }
-    if (!this.#model.panels.length) {
-      ctx.beginPath();
-      ctx.moveTo(0, -11); ctx.lineTo(7, 8); ctx.lineTo(0, 5); ctx.lineTo(-7, 8); ctx.closePath();
-      ctx.fillStyle = "#fff"; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = "#041923"; ctx.stroke();
-      return;
-    }
-    drawModel(ctx, this.#model, 30, 30, roll, 0, true);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -2); ctx.stroke();
+    drawModel(ctx, this.#model, size, size, roll, pitch, true);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(0, -size * .42); ctx.lineTo(0, -size * .18); ctx.stroke();
     ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(-3, -13); ctx.lineTo(3, -13); ctx.fill();
+    const nose = -size / 2;
+    ctx.beginPath(); ctx.moveTo(0, nose - 4); ctx.lineTo(-3, nose); ctx.lineTo(3, nose); ctx.fill();
   }
 }
 

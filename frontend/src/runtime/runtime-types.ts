@@ -138,10 +138,12 @@ export interface EditionSnapshot {
   readonly edition: EditionPolicy;
   readonly revision: number;
   readonly sampledAtMs: number;
+  readonly receivedAtMs?: number;
   readonly mapObjectsSampledAtMs?: number;
   /** True only when the latest acquisition succeeded, never a Holdover replay. */
   readonly mapObjectsFresh?: boolean;
   /** Valid non-held state/indicator speed observation, independent of the map. */
+  readonly altitudeSampledAtMs?: number | null;
   readonly speedSampledAtMs?: number | null;
   readonly connected: boolean;
   readonly weaponRelease?: {

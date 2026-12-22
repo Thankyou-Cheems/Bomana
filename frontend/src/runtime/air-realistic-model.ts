@@ -1,5 +1,24 @@
 import type { EditionSnapshot, FriendlyAircraft, NavigationItem } from "./runtime-types";
 
+export function airTerrainAlert(snapshot: EditionSnapshot, elapsedMs = 0) {
+  const terrain = snapshot.terrainAwareness;
+  const { flight, sampledAtMs, altitudeSampledAtMs } = snapshot;
+  const age = elapsedMs + Math.max(0, sampledAtMs - (snapshot.mapObjectsSampledAtMs ?? sampledAtMs),
+    sampledAtMs - (altitudeSampledAtMs ?? sampledAtMs));
+  if (!snapshot.connected || snapshot.mapObjectsFresh !== true || age > 900 || flight.onGround
+    || snapshot.sortieContinuity.state !== "live" || terrain?.clearanceM == null
+    || !Number.isFinite(terrain.clearanceM) || terrain.state === "unavailable" || terrain.state === "checking") return null;
+  const path = terrain.airPath;
+  const agl = terrain.clearanceM;
+  const approach = flight.gearPercent >= 90 && flight.iasKmh < 450 && flight.verticalSpeedMps >= -5 && (path?.riseM ?? 0) < 5;
+  const impact = path?.impactS;
+  const eta = !approach && impact != null ? Math.max(0, impact - age / 1000) : null;
+  const margin = !approach && path && path.minimumM <= 8 && path.minimumM >= 0 && agl - path.minimumM >= 6
+    ? Math.round(path.minimumM) : null;
+  const level = eta !== null ? eta <= 4 ? "danger" : "caution" : margin !== null ? "margin" : "normal";
+  return { agl, path, eta, level, margin, rising: (path?.riseM ?? 0) >= Math.max(5, agl * .5) };
+}
+
 export interface AirContact {
   readonly item: NavigationItem;
   readonly eastM: number;

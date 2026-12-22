@@ -11,7 +11,6 @@ type Track = Observation & {
   since: number;
   velocity: Velocity | null;
   relativeVelocity: Velocity | null;
-  groupSince: number | null;
 };
 export interface AirContactTrailPoint {
   readonly eastM: number;
@@ -28,11 +27,12 @@ export interface AirContactMotion {
   readonly relativeVelocity: Velocity | null;
   /** World positions over the last few seconds, relative to the current ownship. */
   readonly trail: readonly AirContactTrailPoint[];
-  /** A sustained slow formation heuristic, never a controller identity. */
+  readonly encounter: { seconds: number; missM: number; urgent: boolean } | null;
+  readonly inFormation: boolean;
   readonly suspectedGroup: boolean;
   readonly groupSize: number;
 }
-const UNKNOWN: AirContactMotion = { velocity: null, groundSpeedMps: null, closingMps: null, relativeVelocity: null, trail: [], suspectedGroup: false, groupSize: 0 };
+const UNKNOWN: AirContactMotion = { velocity: null, groundSpeedMps: null, closingMps: null, relativeVelocity: null, trail: [], encounter: null, inFormation: false, suspectedGroup: false, groupSize: 0 };
 export const AIR_CONTACT_TRAIL_MS = 6000;
 const MAX_SPEED_MPS = 900;
 
@@ -76,7 +76,7 @@ export class AirContactMotionEstimator {
     this.#tracks = points.map((point, index) => {
       const contact = contacts[index]!;
       const sample: MotionSample = { ...point, at: time, eastM: contact.eastM, southM: contact.southM };
-      const fresh = (): Track => ({ ...point, samples: [sample], trail: [{ at: time, x: point.x, y: point.y }], since: time, velocity: null, relativeVelocity: null, groupSince: null });
+      const fresh = (): Track => ({ ...point, samples: [sample], trail: [{ at: time, x: point.x, y: point.y }], since: time, velocity: null, relativeVelocity: null });
       const [best, second] = candidates[index]!;
       if (!best || second && second.error < best.error * 1.6 + 20) return fresh();
       // A previous contact must have one unambiguous successor as well.
@@ -102,21 +102,21 @@ export class AirContactMotionEstimator {
     this.#at = time;
     const ownX = snapshot.navigation!.player!.x * scale[0];
     const ownY = snapshot.navigation!.player!.y * scale[1];
-    const groups = slowFormations(this.#tracks, time);
-    for (const [index, track] of this.#tracks.entries()) {
-      track.groupSince = groups.some(group => group.includes(index)) ? track.groupSince ?? time : null;
-    }
     this.#result = this.#tracks.map((track, index) => {
       const { eastM, southM } = contacts[index]!;
       return { velocity: track.velocity, groundSpeedMps: track.velocity ? Math.hypot(track.velocity.eastMps, track.velocity.southMps) : null,
         closingMps: lineClosing(track.relativeVelocity, eastM, southM), relativeVelocity: track.relativeVelocity,
         trail: track.trail.map(row => ({ eastM: row.x - ownX, southM: row.y - ownY, ageMs: time - row.at })),
-        suspectedGroup: false, groupSize: 0 };
+        encounter: encounter(track, eastM, southM), inFormation: false, suspectedGroup: false, groupSize: 0 };
     });
-    for (const group of groups) {
-      if (group.some(index => time - (this.#tracks[index]!.groupSince ?? time) < 6000)) continue;
-      for (const index of group) this.#result[index] = { ...this.#result[index]!, suspectedGroup: true,
-        groupSize: index === group[0] ? group.length : 0 };
+    for (const group of formations(this.#tracks, time)) {
+      const suspectedGroup = group.every(i => time - this.#tracks[i]!.since >= 8000
+        && this.#result[i]!.groundSpeedMps! <= 170
+        && group.every(j => formationPair(this.#tracks[i]!, this.#tracks[j]!, true)));
+      const priority = priorityEncounter(group.map(i => this.#result[i]!));
+      const leader = group[priority] ?? group[0];
+      for (const index of group) this.#result[index] = { ...this.#result[index]!, inFormation: true,
+        suspectedGroup, groupSize: index === leader ? group.length : 0 };
     }
     this.#byPosition = new Map(points.map((point, index) => [positionKey(point), this.#result[index]!]));
     return this.#result;
@@ -157,32 +157,73 @@ export function airContactClosingLabel(closingMps: number | null): string {
   return `${closingMps > 0 ? "接近" : "远离"} ${Math.round(Math.abs(closingMps) / 10) * 10} m/s`;
 }
 
-function slowFormations(tracks: readonly Track[], at: number): number[][] {
-  const slow = (track: Track) => track.velocity && at - track.since >= 2000
-    && Math.hypot(track.velocity.eastMps, track.velocity.southMps) >= 40
-    && Math.hypot(track.velocity.eastMps, track.velocity.southMps) <= 170;
-  const compatible = (a: Track, b: Track) => {
-    if (Math.hypot(a.x - b.x, a.y - b.y) > 1500) return false;
-    if (Math.hypot(a.velocity!.eastMps - b.velocity!.eastMps, a.velocity!.southMps - b.velocity!.southMps) > 25) return false;
-    const dot = a.velocity!.eastMps * b.velocity!.eastMps + a.velocity!.southMps * b.velocity!.southMps;
-    return dot / (Math.hypot(a.velocity!.eastMps, a.velocity!.southMps) * Math.hypot(b.velocity!.eastMps, b.velocity!.southMps)) >= .94;
-  };
-  const groups: number[][] = [], visited = new Set<number>();
-  for (let i = 0; i < tracks.length; i++) {
-    if (visited.has(i) || !slow(tracks[i]!)) continue;
-    const group = [i]; visited.add(i);
-    for (let cursor = 0; cursor < group.length; cursor++) {
-      const a = tracks[group[cursor]!]!;
-      for (let j = 0; j < tracks.length; j++) {
-        const b = tracks[j]!;
-        if (visited.has(j) || !slow(b) || !compatible(a, b)) continue;
-        visited.add(j); group.push(j);
-      }
+function encounter(track: Track, east: number, south: number): AirContactMotion["encounter"] {
+  const v = track.relativeVelocity, now = track.samples.at(-1)!.at;
+  if (!v || track.trail.length < 3 || now - track.since < 1000) return null;
+  const speed = Math.hypot(v.eastMps, v.southMps);
+  const closing = lineClosing(v, east, south);
+  if (closing == null || closing < 35) return null;
+  const seconds = -(east * v.eastMps + south * v.southMps) / (speed * speed);
+  const missM = Math.abs(east * v.southMps - south * v.eastMps) / speed;
+  if (seconds > 10 || missM > 800) return null;
+  const recent = track.samples.findLast(row => row.at <= now - 350);
+  if (!recent || Math.hypot(recent.eastM, recent.southM) <= Math.hypot(east, south)) return null;
+  return { seconds, missM, urgent: seconds <= 4 && missM <= 400 };
+}
+
+export function priorityEncounter(motions: readonly AirContactMotion[]): number {
+  let best = -1, score = Infinity, urgent = false;
+  motions.forEach(({ encounter }, i) => {
+    if (!encounter || (urgent && !encounter.urgent)) return;
+    const cost = encounter.seconds + encounter.missM / 200;
+    if (encounter.urgent !== urgent || cost < score) {
+      urgent = encounter.urgent;
+      score = cost;
+      best = i;
     }
-    // Chained similarities do not prove that the whole formation is coherent.
-    if (group.length >= 3 && group.every(i => group.every(j => compatible(tracks[i]!, tracks[j]!)))) {
-      groups.push(group.sort((a, b) => a - b));
+  });
+  return best;
+}
+
+function formationPair(a: Track, b: Track, strict: boolean): boolean {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  if (Math.hypot(dx, dy) > 1500) return false;
+  const av = a.velocity!, bv = b.velocity!;
+  const speed = Math.min(Math.hypot(av.eastMps, av.southMps), Math.hypot(bv.eastMps, bv.southMps));
+  if (Math.hypot(av.eastMps - bv.eastMps, av.southMps - bv.southMps) > (strict ? 10 : Math.min(30, speed * .16))) return false;
+  const count = Math.min(a.trail.length, b.trail.length);
+  const tolerance = strict ? 55 : 140;
+  for (let i = 1; i <= count; i++) {
+    const p = a.trail.at(-i)!, q = b.trail.at(-i)!;
+    if (Math.hypot(p.x - q.x - dx, p.y - q.y - dy) > tolerance) return false;
+  }
+  return true;
+}
+
+function formations(tracks: readonly Track[], at: number): number[][] {
+  const active = tracks.map((_, i) => i).filter(i => {
+    const t = tracks[i]!;
+    return t.velocity && at - t.since >= 3000 && Math.hypot(t.velocity.eastMps, t.velocity.southMps) >= 40;
+  });
+  const groups: number[][] = [];
+  if (active.length < 3) return groups;
+  const neighbors = new Map(active.map(i => [i, new Set<number>()]));
+  for (const i of active) for (const j of active) {
+    if (i >= j || !formationPair(tracks[i]!, tracks[j]!, false)) continue;
+    neighbors.get(i)!.add(j);
+    neighbors.get(j)!.add(i);
+  }
+  const used = new Set<number>();
+  active.sort((a, b) => neighbors.get(b)!.size - neighbors.get(a)!.size);
+  for (const i of active) {
+    if (used.has(i) || neighbors.get(i)!.size < 2) continue;
+    const group = [i];
+    for (const j of active) {
+      if (!used.has(j) && group.every(k => neighbors.get(k)!.has(j))) group.push(j);
     }
+    if (group.length < 3) continue;
+    group.forEach(j => used.add(j));
+    groups.push(group.sort((a, b) => a - b));
   }
   return groups;
 }
