@@ -8,6 +8,39 @@ import speedCases from "./speed-limit-cases.json";
 import { airRealisticSituation } from "./air-realistic-model";
 
 describe("public runtime boundary", () => {
+  it("requires sustained current airspeed without map data and clears the notice on recovery", async () => {
+    const runtime = new PublicRuntime({ edition: editionPolicy("Standard") });
+    const speedOnly = (at: number) => ({ ...publicFlight(at), indicators: null, mapInfo: null, mapObjects: [],
+      state: { valid: true, "IAS, km/h": 430 }, availability: { state: true, indicators: false, mapInfo: false, mapObjects: true } });
+    for (let at = 0; at < 12000; at += 1000) expect((await runtime.ingest(speedOnly(at))).mapDataMissing).toBeFalsy();
+    expect((await runtime.ingest(speedOnly(12000))).mapDataMissing).toBe(true);
+    expect((await runtime.ingest(publicFlight(12500))).mapDataMissing).toBeFalsy();
+    await runtime.ingest(speedOnly(13000));
+    expect((await runtime.ingest(speedOnly(26000))).mapDataMissing).toBeFalsy();
+    for (let at = 27000; at <= 40000; at += 1000) {
+      const held = { ...speedOnly(at), holdover: { state: true, indicators: false, mapObjects: false } };
+      expect((await runtime.ingest(held)).mapDataMissing).toBeFalsy();
+    }
+  });
+
+  it("separates defense markers from targets and does not count held or missing map frames toward zone loss", async () => {
+    const runtime = new PublicRuntime({ edition: editionPolicy("Standard") });
+    const defense = { type: "defending_point", icon: "defending_point", color: "#174DFF", x: .5, y: .48 };
+    const flight = publicFlight(0);
+    const start = await runtime.ingest({ ...flight, mapObjects: [defense, ...(flight.mapObjects as unknown[])] });
+    expect(start.navigation?.friendlyZones).toMatchObject([{ friendly: true, hostile: false }]);
+    expect(start.navigation?.target?.label).toBe("战区 1");
+    expect(start.navigation?.items.some(item => item.x === .5 && item.y === .48)).toBe(false);
+    expect(airRealisticSituation(start, 20).zones.filter(zone => zone.item.friendly)).toHaveLength(1);
+    await runtime.ingest(publicFlight(500));
+    await runtime.ingest({ ...publicFlight(1400), holdover: { mapObjects: true, state: false, indicators: false } });
+    expect((await runtime.ingest(publicFlight(2200))).friendlyZoneNotice).toBeUndefined();
+    const loss = await runtime.ingest(publicFlight(3800));
+    expect(loss.alerts).toContain("己方战区已被摧毁");
+    expect(loss.destroyedZones).toHaveLength(0);
+    expect((await runtime.ingest(publicFlight(14000))).friendlyZoneNotice).toBeUndefined();
+  });
+
   it("converts horizon rotation to aircraft roll without treating the slip ball as a wing angle", async () => {
     const runtime = new PublicRuntime({ edition: editionPolicy("Standard") });
     let at = 0;

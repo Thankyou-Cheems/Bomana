@@ -46,8 +46,9 @@ export function airRealisticSituation(snapshot: EditionSnapshot, radiusKm: numbe
     if (Number.isFinite(item.x) && Number.isFinite(item.y)) teammates.push({ item,
       eastM: (item.x - player.x) * scale[0], southM: (item.y - player.y) * scale[1] });
   }
-  const items = navigation?.aircraftObservations
+  const observations = navigation?.aircraftObservations
     ? [...navigation.items.filter(item => !item.aircraft), ...navigation.aircraftObservations] : navigation?.items ?? [];
+  const items = navigation?.friendlyZones?.length ? [...observations, ...navigation.friendlyZones] : observations;
   if (available && player && scale) for (const item of items) {
     if (!Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
     const enemy = contactsCurrent && item.kind === "hostile" && item.aircraft === true && item.hostile && !item.friendly;

@@ -450,7 +450,7 @@ body:has(.pip-cockpit) { min-width: 0 !important; color: #dbeaf1; font-family: v
   border-radius: 50%;
   background: #78dfca;
 }
-.flight-instruments .pip-actions:has(:is(#pip-limit-status:not([hidden]), [data-tone="waiting"])) .pip-info-toggle::before { background: #f6cc81; }
+.flight-instruments .pip-actions:has(:is(#pip-limit-status:not([hidden]), [data-tone="waiting"], [data-tone="notice"])) .pip-info-toggle::before { background: #f6cc81; }
 .flight-instruments #pip-info:popover-open {
   position: fixed;
   inset: 30px 6px auto auto;

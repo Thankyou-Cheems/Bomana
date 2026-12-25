@@ -1,3 +1,4 @@
+import type { EditionSnapshot } from "./runtime-types";
 import logoURL from "../generated/bomana-logo.svg?url";
 
 const glyph = (paths: string) =>
@@ -83,4 +84,41 @@ export function mountWebShell(header: HTMLElement, flightPanel: HTMLElement): vo
         <div class="aircraft-block standard-only"><span class="eyebrow">AIRFRAME</span><strong id="aircraft">--</strong></div>
       </div>
   `;
+}
+
+export function bindMapNotices(redraw: () => void) {
+  const toggle = document.querySelector<HTMLInputElement>("#show-friendly-zones")!;
+  const key = "bomana:web:show-friendly-zones";
+  try { toggle.checked = localStorage.getItem(key) === "true"; } catch {}
+  toggle.addEventListener("change", () => {
+    try { localStorage.setItem(key, String(toggle.checked)); } catch {}
+    redraw();
+  });
+  const notice = document.createElement("aside");
+  notice.className = "map-data-notice";
+  notice.setAttribute("role", "status");
+  notice.hidden = true;
+  notice.innerHTML = `<button type="button" aria-label="关闭本次提醒">×</button>
+    <strong>有空速，地图数据持续缺失</strong>
+    <p>可能遇到战雷 8111 异常。请在飞机可操控时，用游戏电脑打开 <a href="http://localhost:8111/" target="_blank" rel="noopener noreferrer">localhost:8111</a> 确认。</p>
+    <p>若游戏自带地图也没有数据，请完全退出所有战雷客户端，再重新启动游戏。</p>`;
+  if (document.body.dataset.mobilePaired === "true") {
+    const link = notice.querySelector("a")!;
+    link.replaceWith(link.href);
+  }
+  document.body.append(notice);
+  let dismissed = false;
+  notice.querySelector("button")!.onclick = () => { dismissed = true; notice.hidden = true; };
+  return (snapshot: EditionSnapshot): EditionSnapshot => {
+    if (!snapshot.mapDataMissing) dismissed = false;
+    const hidden = dismissed || !snapshot.mapDataMissing;
+    if (notice.hidden !== hidden) notice.hidden = hidden;
+    if (toggle.checked || !snapshot.navigation) return snapshot;
+    const hideLive = snapshot.navigation.friendlyZones?.length;
+    const hideLost = snapshot.destroyedZones.some(zone => zone.friendly);
+    if (!hideLive && !hideLost) return snapshot;
+    return { ...snapshot,
+      navigation: hideLive ? { ...snapshot.navigation, friendlyZones: [] } : snapshot.navigation,
+      destroyedZones: hideLost ? snapshot.destroyedZones.filter(zone => !zone.friendly) : snapshot.destroyedZones };
+  };
 }

@@ -130,6 +130,11 @@ export class PublicRuntime {
   protected _revision = 0;
   protected _checklistChecked: boolean[];
   protected _lastFrame: Official8111Frame | null = null;
+  private _missingMapSince = 0;
+  private _missingMapLast = -Infinity;
+  private readonly _friendlyLosses = new Map<string, number>();
+  private _zoneObservationAt = -Infinity;
+  private readonly _zoneHistory = new Map<string, { zone: ParsedMap["objects"][number]; missingSince?: number }>();
   protected readonly _lastDynamicObservationAtMs = {
     indicators: Number.NEGATIVE_INFINITY, state: Number.NEGATIVE_INFINITY, mapObjects: Number.NEGATIVE_INFINITY,
   };
@@ -376,6 +381,8 @@ export class PublicRuntime {
         this._automaticNavigationTargetId = null;
         this._navigationSelectionMode = "auto";
         this._settings = { ...this._settings, selectedNavigationId: null };
+        this._resetZoneHistory();
+        this._missingMapLast = -Infinity;
         this._resetExtension("map");
         if (confirmedLife) {
           this._phase = "alive";
@@ -413,6 +420,7 @@ export class PublicRuntime {
     this._persistSortieRecovery(frame.sampledAtMs);
     const sortieContinuity = this._buildSortieContinuity(frame.sampledAtMs);
     const zoneObservedAtMs = frame.mapObjectsSampledAtMs ?? frame.sampledAtMs;
+    this._observeZones(frame, map, sortieContinuity.state === "live");
     this._observeExtension(frame, map, sortieContinuity);
     const fuelLive = this._phase === "alive" && sortieContinuity.state === "live"
       && frame.availability.state && frame.holdover?.state !== true && frame.state?.valid !== false;
@@ -453,6 +461,18 @@ export class PublicRuntime {
       optionalNumericField(frame.indicators ?? {}, ["wing_sweep_indicator", "wing_sweep", "sweep"]),
       speedStateFresh && observedIas !== null && observedIas >= 0 ? stateNumber(["flaps, %", "flaps"]) : null,
     );
+    const speedAt = frame.stateSampledAtMs ?? frame.sampledAtMs;
+    const moving = (observedIas ?? telemetry.tasKmh) >= 40;
+    const mapMissing = !mapScale || !freshObservation(frame, "mapObjects")
+      || (!map.player && (!map.objectCount || !telemetry.stateValid || !telemetry.indicatorsValid));
+    const suspect = frame.bridgeReachable && freshObservation(frame, "state") && frame.state?.valid !== false
+      && moving && mapMissing && this._boundaryContinuity?.missingSinceMs == null;
+    if (!suspect || speedAt - this._missingMapLast > 3000 || speedAt < this._missingMapLast) this._missingMapSince = speedAt;
+    this._missingMapLast = suspect ? speedAt : -Infinity;
+    const mapDataMissing = suspect && speedAt - this._missingMapSince >= 12000;
+    const friendlyLosses = this._friendlyLosses.size;
+    const friendlyZoneNotice = friendlyLosses === 0 ? "" : friendlyLosses === 1
+      ? "己方战区已被摧毁" : `${friendlyLosses} 个己方战区已被摧毁`;
     const alerts: string[] = [];
     if (this._edition.capabilities.missionAlerts) {
       if (!frame.availability.state || !frame.availability.indicators || !frame.availability.mapObjects) {
@@ -464,6 +484,7 @@ export class PublicRuntime {
       else if (overspeed.level === "warning") alerts.push(overspeed.iasLimitSource === "flaps" && overspeed.ratio >= .95
         ? "接近襟翼参考限速，请减速" : "接近原生参考限速，请减速");
       if (!landing?.settings.enabled && telemetry.gearPercent > 50 && telemetry.iasKmh > 80) alerts.push("起落架未收起");
+      if (friendlyZoneNotice) alerts.push(friendlyZoneNotice);
       alerts.push(...this._extensionAlerts(frame.sampledAtMs));
     }
     this._lastSnapshot = Object.freeze({
@@ -471,6 +492,8 @@ export class PublicRuntime {
       revision: this._revision,
       sampledAtMs: frame.sampledAtMs,
       receivedAtMs: frame.receivedAtMs,
+      ...(mapDataMissing ? { mapDataMissing } : {}),
+      ...(friendlyZoneNotice ? { friendlyZoneNotice } : {}),
       mapObjectsSampledAtMs: zoneObservedAtMs,
       mapObjectsFresh: frame.availability.mapObjects && frame.holdover?.mapObjects !== true,
       altitudeSampledAtMs: frame.availability.state && !frame.holdover?.state && frame.state?.valid !== false
@@ -928,6 +951,7 @@ export class PublicRuntime {
         this._lifeStartedAtMs = null;
         this._lifeIndex = 0;
         this._fuel.reset();
+        this._resetZoneHistory();
         this._resetExtension("hangar");
         this._lastPlayerPoint = null;
         this._clearPlayerContinuity();
@@ -1313,6 +1337,10 @@ export class PublicRuntime {
         const { distanceKm, bearingDeg } = bearingDistance(player.x, player.y, item.x, item.y, scale);
         return Object.freeze({ ...item, distanceKm, bearingDeg, relativeDeg: normalizeAngle(bearingDeg - headingDeg), selected: false });
       })) } : {}),
+      ...(map.friendlyZones && freshObservation(frame, "mapObjects") ? { friendlyZones: Object.freeze(map.friendlyZones.map(item => {
+        const { distanceKm, bearingDeg } = bearingDistance(player.x, player.y, item.x, item.y, scale);
+        return Object.freeze({ ...item, distanceKm, bearingDeg, relativeDeg: normalizeAngle(bearingDeg - headingDeg), selected: false });
+      })) } : {}),
       ...(map.friendlyAircraft ? { friendlyAircraft: Object.freeze(map.friendlyAircraft) } : {}),
       ...(map.poiLimitExceeded !== undefined ? { poiLimitExceeded: map.poiLimitExceeded } : {}),
       items: Object.freeze(items), target, selectionMode: this._navigationSelectionMode });
@@ -1339,6 +1367,53 @@ export class PublicRuntime {
   protected _resetExtension(_reason: "map" | "hangar" | "life" | "loss"): void {}
   protected _landingElevation(_point: readonly [number, number], _runway?: RunwayEndpoints): number | null { return null; }
   protected _landingElevationSource(_point: readonly [number, number], _runway?: RunwayEndpoints): "terrain" | "runway" { return "terrain"; }
+  private _resetZoneHistory(): void {
+    this._zoneHistory.clear();
+    this._zoneObservationAt = -Infinity;
+    this._friendlyLosses.clear();
+  }
+
+  private _observeZones(frame: Official8111Frame, map: ParsedMap, live: boolean): void {
+    if (!this._edition.capabilities.zoneNavigation) return;
+    for (const [id, until] of this._friendlyLosses) {
+      if (frame.sampledAtMs >= until) this._friendlyLosses.delete(id);
+    }
+    const at = frame.mapObjectsSampledAtMs ?? frame.sampledAtMs;
+    if (!live || !map.player || !frame.bridgeReachable || !freshObservation(frame, "mapObjects")
+      || map.poiLimitExceeded || (map.friendlyZones?.length ?? 0) > 100) {
+      for (const entry of this._zoneHistory.values()) entry.missingSince = undefined;
+      return;
+    }
+    if (at <= this._zoneObservationAt) return;
+    if (at - this._zoneObservationAt > 3000) this._zoneHistory.clear();
+    this._zoneObservationAt = at;
+    const visible = new Set<string>();
+    const observe = (zone: ParsedMap["objects"][number]) => {
+      visible.add(zone.id);
+      this._zoneHistory.set(zone.id, { zone });
+    };
+    for (const zone of map.friendlyZones ?? []) {
+      this._friendlyLosses.delete(zone.id);
+      observe(zone);
+    }
+    if (this._edition.capabilities.zoneCountdown) {
+      for (const item of map.objects) if (item.kind === "zone") observe(item);
+    }
+    const lost: ParsedMap["objects"] = [];
+    for (const [id, entry] of this._zoneHistory) {
+      if (visible.has(id)) continue;
+      entry.missingSince ??= at;
+      if (at - entry.missingSince < (entry.zone.friendly ? 1500 : 750)) continue;
+      this._zoneHistory.delete(id);
+      if (entry.zone.friendly) this._friendlyLosses.set(id, at + 10_000);
+      lost.push(entry.zone);
+    }
+    while (this._zoneHistory.size > 200) this._zoneHistory.delete(this._zoneHistory.keys().next().value!);
+    if (!lost.length) return;
+    if (this._edition.capabilities.zoneCountdown) this._onZoneLoss(lost, at);
+  }
+
+  protected _onZoneLoss(_zones: ParsedMap["objects"], _at: number): void {}
   protected _observeExtension(_frame: Official8111Frame, _map: ParsedMap, _continuity: EditionSnapshot["sortieContinuity"]): void {}
   protected _snapshotExtension(_telemetry: ParsedTelemetry, _navigation: EditionSnapshot["navigation"], _heading: number,
     _continuity: EditionSnapshot["sortieContinuity"]): Pick<EditionSnapshot, "destroyedZones" | "mapGrid" | "markedZones" | "gameChat" | "strikeSelection" | "strike"> {
@@ -1535,6 +1610,7 @@ export function parseBasicMap(payload: Official8111Frame["mapObjects"]): ParsedM
   const playerRaw = selectPlayerObject(objects);
   const player = playerRaw ? position(playerRaw) : null;
   const parsed: ParsedMap["objects"] = [];
+  const friendlyZones: ParsedMap["objects"] = [];
   let zoneIndex = 1;
   let airfieldIndex = 1;
   for (const object of objects) {
@@ -1555,13 +1631,18 @@ export function parseBasicMap(payload: Official8111Frame["mapObjects"]): ParsedM
     }
     const point = position(object);
     if (!point || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) continue;
-    if (isZone(object)) {
+    const defending = [object.type, officialIcon].some(value => lowerText(value).replace(/[ _]/g, "") === "defendingpoint");
+    if (defending || isZone(object) && isFriendly(object)) {
+      friendlyZones.push({ id: `defense_${point.x.toFixed(4)}_${point.y.toFixed(4)}`, kind: "zone",
+        label: "己方战区", x: point.x, y: point.y, friendly: true, hostile: false });
+    } else if (isZone(object)) {
       parsed.push({ id: `zone_${point.x.toFixed(4)}_${point.y.toFixed(4)}`, kind: "zone", label: `战区 ${zoneIndex++}`, x: point.x, y: point.y, friendly: false, hostile: true, ...(officialIcon ? { officialIcon } : {}) });
     }
   }
   return {
     player: player ? { ...player, dx: numericField(playerRaw!, ["dx", "DX", "vel_x", "vx"], 0), dy: numericField(playerRaw!, ["dy", "DY", "vel_y", "vy"], 0) } : null,
     objects: parsed,
+    ...(friendlyZones.length ? { friendlyZones } : {}),
     objectCount: objects.length,
   };
 }

@@ -118,7 +118,8 @@ export interface NavigationItem {
 
 export interface DestroyedZoneMarker {
   readonly id: string;
-  readonly label: "战区已被摧毁";
+  readonly label: "战区已被摧毁" | "己方战区已被摧毁";
+  readonly friendly?: boolean;
   readonly x: number;
   readonly y: number;
   readonly expiresAtMs: number;
@@ -142,6 +143,8 @@ export interface EditionSnapshot {
   readonly mapObjectsSampledAtMs?: number;
   /** True only when the latest acquisition succeeded, never a Holdover replay. */
   readonly mapObjectsFresh?: boolean;
+  readonly mapDataMissing?: boolean;
+  readonly friendlyZoneNotice?: string;
   /** Valid non-held state/indicator speed observation, independent of the map. */
   readonly altitudeSampledAtMs?: number | null;
   readonly speedSampledAtMs?: number | null;
@@ -195,6 +198,7 @@ export interface EditionSnapshot {
     readonly mapScaleM: readonly [number, number] | null;
     readonly items: readonly NavigationItem[];
     readonly friendlyAircraft?: readonly FriendlyAircraft[];
+    readonly friendlyZones?: readonly NavigationItem[];
     /** Official aircraft observations for Air Realistic, independent of selectable navigation. */
     readonly aircraftObservations?: readonly NavigationItem[];
     /** Current official ground units; presentation only, never automatic strike targets. */
@@ -303,6 +307,7 @@ export interface ParsedMap {
   poiLimitExceeded?: boolean;
   groundTargets?: GroundTargetObservation[];
   friendlyAircraft?: FriendlyAircraft[];
+  friendlyZones?: ParsedMap["objects"];
   player: { x: number; y: number; dx: number; dy: number } | null;
   objects: Array<{
     id: string;

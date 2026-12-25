@@ -118,8 +118,8 @@ export class AirRealisticInstruments {
 
   updateTerrain(snapshot: EditionSnapshot): void {
     if (this.#snapshot?.sampledAtMs !== snapshot.sampledAtMs) return;
-    this.#snapshot = snapshot;
-    this.#renderTerrain(snapshot, Math.max(0, this.#view.performance.now() - this.#observedAt));
+    this.#snapshot = { ...this.#snapshot, terrainAwareness: snapshot.terrainAwareness };
+    this.#renderTerrain(this.#snapshot, Math.max(0, this.#view.performance.now() - this.#observedAt));
   }
 
   #renderTerrain(snapshot: EditionSnapshot, elapsed: number): void {
@@ -221,9 +221,12 @@ export class AirRealisticInstruments {
     const stale = String(!situation.available || situation.delayed);
     if (this.root.dataset.stale !== stale) this.root.dataset.stale = stale;
     this.#text(".ar-scale", `±${rangeKm.toFixed(1)} km`, "自动范围：短边半幅；覆盖最近三架已报告敌机，远处目标显示边缘箭头。缩小延迟 3 秒。");
-    const status = this.#text(".ar-status", !situation.available ? "未定位" : !situation.contactsCurrent ? "延迟" : "",
+    const notice = snapshot.mapDataMissing ? "8111 缺图，查看主窗口"
+      : !situation.available ? "未定位" : !situation.contactsCurrent ? "延迟"
+      : !encounter && this.#part(".ar-pull").hidden ? snapshot.friendlyZoneNotice ?? "" : "";
+    const status = this.#text(".ar-status", notice,
       `${snapshot.flight.aircraft || "机型待识别"} · ${situation.reason || (situation.contactsCurrent ? "当前已报告敌机；无报告不代表空域安全" : "地图延迟，敌机已隐藏")} · 平面距离`, situation.contactsCurrent ? "" : "warning");
-    if (status.hidden !== situation.contactsCurrent) status.hidden = situation.contactsCurrent;
+    if (status.hidden !== !notice) status.hidden = !notice;
     const speed = speedStripPresentation(snapshot, snapshot.sampledAtMs + elapsed);
     const speedRoot = this.#part(".ar-speed");
     if (speedRoot.dataset.level !== speed.levelClass) {
@@ -383,7 +386,7 @@ export class AirRealisticInstruments {
         ctx.rotate(marker.angle); ctx.beginPath(); ctx.moveTo(9, -4); ctx.lineTo(14, 0); ctx.lineTo(9, 4); ctx.stroke();
       }
       ctx.restore();
-      const text = `战区 ${zone.distanceKm.toFixed(1)} km`;
+      const text = `${zone.item.friendly ? "己方战区" : "战区"} ${zone.distanceKm.toFixed(1)} km`;
       ctx.font = labelFont; ctx.textAlign = "center";
       const textWidth = ctx.measureText(text).width;
       const label = { x: Math.max(textWidth / 2 + 4, Math.min(width - textWidth / 2 - 4, x)),

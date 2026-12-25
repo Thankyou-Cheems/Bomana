@@ -61,7 +61,7 @@ export class PublicNavigationMap {
       const target = xy(nav.target);
       ctx.strokeStyle = "#ffd87b"; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(...player); ctx.lineTo(...target); ctx.stroke(); ctx.setLineDash([]);
     }
-    for (const item of nav.items) {
+    for (const item of [...(nav.friendlyZones ?? []), ...nav.items]) {
       const [x, y] = xy(item);
       if (x < -12 || y < -12 || x > width + 12 || y > height + 12) continue;
       ctx.strokeStyle = item.selected ? "#ffda7a" : item.friendly ? "#85ccff" : "#ff9397";

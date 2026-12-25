@@ -366,7 +366,10 @@ func diagnose(snapshot diagnosticSnapshot) diagnosis {
 		if !active {
 			return diagnosis{"GAME_EXTUI_IDLE", "未发现活动中的飞行，机库或重生期间可能出现此状态。", []string{"进入座舱后再检查。"}}
 		}
-		return diagnosis{"GAME_EXTUI_PARTIAL", "已识别战雷，但直连未找到四项数据完整的飞行实例。", []string{"查看下方各端口的缺项。若在飞行中持续缺失，请正常退出多余的游戏实例，再进入对局复测。"}}
+		return diagnosis{"GAME_EXTUI_PARTIAL", "已识别战雷，但直连未找到四项数据完整的飞行实例。", []string{
+			"查看下方各端口的缺项。若在飞行中持续只有空速、没有地图，可能遇到战雷 8111 异常。",
+			"在游戏电脑打开 http://localhost:8111/ 确认。若自带地图也缺失，请完全退出所有战雷客户端后重新启动游戏。",
+		}}
 	}
 	if !bridge.Relay.Complete() {
 		if bridge.SourcePort != "" && bridge.SourcePort != healthy {

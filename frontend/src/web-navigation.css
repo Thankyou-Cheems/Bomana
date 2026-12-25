@@ -295,3 +295,14 @@ body:is([data-edition="Standard"], [data-edition="Enhanced"]):not([data-mobile-p
   color: #dcf4ff; text-shadow: 0 2px 6px #031721; font-size: clamp(13px, 2.3cqh, 18px);
   font-weight: 600; letter-spacing: .14em;
 }
+
+.map-data-notice {
+  position: fixed; z-index: 120; inset: auto 0 max(20px, env(safe-area-inset-bottom));
+  margin-inline: auto; width: min(430px, calc(100% - 24px)); padding: 14px 18px;
+  color: #e1eef6; background: #0b2132f7; border: 1px solid #476170; border-left: 4px solid #ffcb5e;
+  border-radius: 8px; box-shadow: 0 6px 24px #03172155; font-size: 14px; line-height: 1.55;
+}
+.map-data-notice strong { color: #ffda83; font-size: 16px; }
+.map-data-notice p { margin: 5px 0 0; }
+.map-data-notice a { color: #86d7ff; text-decoration: underline; }
+.map-data-notice button { float: right; min-width: 32px; min-height: 32px; margin: -6px -8px 0 0; padding: 0; font-size: 20px; color: inherit; background: transparent; border: none; cursor: pointer; }

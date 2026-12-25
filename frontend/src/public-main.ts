@@ -1,4 +1,4 @@
-import { mountWebShell } from "./runtime/web-shell";
+import { bindMapNotices, mountWebShell } from "./runtime/web-shell";
 import "../../docs/assets/bomana-header.js";
 import { editionPolicy } from "./runtime/edition-policy";
 import { PublicRuntime, BrowserRuntimeSettingsStore, BrowserTimerCheckpointStore } from "./runtime/public-runtime";
@@ -32,6 +32,7 @@ import type { PublicPictureInPicture } from "./runtime/public-pip";
 
 const edition = editionPolicy(__BOMANA_EDITION__);
 mountWebShell(element("hud-top"), element("hud-left"));
+const presentMap = bindMapNotices(() => render(runtime.snapshot()));
 if (edition.channel === "Enhanced") throw new Error("private edition requires its own entry point");
 const aircraftParameters = await loadAircraftParameters();
 const encyclopedia = new StrikeEncyclopedia(await loadStrikeResources(aircraftParameters));
@@ -213,13 +214,14 @@ function render(snapshot: EditionSnapshot): void {
   if (connectionState?.phase === "connected") {
     const reachable = latestFrame?.bridgeReachable;
     const badge = element("connection-badge");
-    const kind = !reachable ? "connection offline" : gameActive ? "connection online" : "connection waiting-game";
+    const kind = !reachable ? "connection offline" : gameActive && !snapshot.mapDataMissing ? "connection online" : "connection waiting-game";
     if (badge.className !== kind) badge.className = kind;
-    text("status", !reachable ? "Bridge 未连接" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 飞行中");
+    text("status", !reachable ? "Bridge 未连接" : snapshot.mapDataMissing ? "8111 地图数据缺失" : !gameActive ? "Bridge 已连接 · 等待游戏出击" : "Bridge 已连接 · 飞行中");
     const dataLabel = aircraftParameters.version ? `机型数据 ${aircraftParameters.version}` : "飞行数据同步中";
-    text("connection-detail", !reachable ? "请从启动器运行 Bridge" : gameActive ? dataLabel : "进入对局后自动同步");
+    text("connection-detail", !reachable ? "请从启动器运行 Bridge" : snapshot.mapDataMissing ? "请在游戏电脑查看 localhost:8111" : gameActive ? dataLabel : "进入对局后自动同步");
   }
   renderTimer(snapshot);
+  snapshot = presentMap(snapshot);
   const undo = snapshot.sortieContinuity.resetUndo;
   element("undo-sortie-reset").hidden = !undo || undo.expiresAtMs <= Date.now();
   element("sortie-reset-undo").hidden = element("undo-sortie-reset").hidden;

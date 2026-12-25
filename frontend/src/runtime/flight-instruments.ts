@@ -36,6 +36,7 @@ export class FlightInstruments {
   readonly #resize: ResizeObserver;
   readonly #fit: () => void;
   readonly #connection: HTMLElement;
+  readonly #infoToggle: HTMLElement;
   readonly #aircraftInfo: HTMLElement;
   readonly #aircraftName: HTMLElement;
   readonly #limit: HTMLElement;
@@ -123,6 +124,7 @@ export class FlightInstruments {
     fit();
     const part = <T extends Element = HTMLElement>(selector: string) => instrumentElement<T>(this.root, selector);
     this.#connection = part("#pip-connection");
+    this.#infoToggle = part(".pip-info-toggle");
     this.#aircraftInfo = part("#pip-aircraft-info");
     this.#aircraftName = part("#pip-aircraft");
     this.#limit = part("#pip-limit-status");
@@ -158,13 +160,19 @@ export class FlightInstruments {
 
   update(snapshot: EditionSnapshot, flightStatus: FlightStatusPresentation, extraTargets: readonly HeadingTapeTargetInput[] = []): void {
     const status = pictureInPictureStatus(snapshot);
-    const tone = snapshot.connected ? "connected" : "waiting";
-    if (this.#connection.dataset.tone !== tone) {
+    const tone = snapshot.mapDataMissing || snapshot.friendlyZoneNotice ? "notice" : snapshot.connected ? "connected" : "waiting";
+    const message = snapshot.mapDataMissing ? "8111 缺图" : snapshot.friendlyZoneNotice;
+    const compact = snapshot.mapDataMissing ? "8111 缺图" : snapshot.friendlyZoneNotice ? "己方失守" : "状态";
+    const detail = snapshot.mapDataMissing ? "用游戏电脑访问 localhost:8111 确认。若同样缺图，完全退出所有战雷客户端后重启游戏。"
+      : snapshot.friendlyZoneNotice || (snapshot.connected ? "已接收到游戏遥测数据" : "等待游戏遥测数据，请确认 Bridge 已运行");
+    if (this.#connection.dataset.tone !== tone || this.#connection.textContent !== (message || status.connectionText)) {
       this.#connection.dataset.tone = tone;
-      this.#connection.textContent = status.connectionText;
-      this.#connection.title = snapshot.connected ? "已接收到游戏遥测数据" : "等待游戏遥测数据，请确认 Bridge 已运行";
-      this.#aircraftInfo.hidden = !snapshot.connected;
+      this.#connection.textContent = message || status.connectionText;
+      this.#connection.title = detail;
+      this.#infoToggle.textContent = compact;
+      this.#infoToggle.title = message ? detail : "查看机型、限速与连接状态";
     }
+    if (this.#aircraftInfo.hidden === snapshot.connected) this.#aircraftInfo.hidden = !snapshot.connected;
     const name = flightStatus.aircraftName || status.aircraftText;
     const code = snapshot.flight.aircraft;
     const title = !code ? "等待游戏提供机型信息" : name === code ? code : `${name} · ${code}`;
