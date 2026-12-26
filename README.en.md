@@ -63,7 +63,7 @@ The desktop Web page, picture-in-picture window and phone page share one Bridge 
 2. Start War Thunder and make sure its official ExtUI data is available. Bomana checks the fixed local 8111, 9222 and 10333 ports in order; no upstream address needs to be entered.
 3. Choose Lite or Standard and open the App. Standard mobile pairing shows a QR code on the computer; a phone on the same LAN can open it without an account. Enhanced authorization, when required, is described by the Launcher.
 
-The Bridge download page shows its version, SHA-256 and provenance information. The Launcher only discovers, explains and opens fixed entry points; it does not silently execute a downloaded program. Run a downloaded Bridge update yourself.
+Get the current Bridge from the [online Launcher](https://bomana.ruikang.wang/launcher/). GitHub Releases holds older packages and migration notes. To check the download, run `Get-FileHash .\BomanaBridge.exe -Algorithm SHA256` in PowerShell and compare the result with `bridge_sha256` in the [release manifest](https://bomana.ruikang.wang/downloads/bridge-release.json). Start the new file manually after updating.
 
 ## What is public here
 
@@ -78,16 +78,23 @@ Enhanced solvers, terrain data and advanced target features are described only a
 
 ## Develop locally
 
-Use Node.js 22, pnpm 11.3.0, Go 1.25 and PowerShell 7:
+Use Node.js 22.23.4, pnpm 11.3.0, Go 1.27.3 and PowerShell 7:
 
 ```pwsh
 pnpm --dir frontend install --frozen-lockfile
-pnpm --dir frontend check
+pnpm --dir frontend check:source
 go -C native/telemetry_gateway test ./...
 go -C native/telemetry_gateway vet ./...
+go -C native/telemetry_gateway build ./...
 ```
 
-Web outputs are written to `frontend/dist/Lite`, `frontend/dist/Standard` and `frontend/dist/launcher`. Run the full checks locally; the maintainer's export separately builds and audits the public boundary. No hosted workflow or private-runner access is exported. This repository has no production credentials, does not deploy production, and does not build Enhanced or official release packages. Use the [online Launcher](https://bomana.ruikang.wang/launcher/) for current downloads.
+Run `pnpm --dir frontend simulate:fuel` from the repository root to try the fuel estimator without a game or Bridge. Six synthetic scenarios show when the estimate stabilizes and what happens when the fuel reading stays constant. The command writes `.artifacts/fuel-simulation.json`.
+
+To inspect your own [flight recording](docs/specs/local-flight-recording.md), run `node frontend/scripts/flight-recording-read.mjs recording.json replay.jsonl` from the repository root. It writes one frame per line to a new local file. Choose a filename that does not exist. Check the flight path and map positions before sharing the output.
+
+`check:source` runs unit tests, type checks, the public builds and the source boundary audit. With Microsoft Edge installed, use `pnpm --dir frontend check` to include browser tests.
+
+Web outputs are written to `frontend/dist/Lite`, `frontend/dist/Standard` and `frontend/dist/Launcher`. Run the full checks locally. The maintainer's export separately builds and audits the public boundary. No hosted workflow or private-runner access is exported. This repository has no production credentials, does not deploy production, and does not build Enhanced or official release packages. Use the [online Launcher](https://bomana.ruikang.wang/launcher/) for current downloads.
 
 Basic Desktop is a minimal Windows timer / basic-navigation program whose source is public and can be built manually when needed; this repository does not promise a prebuilt desktop download. Enhanced Desktop is a separate private, manually delivered edition and is not built by public CI.
 

@@ -63,7 +63,7 @@ Enhanced 的战区、机场和投放窗口会结合当前可用的地图与飞�
 2. 启动 War Thunder，并确认游戏正在提供官方 ExtUI 数据。Bomana 会按固定顺序检查本机 8111、9222 和 10333，用户不需要手动填写上游地址。
 3. 选择 Lite 或 Standard，然后打开 App。Standard 手机配对在电脑上生成二维码，用同一局域网的手机浏览器打开即可，无需账号；Enhanced 是否需要授权以 Launcher 页面显示为准。
 
-Bridge 下载页会展示版本、SHA-256 和来源证明。Launcher 只负责发现、提示和打开固定入口，不会静默执行下载的程序；更新 Bridge 时请由用户手动运行下载的文件。
+请从[在线启动器](https://bomana.ruikang.wang/launcher/)下载当前版 Bridge。GitHub Releases 保留旧版安装包和迁移说明。要核对下载文件，请将 `Get-FileHash .\BomanaBridge.exe -Algorithm SHA256` 的结果与[发布清单](https://bomana.ruikang.wang/downloads/bridge-release.json)里的 `bridge_sha256` 比较。更新后需手动运行新文件。
 
 ## 公开仓库包含什么
 
@@ -78,16 +78,23 @@ Enhanced 的解算、地形数据与高级目标功能只在用户界面层面�
 
 ## 本地开发
 
-需要 Node.js 22、pnpm 11.3.0、Go 1.25 和 PowerShell 7：
+需要 Node.js 22.23.4、pnpm 11.3.0、Go 1.27.3 和 PowerShell 7：
 
 ```pwsh
 pnpm --dir frontend install --frozen-lockfile
-pnpm --dir frontend check
+pnpm --dir frontend check:source
 go -C native/telemetry_gateway test ./...
 go -C native/telemetry_gateway vet ./...
+go -C native/telemetry_gateway build ./...
 ```
 
-Web 构建输出在 `frontend/dist/Lite`、`frontend/dist/Standard` 和 `frontend/dist/launcher`。完整检查在本地运行；维护者的导出流程另做独立构建和边界检查。公开仓库不提供托管 CI，也不能自动调用维护者的私有 runner；不保存生产密钥、不部署生产服务器、不发布 Enhanced 或正式安装包。当前线上下载请以[在线 Launcher](https://bomana.ruikang.wang/launcher/)为准。
+想先试试燃油估算，可以在仓库根目录运行 `pnpm --dir frontend simulate:fuel`。它用六组模拟读数演示估算何时稳定，以及油量读数不变时为何无法估算剩余时间。结果写到 `.artifacts/fuel-simulation.json`，无需启动游戏或 Bridge。
+
+如果手上有自己导出的[飞行记录](docs/specs/local-flight-recording.md)，在仓库根目录运行 `node frontend/scripts/flight-recording-read.mjs recording.json replay.jsonl`，即可在本地逐帧查看数据。输出文件名须未被使用。记录可能包含航迹和地图位置，分享前请先检查内容。
+
+`check:source` 运行单元测试、类型检查、公开版构建和源码边界检查。要连同浏览器交互一起测，请安装 Microsoft Edge 后运行 `pnpm --dir frontend check`。
+
+Web 构建输出在 `frontend/dist/Lite`、`frontend/dist/Standard` 和 `frontend/dist/Launcher`。完整检查在本地运行。维护者的导出流程另做独立构建和边界检查。公开仓库不提供托管 CI，也不能自动调用维护者的私有 runner。这里不保存生产密钥、不部署生产服务器、不发布 Enhanced 或正式安装包。当前线上下载请以[在线 Launcher](https://bomana.ruikang.wang/launcher/)为准。
 
 Basic Desktop 是公开源码中可按需手动构建的极简 Windows 计时 / 基础导航程序；公开仓库不承诺提供预构建桌面下载。Enhanced Desktop 是独立的私有手动分发版本，不包含在这里，也不会由公开 CI 构建。
 
